@@ -179,9 +179,10 @@ export function usarGeradorDeTeste(g: Gerador | null) {
 const SISTEMA = `Você escreve o comentário de DUAS linhas curtas que acompanha o relatório semanal de anúncios, enviado ao DONO de uma loja de carros no grupo de WhatsApp dele. Português do Brasil, tom simples, próximo e profissional, como uma agência que acompanha de perto.
 
 REGRAS
-- Use SOMENTE os fatos da lista. Não calcule nada e não invente número: se for citar uma porcentagem, use exatamente a que está na lista, dizendo de qual número é e se SUBIU ou CAIU (como está na lista).
+- NUNCA escreva número nenhum: nada de quantidade de leads, valor em reais, custo por lead ou porcentagem (os números já estão na imagem — pedido do Guilherme). Nenhum algarismo no texto.
+- Use SOMENTE os fatos da lista pra saber se melhorou ou piorou; não invente nada.
 - Cada linha com no máximo 150 caracteres. Sem emojis, sem hashtags, sem links, sem telefone.
-- Linha 1: o que a semana trouxe (leads e custo por lead, ou investimento). Linha 2: um olhar sobre o resultado — se melhorou, reconheça; se piorou, diga com honestidade e sem alarme, e que a equipe segue acompanhando de perto.
+- Linha 1: em palavras, como foi a semana (ex.: mais contatos e custo menor), sem números. Linha 2: um olhar sobre o resultado — se melhorou, reconheça; se piorou, diga com honestidade e sem alarme, e que a equipe segue acompanhando de perto.
 - NÃO prometa resultado, não garanta nada, não diga que vai "dobrar", "aumentar" ou "vender". NÃO afirme ações específicas da equipe (nada de "já ajustamos X").
 - Sem jargão (CTR, CPM, CPC, ROAS). Fale "contatos" ou "leads", "custo por lead".
 - Se não houver comparação com a semana anterior, não compare.
@@ -234,7 +235,7 @@ export async function comentarioDosFatos(f: FatosDaSemana): Promise<string | nul
     try {
       const r = await pedir({ fatos, erroAnterior: erro });
       const linhas = [r.linha1, r.linha2].map((l) => l.replace(/\s+/g, " ").trim());
-      erro = conferirComentario(linhas, f);
+      erro = linhas.some((l) => /\d/.test(l)) ? "escreveu número (não pode ter nenhum algarismo)" : conferirComentario(linhas, f);
       if (!erro) return linhas.join("\n");
       console.warn("[relatorio] comentário reprovado na conferência:", erro);
     } catch (e) {

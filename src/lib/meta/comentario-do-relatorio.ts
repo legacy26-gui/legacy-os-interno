@@ -248,7 +248,8 @@ export async function comentarioDosFatos(f: FatosDaSemana): Promise<string | nul
 
 /** O comentário da semana da loja, já conferido, ou `null`. Nunca estoura. */
 export async function comentarioDaSemana(clientId: string): Promise<string | null> {
-  if (process.env.COMENTARIO_NO_RELATORIO === "0") return null;
+  // Sem comentário nenhum no relatório (pedido do Guilherme, 30/11/2026): só a imagem e a legenda fixa.
+  if (process.env.COMENTARIO_NO_RELATORIO !== "1") return null;
   try {
     const f = await fatosDaLoja(clientId);
     return f ? await comentarioDosFatos(f) : null;

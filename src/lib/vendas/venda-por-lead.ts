@@ -350,10 +350,33 @@ async function concluirOuPerguntar(e: Estado): Promise<{ recado: string; passo: 
   // por outro valor.
   const valorFinal = e.valorCents ?? e.precoDoAnuncioCents;
   if (e.origemLead === true && valorFinal !== null) {
+    // Já registrada no aviso (sem valor): agora só põe o valor nela.
+    const jaFeita = e.jaParabenizou
+      ? await prisma.clientSale.findFirst({
+          where: { clientId: e.loja.id, origem: "robo-whatsapp", anuncioIds: marcar(e.ids) },
+          orderBy: { createdAt: "desc" },
+          select: { id: true },
+        })
+      : null;
+    if (jaFeita) {
+      await prisma.clientSale.update({ where: { id: jaFeita.id }, data: { value: valorFinal / 100 } });
+      await prisma.vendaAguardandoDados.deleteMany({ where: { grupoId: e.grupoId } });
+      await anotar(e.messageId, e.grupoId, "venda-valor", `${e.carro} · ${dinheiro(valorFinal)}`);
+      return { recado: `✅ Valor da venda do *${e.carro}* registrado no controle: ${dinheiro(valorFinal)}.`, passo: "venda-registrada" };
+    }
     let recado = await registrar(e, valorFinal, e.valorCents === null);
     if (e.jaParabenizou) recado = `✅ Venda do *${e.carro}* registrada no controle: ${dinheiro(valorFinal)}.`;
     await prisma.vendaAguardandoDados.deleteMany({ where: { grupoId: e.grupoId } });
     return { recado, passo: "venda-registrada" };
+  }
+
+  // ── Lead confirmado, sem valor: REGISTRA JÁ (valor 0) e só pergunta o valor ──
+  //
+  // Antes ficava pendente até alguém responder marcando o @ — e se ninguém respondia, a venda que o robô comemorou nunca
+  // entrava no controle. Agora entra na hora; a resposta do valor só atualiza.
+  let registradaAgora: string | null = null;
+  if (e.origemLead === true && !e.jaParabenizou) {
+    registradaAgora = await registrar(e, 0, false);
   }
 
   // ── Falta alguma coisa: guarda e pergunta ────────────────────────────
@@ -386,6 +409,12 @@ async function concluirOuPerguntar(e: Estado): Promise<{ recado: string; passo: 
     precoDoAnuncioCents: e.precoDoAnuncioCents,
   });
   // Os parabéns (com o valor investido e os leads) saem JÁ no aviso — não esperam a resposta do valor (pedido do Guilherme).
+  if (registradaAgora) {
+    return {
+      recado: `${registradaAgora}\n\nJá registrei no controle. Falta só o *valor* da venda — me responde marcando o @.${e.precoDoAnuncioCents ? ` (O anúncio estava com ${dinheiro(e.precoDoAnuncioCents)}.)` : ""}`,
+      passo: "venda-registrada",
+    };
+  }
   if (e.jaParabenizou) return { recado: pergunta, passo: "venda-perguntou" };
   const { gastoCents, leads } = await numerosDoCarro(e);
   const [ano, mes] = diaDaCasa(e.agora).split("-").map(Number);
@@ -447,7 +476,7 @@ export async function registrar(
     e.loja.id,
     `*${e.loja.companyName}* — registrei uma venda por lead no controle:\n` +
       `• ${e.carro}\n` +
-      `• Valor: ${dinheiro(valorCents)}${valorDoAnuncio ? " (o preço do anúncio — ninguém disse o valor)" : ""}\n` +
+      `• Valor: ${valorCents === 0 ? "a confirmar (perguntei no grupo)" : dinheiro(valorCents)}${valorDoAnuncio ? " (o preço do anúncio — ninguém disse o valor)" : ""}\n` +
       `• Gasto de anúncio do carro: ${dinheiro(gastoCents)}` +
       (leads > 0 ? ` · ${leads} ${leads === 1 ? "lead" : "leads"}` : "") +
       `\n` +

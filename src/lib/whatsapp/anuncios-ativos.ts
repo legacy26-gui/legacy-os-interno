@@ -1,6 +1,8 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { sincronizarCriativos } from "@/lib/meta/sincronizar-criativos";
+import { sincronizarEstrutura } from "@/lib/meta/sincronizar-estrutura";
 import { donosDosAnuncios, nomeEhGenerico, nomeIdentificavel } from "./nome-do-anuncio";
 
 // "Quais anúncios ativos?" no grupo da loja: a lista dos carros que estão no ar, organizada.
@@ -176,6 +178,7 @@ export async function listaDosAnunciosAtivos(loja: { nome: string; contas: strin
   if (loja.contas.length === 0) {
     return { mensagens: [`A *${loja.nome}* não tem conta de anúncio ligada, então não tenho anúncios pra listar.`], carros: 0, anuncios: 0 };
   }
+  await atualizarDaMeta(loja.contas);
   const ativos = await prisma.metaAdCreative.findMany({
     where: { adAccountId: { in: loja.contas }, effectiveStatus: "ACTIVE" },
     select: { adId: true, adName: true, adsetId: true, campaignId: true },
@@ -208,4 +211,14 @@ export async function listaDosAnunciosAtivos(loja: { nome: string; contas: strin
     carros: carros.length,
     anuncios: anuncios.length,
   };
+}
+
+/**
+ * Lê a Meta NA HORA, antes de montar a lista: a lista que sai com o que estava no banco desde a última varredura mostra
+ * carro já pausado/vendido como ativo (pedido do Guilherme). Tem prazo: se a Meta demorar, a lista sai com o que há.
+ */
+async function atualizarDaMeta(contas: string[]): Promise<void> {
+  const linhas = await prisma.metaAdAccount.findMany({ where: { id: { in: contas } }, select: { id: true, metaAccountId: true } });
+  const trabalho = Promise.allSettled(linhas.flatMap((c) => [sincronizarCriativos(c), sincronizarEstrutura(c)]));
+  await Promise.race([trabalho, new Promise((r) => setTimeout(r, 40_000))]);
 }

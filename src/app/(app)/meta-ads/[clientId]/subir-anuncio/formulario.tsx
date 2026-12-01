@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Sparkles, Trash2, TriangleAlert, CheckCircle2 } from "lucide-react";
-import { conferirAnuncioBase, contaDoConjuntoParaVideo, criarRascunho, gerarLegenda, subirFoto, type RespostaDoRascunho } from "@/lib/actions/rascunho";
+import { apagarMoldeDaLoja, conferirAnuncioBase, contaDoConjuntoParaVideo, criarRascunho, gerarLegenda, salvarMoldeDaLoja, subirFoto, type RespostaDoRascunho } from "@/lib/actions/rascunho";
+import { useRouter } from "next/navigation";
 import { subirVideoPelaTela, type VideoSubido } from "@/lib/video-no-navegador";
 import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 
@@ -104,7 +105,7 @@ export function Formulario({
   /** Carro do estoque que já chega escolhido (vindo de uma sugestão da Inteligência Comercial). */
   carroInicial?: string;
   /** O "mesmo de sempre" da loja: o conjunto (ou molde), o anúncio-base, se é um carro por conjunto e o orçamento. */
-  padrao?: { adsetId: string; baseAdId: string; duplicarConjunto: boolean; orcamentoCents: number | null } | null;
+  padrao?: { adsetId: string; baseAdId: string; duplicarConjunto: boolean; orcamentoCents: number | null; localChave?: string | null; localNome?: string | null; localRaioKm?: number | null } | null;
   /** O anúncio-base do "mesmo de sempre", já lido na Meta pelo servidor (se ainda serve). */
   baseInicial?: { id: string; formato: "foto" | "carrossel"; legenda: string; titulo: string; link: string } | null;
 }) {
@@ -119,8 +120,13 @@ export function Formulario({
   // Conjunto novo pelo molde: só a cidade muda. Vazio = fica a localização do molde.
   const [cidadeBusca, setCidadeBusca] = useState("");
   const [cidades, setCidades] = useState<{ chave: string; nome: string; detalhe: string }[]>([]);
-  const [cidade, setCidade] = useState<{ chave: string; nome: string } | null>(null);
-  const [raio, setRaio] = useState(17);
+  const [cidade, setCidade] = useState<{ chave: string; nome: string } | null>(padrao?.localChave && padrao.localNome ? { chave: padrao.localChave, nome: padrao.localNome } : null);
+  const [raio, setRaio] = useState(padrao?.localRaioKm ?? 17);
+  const router = useRouter();
+  const temMolde = !!(padrao?.duplicarConjunto && conjuntoDoPadrao && baseInicial);
+  const [editandoMolde, setEditandoMolde] = useState(!temMolde);
+  const [salvandoMolde, setSalvandoMolde] = useState(false);
+  const [erroMolde, setErroMolde] = useState<string | null>(null);
   const [buscandoCidade, setBuscandoCidade] = useState(false);
   async function buscarCidade() {
     if (cidadeBusca.trim().length < 3) return;
@@ -167,6 +173,56 @@ export function Formulario({
   const conjuntosDaCampanha = useMemo(() => conjuntos.filter((c) => c.campanhaId === campanhaId), [conjuntos, campanhaId]);
   const conjunto = conjuntos.find((c) => c.id === conjuntoId) ?? null;
   const carro = estoque.find((c) => c.id === carroId) ?? null;
+
+  const blocoCidade = () => (
+            <div className="flex flex-col gap-1.5">
+              <span className={rotulo}>Cidade do conjunto novo (o resto fica igual ao molde)</span>
+              {cidade ? (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium">📍 {cidade.nome}</span>
+                  <select className={campo} value={raio} onChange={(e) => setRaio(Number(e.target.value))}>
+                    {[17, 25, 30, 40, 50, 65, 80].map((r) => <option key={r} value={r}>+ {r} km</option>)}
+                  </select>
+                  <button type="button" className="text-xs underline text-foreground-muted" onClick={() => { setCidade(null); setCidades([]); }}>trocar</button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <input className={`${campo} flex-1`} value={cidadeBusca} placeholder="Ex.: Ponta Grossa — vazio = a mesma do molde" onChange={(e) => setCidadeBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarCidade(); } }} />
+                    <button type="button" onClick={() => void buscarCidade()} className="px-3 rounded-lg border border-border text-sm">{buscandoCidade ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
+                  </div>
+                  {cidades.length > 0 && (
+                    <div className="flex flex-col border border-border rounded-lg divide-y divide-border">
+                      {cidades.slice(0, 6).map((c) => (
+                        <button key={c.chave} type="button" className="text-left px-3 py-1.5 text-sm hover:bg-surface-muted" onClick={() => setCidade({ chave: c.chave, nome: c.nome })}>
+                          {c.nome} <span className="text-xs text-foreground-muted">{c.detalhe}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+  );
+
+  async function guardarMolde() {
+    setErroMolde(null);
+    if (!conjuntoId || !baseId) return setErroMolde("Escolha o conjunto e o anúncio-base antes.");
+    setSalvandoMolde(true);
+    const orc = orcamento.trim() ? Math.round(Number(orcamento.replace(/\./g, "").replace(",", ".")) * 100) : null;
+    const r = await salvarMoldeDaLoja({ clientId, adsetId: conjuntoId, baseAdId: baseId, orcamentoCents: orc && Number.isFinite(orc) ? orc : null, local: cidade ? { chave: cidade.chave, nome: cidade.nome, raioKm: raio } : null });
+    setSalvandoMolde(false);
+    if (!r.ok) return setErroMolde(r.erro ?? "Não consegui salvar o molde.");
+    setModo("novo");
+    setEditandoMolde(false);
+    router.refresh();
+  }
+  async function tirarMolde() {
+    if (!confirm("Remover o molde desta loja? Os anúncios já criados não mudam.")) return;
+    await apagarMoldeDaLoja(clientId);
+    setEditandoMolde(true);
+    router.refresh();
+  }
 
   // Os anúncios pra duplicar: só os do conjunto escolhido (ativos primeiro).
   const bases = useMemo(
@@ -383,6 +439,40 @@ export function Formulario({
         </div>
       )}
 
+      {/* O molde da loja: configurado uma vez; depois cada carro só pede a cidade. */}
+      <section className={`border rounded-xl p-4 flex flex-col gap-3 ${temMolde && !editandoMolde ? "bg-accent/5 border-accent/40" : "bg-surface border-border"}`}>
+        <div className="flex items-start justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="font-semibold">Molde da loja</h2>
+            <p className="text-sm text-foreground-muted">
+              {temMolde
+                ? "Cada carro novo ganha um conjunto igual a este molde (orçamento, idade, otimização…). Só a cidade muda."
+                : "Ainda não tem molde. Escolha abaixo o conjunto e o anúncio que servem de modelo e clique em Salvar como molde: depois, aqui e no WhatsApp, cada carro só pede a cidade."}
+            </p>
+          </div>
+          {temMolde && (
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setEditandoMolde((v) => !v)} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-border hover:bg-surface-muted">
+                {editandoMolde ? "Fechar" : "Trocar molde"}
+              </button>
+              <button type="button" onClick={() => void tirarMolde()} className="text-xs font-medium px-3 py-1.5 rounded-lg border border-border text-red-500 hover:bg-red-500/10">Remover</button>
+            </div>
+          )}
+        </div>
+        {temMolde && !editandoMolde && (
+          <>
+            <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+              <div><dt className="inline text-foreground-muted">Conjunto molde: </dt><dd className="inline font-medium">{conjuntoDoPadrao?.nome}</dd></div>
+              <div><dt className="inline text-foreground-muted">Anúncio-base: </dt><dd className="inline font-medium">{anuncios.find((a) => a.id === padrao?.baseAdId)?.nome ?? "—"}</dd></div>
+              <div><dt className="inline text-foreground-muted">Orçamento: </dt><dd className="inline font-medium">{padrao?.orcamentoCents ? `${reais(padrao.orcamentoCents)}/dia` : "o do molde"}</dd></div>
+              <div><dt className="inline text-foreground-muted">Cidade padrão: </dt><dd className="inline font-medium">{padrao?.localNome ? `${padrao.localNome} + ${padrao.localRaioKm} km` : "a do molde"}</dd></div>
+            </dl>
+            <div className="pt-2 border-t border-border">{blocoCidade()}</div>
+          </>
+        )}
+      </section>
+
+      {editandoMolde && <>
       {/* 1. Onde vai ficar */}
       <section className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
         <h2 className="font-semibold">1. Onde o anúncio vai ficar</h2>
@@ -450,34 +540,7 @@ export function Formulario({
                 />
               </label>
             </div>
-            <div className="flex flex-col gap-1.5">
-              <span className={rotulo}>Cidade do conjunto novo (o resto fica igual ao molde)</span>
-              {cidade ? (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium">📍 {cidade.nome}</span>
-                  <select className={campo} value={raio} onChange={(e) => setRaio(Number(e.target.value))}>
-                    {[17, 25, 30, 40, 50, 65, 80].map((r) => <option key={r} value={r}>+ {r} km</option>)}
-                  </select>
-                  <button type="button" className="text-xs underline text-foreground-muted" onClick={() => { setCidade(null); setCidades([]); }}>trocar</button>
-                </div>
-              ) : (
-                <>
-                  <div className="flex gap-2">
-                    <input className={`${campo} flex-1`} value={cidadeBusca} placeholder="Ex.: Ponta Grossa — vazio = a mesma do molde" onChange={(e) => setCidadeBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarCidade(); } }} />
-                    <button type="button" onClick={() => void buscarCidade()} className="px-3 rounded-lg border border-border text-sm">{buscandoCidade ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
-                  </div>
-                  {cidades.length > 0 && (
-                    <div className="flex flex-col border border-border rounded-lg divide-y divide-border">
-                      {cidades.slice(0, 6).map((c) => (
-                        <button key={c.chave} type="button" className="text-left px-3 py-1.5 text-sm hover:bg-surface-muted" onClick={() => setCidade({ chave: c.chave, nome: c.nome })}>
-                          {c.nome} <span className="text-xs text-foreground-muted">{c.detalhe}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
+            {blocoCidade()}
             {sugeridoCents ? <p className="text-xs text-foreground-muted">Sugestão pelo investimento da loja: {reais(sugeridoCents)} por dia (pra loja toda).</p> : null}
             {conjuntoJaCriado && conjuntoJaCriado.molde === conjuntoId && (
               <p className="text-sm text-amber-600 dark:text-amber-400">O conjunto &quot;{conjuntoJaCriado.nome}&quot; já foi criado na tentativa anterior: vou subir o anúncio nele.</p>
@@ -515,6 +578,17 @@ export function Formulario({
           </div>
         )}
       </section>
+
+      {editandoMolde && (
+        <div className="flex items-center gap-3 flex-wrap -mt-2">
+          <button type="button" disabled={salvandoMolde || !conjuntoId || !baseId || !!base.erro} onClick={() => void guardarMolde()} className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-50">
+            {salvandoMolde ? "Salvando…" : "Salvar como molde da loja"}
+          </button>
+          <span className="text-xs text-foreground-muted">Usa o conjunto, o anúncio-base, o orçamento e a cidade escolhidos acima.</span>
+          {erroMolde && <span className="text-sm text-red-500">{erroMolde}</span>}
+        </div>
+      )}
+      </>}
 
       {/* 3. O carro */}
       <section className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">

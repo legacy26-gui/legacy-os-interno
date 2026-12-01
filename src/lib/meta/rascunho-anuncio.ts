@@ -1316,7 +1316,9 @@ export async function subirRascunho(p: PedidoCompleto): Promise<ResultadoComplet
     };
   }
 
-  await prisma.padraoDeRascunho.upsert({
+  // O molde configurado na tela (conjunto novo) não é trocado por uma subida avulsa: só o "mesmo de sempre" aprende sozinho.
+  const moldeFixo = await prisma.padraoDeRascunho.findUnique({ where: { clientId: p.clientId }, select: { duplicarConjunto: true } });
+  if (!moldeFixo?.duplicarConjunto) await prisma.padraoDeRascunho.upsert({
     where: { clientId: p.clientId },
     create: { clientId: p.clientId, adsetId: p.adsetId, baseAdId: p.baseAdId, duplicarConjunto: !!p.conjuntoNovo, orcamentoCents: p.conjuntoNovo?.orcamentoCents ?? null },
     update: { adsetId: p.adsetId, baseAdId: p.baseAdId, duplicarConjunto: !!p.conjuntoNovo, orcamentoCents: p.conjuntoNovo?.orcamentoCents ?? null },

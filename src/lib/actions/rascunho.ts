@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
 import { requireModuleAccess } from "@/lib/dal";
 import { clienteEDaCarteira } from "@/lib/carteira";
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
@@ -163,5 +164,50 @@ export async function gerarLegenda(
       legendaDoBase: String(legendaDoBase ?? ""),
     });
     return r.ok ? { ok: true, legenda: r.dados.legenda, avisos: r.dados.avisos } : { ok: false, erro: r.erro };
+  }, { ok: false });
+}
+
+/**
+ * O MOLDE da loja, configurado na tela: o conjunto que é copiado pra cada carro novo, o anúncio-base, o orçamento e a cidade
+ * padrão. Depois disso, subir carro (aqui ou no WhatsApp) só pergunta a cidade.
+ */
+export async function salvarMoldeDaLoja(entrada: {
+  clientId: string;
+  adsetId: string;
+  baseAdId: string;
+  orcamentoCents: number | null;
+  local: { chave: string; nome: string; raioKm: number } | null;
+}): Promise<{ ok: boolean; erro?: string }> {
+  return semQuebrar<{ ok: boolean; erro?: string }>(async () => {
+    const user = await podeNaLoja(entrada.clientId);
+    if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    const conj = await contaDoConjunto(entrada.clientId, String(entrada.adsetId));
+    if (!conj) return { ok: false, erro: "Esse conjunto não é de uma conta desta loja." };
+    const b = await lerBaseDoAnuncio(entrada.clientId, String(entrada.baseAdId));
+    if (!b.ok) return { ok: false, erro: b.erro };
+    const orc = typeof entrada.orcamentoCents === "number" && entrada.orcamentoCents >= 100 && entrada.orcamentoCents <= 100_000 ? Math.round(entrada.orcamentoCents) : null;
+    const l = entrada.local && [17, 25, 30, 40, 50, 65, 80].includes(Number(entrada.local.raioKm)) ? entrada.local : null;
+    const dados = {
+      adsetId: String(entrada.adsetId),
+      baseAdId: String(entrada.baseAdId),
+      duplicarConjunto: true,
+      orcamentoCents: orc,
+      localChave: l ? String(l.chave) : null,
+      localNome: l ? String(l.nome).slice(0, 120) : null,
+      localRaioKm: l ? Number(l.raioKm) : null,
+    };
+    await prisma.padraoDeRascunho.upsert({ where: { clientId: entrada.clientId }, create: { clientId: entrada.clientId, ...dados }, update: dados });
+    revalidatePath(`/meta-ads/${entrada.clientId}/subir-anuncio`);
+    return { ok: true };
+  }, { ok: false });
+}
+
+export async function apagarMoldeDaLoja(clientId: string): Promise<{ ok: boolean; erro?: string }> {
+  return semQuebrar<{ ok: boolean; erro?: string }>(async () => {
+    const user = await podeNaLoja(clientId);
+    if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    await prisma.padraoDeRascunho.deleteMany({ where: { clientId } });
+    revalidatePath(`/meta-ads/${clientId}/subir-anuncio`);
+    return { ok: true };
   }, { ok: false });
 }

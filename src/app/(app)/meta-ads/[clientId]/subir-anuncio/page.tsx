@@ -72,7 +72,7 @@ export default async function SubirAnuncioPage({
       take: 12,
       select: { objetoId: true, nome: true, criadoEm: true, pedidoPor: true, pedidoTexto: true, nivel: true },
     }),
-    prisma.padraoDeRascunho.findUnique({ where: { clientId }, select: { adsetId: true, baseAdId: true, duplicarConjunto: true, orcamentoCents: true } }),
+    prisma.padraoDeRascunho.findUnique({ where: { clientId }, select: { adsetId: true, baseAdId: true, duplicarConjunto: true, orcamentoCents: true, localChave: true, localNome: true, localRaioKm: true } }),
   ]);
 
   // O "mesmo de sempre" já vem com o anúncio-base lido na Meta (se ainda serve): a pessoa não escolhe de novo.

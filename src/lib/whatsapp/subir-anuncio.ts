@@ -491,6 +491,11 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
     }
     case "local": {
       const t = achatar(texto);
+      const padraoLocal = c.clientId ? await prisma.padraoDeRascunho.findUnique({ where: { clientId: c.clientId }, select: { localChave: true, localNome: true, localRaioKm: true } }) : null;
+      if (padraoLocal?.localChave && /^\W*(ok|sim|isso|padrao|pode|essa|esta)\W*$/.test(t)) {
+        await salvar(c, { localChave: padraoLocal.localChave, localNome: padraoLocal.localNome, localRaioKm: padraoLocal.localRaioKm ?? 17 }, agora);
+        break;
+      }
       if (/\b(mesma|mesmo|igual|do molde|manter|mantem)\b/.test(t)) {
         await salvar(c, { localNome: "mesma", localChave: null, localRaioKm: null }, agora);
         break;
@@ -734,7 +739,9 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
   // ── 4b. Conjunto novo pelo molde: a ÚNICA pergunta é a cidade ─────────
   if (c.duplicarConjunto && !c.localNome) {
     await salvar(c, { etapa: "local" }, agora);
-    return `${aviso}Vou criar um conjunto novo igual ao molde ${negrito(c.adsetNome ?? "")}. Qual a *cidade* (e o raio)? Ex.: ${negrito("Ponta Grossa 30 km")}.\nOu responde *mesma* pra manter a localização do molde.`;
+    const p = await prisma.padraoDeRascunho.findUnique({ where: { clientId: loja.id }, select: { localChave: true, localNome: true, localRaioKm: true } });
+    const sugestao = p?.localChave ? `\nResponde *ok* pra usar ${negrito(`${p.localNome} + ${p.localRaioKm ?? 17} km`)} (a cidade padrão da loja), ou manda outra.` : "\nOu responde *mesma* pra manter a localização do molde.";
+    return `${aviso}Vou criar um conjunto novo igual ao molde ${negrito(c.adsetNome ?? "")}. Qual a *cidade* (e o raio)? Ex.: ${negrito("Ponta Grossa 30 km")}.${sugestao}`;
   }
 
   // ── 5. Dados do carro (+ estoque do site) ─────────────────────────────

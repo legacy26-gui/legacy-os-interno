@@ -217,7 +217,13 @@ export async function listaDosAnunciosAtivos(loja: { nome: string; contas: strin
  * Lê a Meta NA HORA, antes de montar a lista: a lista que sai com o que estava no banco desde a última varredura mostra
  * carro já pausado/vendido como ativo (pedido do Guilherme). Tem prazo: se a Meta demorar, a lista sai com o que há.
  */
-async function atualizarDaMeta(contas: string[]): Promise<void> {
+// Conta lida há menos de 10 min não é lida de novo: cada leitura gasta o limite de chamadas da conta na Meta, que é o
+// mesmo que a subida de anúncio usa ("too many calls to this ad-account").
+const lidaEm = new Map<string, number>();
+async function atualizarDaMeta(todas: string[]): Promise<void> {
+  const contas = todas.filter((c) => Date.now() - (lidaEm.get(c) ?? 0) > 10 * 60_000);
+  for (const c of contas) lidaEm.set(c, Date.now());
+  if (contas.length === 0) return;
   const linhas = await prisma.metaAdAccount.findMany({ where: { id: { in: contas } }, select: { id: true, metaAccountId: true } });
   const trabalho = Promise.allSettled(linhas.flatMap((c) => [sincronizarCriativos(c), sincronizarEstrutura(c)]));
   await Promise.race([trabalho, new Promise((r) => setTimeout(r, 40_000))]);

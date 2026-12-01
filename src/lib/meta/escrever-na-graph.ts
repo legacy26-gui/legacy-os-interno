@@ -211,6 +211,22 @@ export async function escreverNaGraph<T = unknown>(
   caminho: string,
   campos: Record<string, string>
 ): Promise<RespostaDaEscrita<T>> {
+  // Limite de chamadas da conta ("too many calls to this ad-account"): a Meta RECUSOU, nada foi criado — então esperar e
+  // tentar de novo é seguro. Duas novas tentativas (20s e 45s); se ainda recusar, a mensagem sai em português.
+  for (const espera of [20_000, 45_000, -1]) {
+    const r = await escreverUmaVez<T>(caminho, campos);
+    if (r.ok || !LIMITE_DA_META.test(r.erro)) return r;
+    if (espera < 0) {
+      return { ok: false, erro: "A Meta está limitando as chamadas desta conta de anúncio agora (muitos pedidos seguidos). Espere uns 10 a 15 minutos e tente de novo — nada foi criado." };
+    }
+    await new Promise((ok) => setTimeout(ok, espera));
+  }
+  return { ok: false, erro: "inalcançável" };
+}
+
+const LIMITE_DA_META = /too many calls|rate limit|request limit|limit reached|user request limit/i;
+
+async function escreverUmaVez<T>(caminho: string, campos: Record<string, string>): Promise<RespostaDaEscrita<T>> {
   const chave = token();
   if (!chave) {
     return {

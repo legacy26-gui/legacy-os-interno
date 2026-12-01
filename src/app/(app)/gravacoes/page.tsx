@@ -4,7 +4,7 @@ import {
   ChevronRight,
   Video,
   PackageCheck,
-  AlertTriangle,
+  CalendarDays,
 } from "lucide-react";
 import {
   startOfMonth,
@@ -83,10 +83,10 @@ export default async function GravacoesPage({
       where: {
         empresa,
         entregueEm: null,
-        entregaEm: { lt: new Date(hojeZero.getTime() + 24 * 60 * 60 * 1000) },
       },
+      include: { owner: { select: { name: true } } },
       orderBy: { entregaEm: "asc" },
-      take: 30,
+      take: 60,
     }),
     // A carteira de lojas é da agência. No Treinamentos o nome é digitado.
     empresa === "AGENCIA"
@@ -111,7 +111,7 @@ export default async function GravacoesPage({
   // vizinhos), senão a mesma gravação apareceria em dois meses seguidos.
   const doMes = gravacoes.filter((g) => isSameMonth(g.gravadoEm, monthStart));
 
-  const paraTela = (g: (typeof gravacoes)[number]): GravacaoNaTela => ({
+  const paraTela = (g: (typeof gravacoes)[number] | (typeof pendentes)[number]): GravacaoNaTela => ({
     id: g.id,
     clientId: g.clientId,
     loja: g.loja,
@@ -122,6 +122,7 @@ export default async function GravacoesPage({
     horaForm: format(g.gravadoEm, "HH:mm"),
     entregaForm: format(g.entregaEm, "yyyy-MM-dd"),
     horaLabel: format(g.gravadoEm, "HH:mm"),
+    dataLabel: format(g.gravadoEm, "EEE dd/MM", { locale: ptBR }),
     entregaLabel: format(g.entregaEm, "dd/MM"),
     entregue: g.entregueEm !== null,
     atrasada: g.entregueEm === null && g.entregaEm < hojeZero,
@@ -185,6 +186,8 @@ export default async function GravacoesPage({
   const videosNoMes = doMes.reduce((s, g) => s + g.quantidade, 0);
   const atrasadas = pendentes.filter((g) => g.entregaEm < hojeZero);
   const aEntregarHoje = pendentes.filter((g) => isSameDay(g.entregaEm, hoje));
+  const gravarHoje = gravacoes.filter((g) => isSameDay(g.gravadoEm, hoje));
+  const pendentesNaTela = pendentes.map(paraTela);
 
   // Marcas do quadro: o que foi gravado no dia, e o que vence pra entregar.
   // Entrega já feita não entra — o quadro mostra o que ainda se deve, não
@@ -248,35 +251,53 @@ export default async function GravacoesPage({
         </div>
       </div>
 
-      {(atrasadas.length > 0 || aEntregarHoje.length > 0) && (
-        <div className="rounded-2xl border border-border bg-surface px-5 py-4 flex flex-col gap-1.5">
-          {atrasadas.length > 0 && (
-            <p className="text-sm flex items-start gap-2 text-red-500 font-medium">
-              <AlertTriangle size={15} className="shrink-0 mt-0.5" />
-              <span>
-                {atrasadas.length} {atrasadas.length === 1 ? "entrega atrasada" : "entregas atrasadas"}:{" "}
-                <span className="font-normal">
-                  {atrasadas.map((g) => `${g.loja} (${format(g.entregaEm, "dd/MM")})`).join(", ")}
-                </span>
-              </span>
-            </p>
-          )}
-          {aEntregarHoje.length > 0 && (
-            <p className="text-sm flex items-start gap-2 text-cyan-600 dark:text-cyan-400 font-medium">
-              <PackageCheck size={15} className="shrink-0 mt-0.5" />
-              <span>
-                Entregar hoje:{" "}
-                <span className="font-normal">
-                  {aEntregarHoje.map((g) => `${g.loja} (${g.quantidade})`).join(", ")}
-                </span>
-              </span>
-            </p>
-          )}
-        </div>
-      )}
+      {/* ── Resumo: o que importa hoje, em quatro números ─────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Numero rotulo="Atrasadas" valor={atrasadas.length} cor={atrasadas.length ? "text-red-500" : "text-foreground-muted"} destaque={atrasadas.length > 0} />
+        <Numero rotulo="Entregar hoje" valor={aEntregarHoje.length} cor="text-cyan-600 dark:text-cyan-400" />
+        <Numero rotulo="Gravações hoje" valor={gravarHoje.length} cor="text-indigo-500" />
+        <Numero rotulo={`Vídeos em ${format(monthStart, "MMMM", { locale: ptBR })}`} valor={videosNoMes} cor="text-foreground" />
+      </div>
 
+      {/* ── Pra entregar: a lista de trabalho ─────────────────────────────
+          Tudo que ainda não foi entregue, do mais atrasado pro mais novo. É aqui que se dá a baixa com um toque. */}
+      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <PackageCheck size={16} className="text-cyan-500" /> Pra entregar
+          </h2>
+          <span className="text-xs text-foreground-muted">Gravou hoje → entrega amanhã</span>
+        </div>
+        {pendentesNaTela.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-emerald-500 text-center font-medium">Tudo entregue. ✅</p>
+        ) : (
+          <div className="flex flex-col divide-y divide-border/60 px-4">
+            {pendentesNaTela.map((g) => (
+              <GravacaoLinha key={g.id} gravacao={g} lojas={lojas} podeEscolherLoja={empresa === "AGENCIA"} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ── Nova gravação ─────────────────────────────────────────────── */}
+      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border">
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <Video size={16} className="text-indigo-500" /> Nova gravação
+          </h2>
+        </div>
+        <div className="px-5 py-4">
+          <GravacaoForm lojas={lojas} podeEscolherLoja={empresa === "AGENCIA"} />
+        </div>
+      </section>
+
+      <details className="group rounded-2xl border border-border bg-surface overflow-hidden" open={!!diaAberto}>
+        <summary className="px-5 py-3.5 cursor-pointer text-sm font-semibold flex items-center justify-between list-none">
+          <span className="flex items-center gap-2"><CalendarDays size={16} className="text-foreground-muted" /> Calendário do mês</span>
+          <ChevronRight size={16} className="transition-transform group-open:rotate-90 text-foreground-muted" />
+        </summary>
       {/* ── Quadro do mês ─────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <div className="border-t border-border overflow-hidden">
         <div className="grid grid-cols-7 border-b border-border">
           {weekDays.map((d) => (
             <div
@@ -349,35 +370,9 @@ export default async function GravacoesPage({
         </div>
       </div>
 
-      {/* ── Lançar e conferir ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-border bg-surface overflow-hidden">
-        <div className="px-5 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold">Registrar gravação</h2>
-            <p className="text-xs text-foreground-muted mt-0.5">
-              Clique no ✓ quando a entrega sair.
-            </p>
-          </div>
-          <div className="flex items-center gap-4 shrink-0">
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium">
-                Gravações
-              </p>
-              <p className="text-lg font-semibold">{doMes.length}</p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium">
-                Vídeos
-              </p>
-              <p className="text-lg font-semibold text-indigo-500">{videosNoMes}</p>
-            </div>
-          </div>
-        </div>
+      </details>
 
-        <div className="px-5 py-4">
-          <GravacaoForm lojas={lojas} podeEscolherLoja={empresa === "AGENCIA"} />
-        </div>
-      </div>
+      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-wide -mb-2">Histórico do mês</h2>
 
       {/* ── Um quadro por dia ─────────────────────────────────────────────
           Antes era tudo num cartão só, com a data crua no cabeçalho de cada
@@ -546,6 +541,15 @@ function DiaAberto({
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function Numero({ rotulo, valor, cor, destaque = false }: { rotulo: string; valor: number; cor: string; destaque?: boolean }) {
+  return (
+    <div className={`rounded-2xl border px-4 py-3 ${destaque ? "border-red-500/50 bg-red-500/5" : "border-border bg-surface"}`}>
+      <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium">{rotulo}</p>
+      <p className={`text-2xl font-semibold mt-0.5 tabular-nums ${cor}`}>{valor}</p>
     </div>
   );
 }

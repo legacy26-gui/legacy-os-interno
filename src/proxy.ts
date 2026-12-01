@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decrypt } from "@/lib/session";
-import { canAccessPath, moduleForPath, moduleHasPersonalGrant } from "@/lib/permissions";
+import { canAccessPath, ehIgor, moduleForPath, moduleHasPersonalGrant } from "@/lib/permissions";
 
 // /formulario é o link que mandamos pro cliente novo preencher: precisa abrir
 // sem login e não pode redirecionar quem já está logado (o Guilherme conferindo
@@ -27,6 +27,11 @@ export default async function proxy(request: NextRequest) {
 
   if (isAuthenticated && isPublicRoute) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
+  }
+
+  // O Igor só tem a tela de Gravações: qualquer outra página (inclusive o painel) leva pra lá.
+  if (isAuthenticated && ehIgor(session?.email) && !pathname.startsWith("/gravacoes")) {
+    return NextResponse.redirect(new URL("/gravacoes", request.url));
   }
 
   // Sessão criada antes de o e-mail entrar no cookie não sabe dizer se a pessoa

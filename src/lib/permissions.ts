@@ -176,6 +176,8 @@ export function ehIgor(email: string | null | undefined): boolean {
 const ACESSOS_POR_PESSOA: { quem: (email: string) => boolean; modulos: ModuleKey[] }[] = [];
 
 export function canAccessModule(role: Role, module: ModuleKey, email?: string | null): boolean {
+  // O Igor (videomaker) só vê Gravações — pedido do Guilherme. Vale antes do cargo.
+  if (ehIgor(email)) return module === "gravacoes";
   if (MODULE_ACCESS[module].includes(role)) return true;
   if (email && ACESSOS_POR_PESSOA.some((a) => a.quem(email) && a.modulos.includes(module))) return true;
   return false;

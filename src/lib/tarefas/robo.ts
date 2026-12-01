@@ -2,7 +2,8 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { diaDaCasaComoData } from "@/lib/dia-da-casa";
-import { ehAndrielli } from "@/lib/permissions";
+import { ehAndrielli, ehIgor } from "@/lib/permissions";
+import { cobrancaDaTardeDoIgor } from "./resumo-da-manha";
 import { enviarTexto } from "@/lib/whatsapp/zapi";
 import { falarDoPrazo } from "./regras";
 import { listaDoDia, textoDaLista, type ItemDaLista } from "./dados";
@@ -115,6 +116,11 @@ export async function rodarRotinaDeTarefas(
   }
 
   if (hora === "tarde") {
+    // Os vídeos não entregues: segunda cobrança do dia pro Igor (a primeira vai às 8h30, no resumo da manhã).
+    for (const p of gente.filter((g) => ehIgor(g.email) && g.whatsapp && soDigitos(g.whatsapp).length >= 10)) {
+      const texto = await cobrancaDaTardeDoIgor(agora).catch(() => null);
+      if (texto) await mandar(p.id, hoje, "gravacoes-tarde", p.whatsapp!, texto);
+    }
     const quadro = gente.map((p) => ({ id: p.id, nome: p.name, itens: (listas.get(p.id) ?? []).filter((i) => i.atrasada && !i.feita) }));
     for (const dest of gente.filter((g) => (g.role === "ADMIN" || ehAndrielli(g.email)) && g.whatsapp && soDigitos(g.whatsapp).length >= 10)) {
       // O próprio destinatário já viu as dele na lista dele.

@@ -86,18 +86,53 @@ export async function resumoDoIgor(agora: Date): Promise<string | null> {
     const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
     partes.push(`🎥 *Gravações de hoje:*\n${gravacoesDeHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (${hora(g.gravadoEm)})`).join("\n")}`);
   }
-  if (aEntregar.length) {
+  const cobranca = textoDaCobranca(aEntregar, hoje);
+  if (cobranca) partes.push(cobranca);
+  return partes.join("\n\n");
+}
+
+/**
+ * A cobrança das entregas (gravou segunda → entrega terça). Pra HOJE: lembrete. Atrasada: cobrança séria, com quantos dias.
+ * Usada às 8h30 e às 17h (duas vezes por dia, pedido do Guilherme).
+ */
+export function textoDaCobranca(aEntregar: { loja: string; quantidade: number; gravadoEm: Date; entregaEm: Date }[], hoje: Date): string | null {
+  if (aEntregar.length === 0) return null;
+  const q = (n: number) => `${n} ${n === 1 ? "carro" : "carros"}`;
+  const gravada = (g: { gravadoEm: Date }) => dd(new Date(g.gravadoEm.getTime() - 3 * 3600_000));
+  const diaDaEntrega = (g: { entregaEm: Date }) => diaDaCasaComoData(g.entregaEm).getTime();
+  const atrasadas = aEntregar.filter((g) => diaDaEntrega(g) < hoje.getTime());
+  const deHoje = aEntregar.filter((g) => diaDaEntrega(g) >= hoje.getTime());
+  const partes: string[] = [];
+  if (atrasadas.length) {
     partes.push(
-      `📦 *Entregas pra mandar:*\n${aEntregar
-        .map((g) => {
-          const atrasada = g.entregaEm.getTime() < hoje.getTime();
-          return `• ${g.loja} — ${q(g.quantidade)} (gravada ${dd(new Date(g.gravadoEm.getTime() - 3 * 3600_000))})${atrasada ? " — ⚠️ atrasada" : " — pra hoje"}`;
-        })
-        .join("\n")}`,
+      `🚨 *ENTREGAS ATRASADAS — ${atrasadas.length}*\n` +
+        atrasadas
+          .map((g) => {
+            const dias = Math.round((hoje.getTime() - diaDaEntrega(g)) / 86_400_000);
+            return `• *${g.loja}* — ${q(g.quantidade)}, gravada ${gravada(g)} — *${dias} ${dias === 1 ? "dia" : "dias"} de atraso*`;
+          })
+          .join("\n") +
+        `\n\nO prazo era o dia seguinte à gravação. A loja está esperando esse material pra anunciar: *entrega hoje, sem falta.*`,
     );
   }
-  partes.push(`Quando mandar, responde *enviei os vídeos da Vilela* (com o nome da loja) que eu dou baixa e aviso o gestor de tráfego dela.`);
+  if (deHoje.length) {
+    partes.push(`📦 *Entregar HOJE:*\n${deHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (gravada ${gravada(g)})`).join("\n")}`);
+  }
+  partes.push(`Quando mandar, responde *enviei os vídeos da Vilela* (com o nome da loja) ou marca *Entregue* no sistema, em Gravações.`);
   return partes.join("\n\n");
+}
+
+/** A cobrança das 17h pro Igor: só o que ainda não foi entregue (vence hoje ou já venceu). */
+export async function cobrancaDaTardeDoIgor(agora: Date): Promise<string | null> {
+  const hoje = diaDaCasaComoData(agora);
+  const amanha = new Date(hoje.getTime() + 86_400_000);
+  const aEntregar = await prisma.gravacao.findMany({
+    where: { entregueEm: null, entregaEm: { lt: amanha } },
+    select: { loja: true, quantidade: true, gravadoEm: true, entregaEm: true },
+    orderBy: { entregaEm: "asc" },
+  });
+  const t = textoDaCobranca(aEntregar, hoje);
+  return t ? `⏰ *Cobrança das 17h — vídeos ainda não entregues*\n\n${t}` : null;
 }
 
 /** O que entra na mensagem das 8h30 de uma pessoa, além das tarefas. */

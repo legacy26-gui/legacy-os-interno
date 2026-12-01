@@ -27,6 +27,8 @@ export interface GravacaoNaTela {
   horaForm: string; // hh:mm
   entregaForm: string; // aaaa-mm-dd
   horaLabel: string; // hh:mm
+  /** "seg 01/12" */
+  dataLabel?: string;
   entregaLabel: string; // dd/mm
   entregue: boolean;
   atrasada: boolean;
@@ -62,58 +64,63 @@ export function GravacaoLinha({
     );
   }
 
+  const status = g.entregue ? "entregue" : g.atrasada ? "atrasada" : "pendente";
+  const borda = { entregue: "border-l-emerald-500", atrasada: "border-l-red-500", pendente: "border-l-cyan-500" }[status];
+
   return (
-    <div className="flex items-start justify-between gap-3 py-2.5">
+    <div className={`flex items-center justify-between gap-3 py-3 pl-3 border-l-4 ${borda}`}>
       <div className="min-w-0">
-        <p className="text-sm flex items-center gap-1.5 flex-wrap">
-          <span className="text-foreground-muted tabular-nums">{g.horaLabel}</span>
-          <span className="font-medium truncate">{g.loja}</span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-500">
+        <p className="text-sm flex items-center gap-2 flex-wrap">
+          <span className="font-semibold truncate">{g.loja}</span>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
             <Video size={11} />
             {g.quantidade} {g.quantidade === 1 ? "vídeo" : "vídeos"}
           </span>
         </p>
-        <p className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
+        <p className="text-xs mt-1 flex items-center gap-1.5 flex-wrap text-foreground-muted">
+          <span className="tabular-nums">Gravado {g.dataLabel ?? ""} {g.horaLabel}</span>
+          <span>·</span>
           {g.entregue ? (
             <span className="inline-flex items-center gap-1 text-emerald-500 font-medium">
               <Check size={12} /> Entregue
             </span>
           ) : (
-            <span
-              className={`inline-flex items-center gap-1 font-medium ${
-                g.atrasada ? "text-red-500" : "text-foreground-muted"
-              }`}
-            >
+            <span className={`inline-flex items-center gap-1 font-medium ${g.atrasada ? "text-red-500" : "text-cyan-600 dark:text-cyan-400"}`}>
               <Clock size={12} />
-              {g.atrasada ? `Atrasado — era pra entregar ${g.entregaLabel}` : `Entregar ${g.entregaLabel}`}
+              {g.atrasada ? `ATRASADO — era pra ${g.entregaLabel}` : `Entregar até ${g.entregaLabel}`}
             </span>
           )}
-          {g.ownerName && <span className="text-foreground-muted">· lançou {g.ownerName}</span>}
         </p>
-        {g.observacao && <p className="text-xs text-foreground-muted mt-0.5">{g.observacao}</p>}
+        {g.observacao && <p className="text-xs text-foreground-muted mt-1 italic">{g.observacao}</p>}
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <form action={alternarEntrega.bind(null, g.id)}>
-          <button
-            type="submit"
-            title={g.entregue ? "Desmarcar entrega" : "Marcar como entregue"}
-            className={`p-1.5 rounded-lg transition-colors ${
-              g.entregue
-                ? "text-emerald-500 hover:bg-emerald-500/10"
-                : "text-foreground-muted hover:bg-surface-muted"
-            }`}
-          >
-            <Check size={14} />
-          </button>
+          {g.entregue ? (
+            <button
+              type="submit"
+              title="Desmarcar entrega"
+              className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg text-emerald-500 hover:bg-emerald-500/10"
+            >
+              <Check size={14} /> Entregue
+            </button>
+          ) : (
+            <button
+              type="submit"
+              title="Marcar como entregue (avisa o gestor da loja)"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+            >
+              <Check size={14} /> Entreguei
+            </button>
+          )}
         </form>
         <button
           type="button"
           onClick={() => setEditando(true)}
-          title="Corrigir"
-          className="p-1.5 rounded-lg text-foreground-muted hover:bg-surface-muted"
+          title="Corrigir ou apagar"
+          className="p-2 rounded-lg text-foreground-muted hover:bg-surface-muted"
         >
-          <Pencil size={13} />
+          <Pencil size={14} />
         </button>
       </div>
     </div>

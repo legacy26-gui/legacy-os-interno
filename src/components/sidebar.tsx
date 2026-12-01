@@ -12,7 +12,7 @@ import {
   PanelLeftClose, PanelLeftOpen, CheckCheck,
 } from "lucide-react";
 import type { Empresa, Role } from "@/generated/prisma/enums";
-import { canAccessModule, moduleServesEmpresa, type ModuleKey } from "@/lib/permissions";
+import { canAccessModule, ehIgor, moduleServesEmpresa, type ModuleKey } from "@/lib/permissions";
 import { EMPRESA_CURTA } from "@/lib/empresa";
 
 type NavLeaf = {
@@ -218,6 +218,7 @@ export function Sidebar({
   // empresa que está aberta? Gestão de conta de loja, por exemplo, não existe
   // no Treinamentos.
   const liberado = (item: NavLeaf) =>
+    ehIgor(email) ? item.module === "gravacoes" :
     !item.module || (canAccessModule(role, item.module, email) && moduleServesEmpresa(item.module, empresa));
 
   const topItems = TOP_ITEMS.filter((item) => !isEmployee && liberado(item));

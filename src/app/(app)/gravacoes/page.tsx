@@ -292,7 +292,7 @@ export default async function GravacoesPage({
         </div>
       </section>
 
-      <details className="group rounded-2xl border border-border bg-surface overflow-hidden" open={!!diaAberto}>
+      <details className="group rounded-2xl border border-border bg-surface overflow-hidden" open>
         <summary className="px-5 py-3.5 cursor-pointer text-sm font-semibold flex items-center justify-between list-none">
           <span className="flex items-center gap-2"><CalendarDays size={16} className="text-foreground-muted" /> Calendário do mês</span>
           <ChevronRight size={16} className="transition-transform group-open:rotate-90 text-foreground-muted" />

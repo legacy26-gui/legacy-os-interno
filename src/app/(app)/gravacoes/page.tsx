@@ -125,6 +125,7 @@ export default async function GravacoesPage({
     dataLabel: format(g.gravadoEm, "EEE dd/MM", { locale: ptBR }),
     entregaLabel: format(g.entregaEm, "dd/MM"),
     entregue: g.entregueEm !== null,
+    gravado: g.gravadaOk !== null || g.entregueEm !== null,
     atrasada: g.entregueEm === null && g.entregaEm < hojeZero,
     observacao: g.observacao,
     ownerName: g.owner?.name ?? null,

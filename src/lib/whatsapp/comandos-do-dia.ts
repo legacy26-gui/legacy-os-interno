@@ -3,7 +3,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { canAccessModule } from "@/lib/permissions";
 import { CARTEIRA, escopoDaCarteira } from "@/lib/carteira";
-import { segundaDaSemana } from "@/lib/dia-da-casa";
+import { diaDaCasaComoData, segundaDaSemana } from "@/lib/dia-da-casa";
 import { diaDaEntrega } from "@/lib/gravacoes";
 import { ETAPAS as ETAPAS_DE_IMPLANTACAO } from "@/lib/etapas-implantacao";
 import { gravarEtapa } from "@/lib/etapas-gravar";
@@ -136,7 +136,7 @@ export function lerHora(texto: string): { h: number; min: number } | null {
 
 // ─────────────────────────── reconhecer o comando ──────────────────────────
 
-export type Comando = "visita" | "anotacao" | "gravacao" | "entrega" | "relatorio" | "etapa" | "reuniao" | "fechamento";
+export type Comando = "visita" | "anotacao" | "gravacao" | "gravado" | "entregue" | "entrega" | "relatorio" | "etapa" | "reuniao" | "fechamento";
 
 const ETAPAS_E_FRASES: { id: string; re: RegExp }[] = [
   { id: "ficha_conferida", re: /\bficha\b.*\bconferid|\bconferi\b.*\bficha/ },
@@ -184,6 +184,9 @@ export function qualComando(texto: string, agora = new Date()): Comando | null {
   if (PALAVRA_DE_PERGUNTA.test(t)) return null;
 
   if (/^(anota|anote|anotar|anotei)\b/.test(t)) return "anotacao";
+  // O check curto do Igor: "gravado", "gravado Vilela", "entregue R2", "entregue tudo".
+  if (/^\W*(gravado|gravada|gravados|gravadas)\b/.test(t)) return "gravado";
+  if (/^\W*(entregue|entregues|entregado)\b/.test(t)) return "entregue";
 
   // "não mandei o relatório", "ainda não gravei": é o contrário de um registro.
   if (/\b(nao|nunca|ainda nao|falta|faltou|faltam|esqueci|sem)\b/.test(t) && !/\b(fechei|fechamos|fechou)\b/.test(t)) return null;
@@ -350,6 +353,72 @@ async function registrarGravacao(pessoa: PessoaDoComando, texto: string, agora: 
     pendente: null,
     resposta: `🎬 Gravação registrada: ${negrito(achada.loja.nome)} — ${quantidade} ${quantidade === 1 ? "carro" : "carros"} (${dia.rotulo}).\nEntrega prevista: ${d}/${mes}. Quando entregar, manda *entreguei ${achada.loja.nome}*.`,
   };
+}
+
+const qtd = (n: number) => `${n} ${n === 1 ? "carro" : "carros"}`;
+
+/** "gravado" / "gravado Vilela" / "gravado tudo": confirma a gravação agendada (de hoje, ou dos últimos dias ainda sem check). */
+async function checkDeGravado(pessoa: PessoaDoComando, texto: string, agora: Date): Promise<ComandoRespondido> {
+  if (!canAccessModule(pessoa.role as "ADMIN", "gravacoes", pessoa.email)) return { tipo: "sem-acesso", pendente: null, resposta: SO_PRO_IGOR };
+  const fimDeHoje = new Date(diaDaCasaComoData(agora).getTime() + 27 * 3600_000);
+  let abertas = await prisma.gravacao.findMany({
+    where: { gravadaOk: null, gravadoEm: { gte: new Date(agora.getTime() - 4 * 86_400_000), lt: fimDeHoje } },
+    orderBy: { gravadoEm: "asc" },
+    select: { id: true, loja: true, quantidade: true, clientId: true, entregaEm: true },
+  });
+  const tudo = /\b(tudo|todas|todos)\b/.test(dobrar(texto));
+  const achada = tudo ? null : await acharLoja(pessoa, texto, false, "");
+  if (achada && "resposta" in achada) return { tipo: "pergunta", resposta: achada.resposta, pendente: null };
+  if (achada) {
+    abertas = abertas.filter((g) => g.clientId === achada.loja.id);
+    // Gravou numa loja que não estava agendada: lança como gravação nova.
+    if (abertas.length === 0) return registrarGravacao(pessoa, texto, agora);
+  }
+  if (abertas.length === 0) {
+    return { tipo: "gravacao", pendente: null, resposta: "Não tem gravação agendada esperando check. Se gravou numa loja, manda *gravado Vilela, 3 carros*." };
+  }
+  if (abertas.length > 1 && !achada && !tudo) {
+    return {
+      tipo: "pergunta",
+      pendente: null,
+      resposta: `Qual delas?\n${abertas.map((g) => `• ${g.loja} — ${qtd(g.quantidade)}`).join("\n")}\n\nManda *gravado* com o nome da loja (ou *gravado tudo*).`,
+    };
+  }
+  await prisma.gravacao.updateMany({ where: { id: { in: abertas.map((g) => g.id) } }, data: { gravadaOk: agora } });
+  const entrega = abertas[0].entregaEm;
+  return {
+    tipo: "gravacao",
+    pendente: null,
+    resposta: `✅ Gravado: ${abertas.map((g) => `${negrito(g.loja)} (${qtd(g.quantidade)})`).join(", ")}.\nEntrega até ${dataCurta(diaDeBrasilia(entrega))}. Quando mandar, responde *entregue* com o nome da loja.`,
+  };
+}
+
+/** "entregue" / "entregue R2" / "entregue tudo": dá baixa (e avisa o gestor da loja). */
+async function checkDeEntregue(pessoa: PessoaDoComando, texto: string, agora: Date, messageId?: string | null): Promise<ComandoRespondido> {
+  if (!canAccessModule(pessoa.role as "ADMIN", "gravacoes", pessoa.email)) return { tipo: "sem-acesso", pendente: null, resposta: SO_PRO_IGOR };
+  const tudo = /\b(tudo|todas|todos)\b/.test(dobrar(texto));
+  const comLoja = tudo ? null : await darBaixaNaEntrega(pessoa, texto, agora, messageId);
+  if (comLoja) return comLoja;
+  const pendentes = await prisma.gravacao.findMany({
+    where: { entregueEm: null, gravadoEm: { lt: agora } },
+    orderBy: { gravadoEm: "asc" },
+    select: { id: true, quantidade: true, gravadoEm: true, clientId: true, loja: true },
+  });
+  if (pendentes.length === 0) return { tipo: "entrega", pendente: null, resposta: "Não tem entrega pendente. 👍" };
+  if (pendentes.length > 1 && !tudo) {
+    return {
+      tipo: "pergunta",
+      pendente: null,
+      resposta: `Qual delas?\n${pendentes.map((g) => `• ${g.loja} — ${qtd(g.quantidade)}`).join("\n")}\n\nManda *entregue* com o nome da loja (ou *entregue tudo*).`,
+    };
+  }
+  const linhas: string[] = [];
+  for (const g of pendentes) {
+    await prisma.gravacao.update({ where: { id: g.id }, data: { entregueEm: agora, gravadaOk: agora } });
+    const aviso = await avisarGestorDaEntrega(g, { id: pessoa.id, name: pessoa.name }, messageId);
+    linhas.push(`• ${negrito(g.loja)} — ${qtd(g.quantidade)}${aviso.avisou ? ` (avisei ${aviso.avisou})` : ""}`);
+  }
+  return { tipo: "entrega", pendente: null, resposta: `📦 Entregue:\n${linhas.join("\n")}` };
 }
 
 async function darBaixaNaEntrega(pessoa: PessoaDoComando, texto: string, agora: Date, messageId?: string | null): Promise<ComandoRespondido | null> {
@@ -760,6 +829,12 @@ export async function tratarComandoDoDia(
       break;
     case "entrega":
       r = await darBaixaNaEntrega(pessoa, texto, agora, messageId);
+      break;
+    case "gravado":
+      r = await checkDeGravado(pessoa, texto, agora);
+      break;
+    case "entregue":
+      r = await checkDeEntregue(pessoa, texto, agora, messageId);
       break;
     case "relatorio":
       r = await marcarRelatorio(pessoa, texto, agora);

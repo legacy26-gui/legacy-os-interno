@@ -84,7 +84,7 @@ export async function resumoDoIgor(agora: Date): Promise<string | null> {
   const partes: string[] = [];
   if (gravacoesDeHoje.length) {
     const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-    partes.push(`🎥 *Gravações de hoje:*\n${gravacoesDeHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (${hora(g.gravadoEm)})`).join("\n")}`);
+    partes.push(`🎥 *Gravações de hoje:*\n${gravacoesDeHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (${hora(g.gravadoEm)})`).join("\n")}\n\nGravou? Responde *gravado Vilela* (com o nome da loja) — ou *gravado tudo*.`);
   }
   const cobranca = textoDaCobranca(aEntregar, hoje);
   if (cobranca) partes.push(cobranca);
@@ -118,7 +118,7 @@ export function textoDaCobranca(aEntregar: { loja: string; quantidade: number; g
   if (deHoje.length) {
     partes.push(`📦 *Entregar HOJE:*\n${deHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (gravada ${gravada(g)})`).join("\n")}`);
   }
-  partes.push(`Quando mandar, responde *enviei os vídeos da Vilela* (com o nome da loja) ou marca *Entregue* no sistema, em Gravações.`);
+  partes.push(`Quando mandar, responde *entregue Vilela* (com o nome da loja) — ou *entregue tudo*.`);
   return partes.join("\n\n");
 }
 

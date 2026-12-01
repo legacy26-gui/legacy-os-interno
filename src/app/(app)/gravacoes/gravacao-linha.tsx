@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2, Video, X, Clock } from "lucide-react";
 import {
   updateGravacao,
   alternarEntrega,
+  alternarGravado,
   deleteGravacao,
   type GravacaoFormState,
 } from "@/lib/actions/gravacoes";
@@ -31,6 +32,8 @@ export interface GravacaoNaTela {
   dataLabel?: string;
   entregaLabel: string; // dd/mm
   entregue: boolean;
+  /** O Igor deu o check de gravado. */
+  gravado?: boolean;
   atrasada: boolean;
   observacao: string | null;
   ownerName: string | null;
@@ -95,6 +98,19 @@ export function GravacaoLinha({
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {!g.entregue && (
+          <form action={alternarGravado.bind(null, g.id)}>
+            <button
+              type="submit"
+              title={g.gravado ? "Desmarcar gravado" : "Marcar como gravado"}
+              className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg transition-colors ${
+                g.gravado ? "text-indigo-500 hover:bg-indigo-500/10" : "border border-indigo-500/50 text-indigo-500 hover:bg-indigo-500/10"
+              }`}
+            >
+              <Video size={14} /> {g.gravado ? "Gravado ✓" : "Gravei"}
+            </button>
+          </form>
+        )}
         <form action={alternarEntrega.bind(null, g.id)}>
           {g.entregue ? (
             <button

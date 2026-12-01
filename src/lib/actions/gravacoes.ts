@@ -168,10 +168,20 @@ export async function alternarEntrega(gravacaoId: string) {
 
   await prisma.gravacao.updateMany({
     where: { id: gravacaoId, empresa },
-    data: { entregueEm: atual.entregueEm ? null : new Date() },
+    data: atual.entregueEm ? { entregueEm: null } : { entregueEm: new Date(), gravadaOk: new Date() },
   });
   // Só quando a entrega SAI (desmarcar não avisa ninguém). Falha de envio não derruba o clique.
   if (!atual.entregueEm) await avisarGestorDaEntrega(atual, { id: user.id, name: user.name });
+  revalidar();
+}
+
+/** O check de "gravado" (a gravação agendada aconteceu). */
+export async function alternarGravado(gravacaoId: string) {
+  await requireModuleAccess("gravacoes");
+  const empresa = await empresaAtual();
+  const atual = await prisma.gravacao.findFirst({ where: { id: gravacaoId, empresa }, select: { gravadaOk: true } });
+  if (!atual) return;
+  await prisma.gravacao.updateMany({ where: { id: gravacaoId, empresa }, data: { gravadaOk: atual.gravadaOk ? null : new Date() } });
   revalidar();
 }
 

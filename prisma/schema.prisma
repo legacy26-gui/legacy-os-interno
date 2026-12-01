@@ -1520,6 +1520,8 @@ model Gravacao {
   entregaEm  DateTime
   // Preenchido quando a entrega sai de verdade. Vazio = ainda devendo.
   entregueEm DateTime?
+  // "Gravado" confirmado pelo Igor (check no WhatsApp ou na tela). Vazio = agendada, ainda não confirmada.
+  gravadaOk  DateTime?
   observacao String?   @db.Text
 
   // Quem registrou. Não é "quem gravou" — é o rastro de quem lançou na tela.

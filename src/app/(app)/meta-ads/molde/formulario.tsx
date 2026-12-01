@@ -23,12 +23,6 @@ export function FormularioDoMolde({ inicial }: { inicial: MoldeNaTela }) {
     setMsg(r.ok ? { ok: true, texto: "Molde salvo. Os próximos anúncios já saem assim." } : { ok: false, texto: r.erro ?? "Não salvou." });
   }
 
-  const Chip = ({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) => (
-    <button type="button" onClick={onClick} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${ativo ? "bg-accent text-white border-accent" : "border-border hover:bg-surface-muted"}`}>
-      {children}
-    </button>
-  );
-
   return (
     <div className="rounded-2xl border border-border bg-surface p-5 flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
@@ -74,7 +68,7 @@ export function FormularioDoMolde({ inicial }: { inicial: MoldeNaTela }) {
         <span className={rotulo}>Mensagem pronta do cliente ({"{carro}"} vira o nome do carro)</span>
         <input className={campo} value={m.mensagemPronta} maxLength={300} placeholder="Olá! Posso ter mais informações sobre o {carro}?" onChange={(e) => muda("mensagemPronta", e.target.value)} />
       </label>
-      <p className="text-xs text-foreground-muted">Sempre: tudo nasce pausado, "alcançar mais pessoas" (Advantage+) desligado, aprimoramentos automáticos desligados.</p>
+      <p className="text-xs text-foreground-muted">Sempre: tudo nasce pausado, &quot;alcançar mais pessoas&quot; (Advantage+) desligado, aprimoramentos automáticos desligados.</p>
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => void salvar()} disabled={salvando} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-50">
           {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar molde
@@ -82,5 +76,13 @@ export function FormularioDoMolde({ inicial }: { inicial: MoldeNaTela }) {
         {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>{msg.texto}</span>}
       </div>
     </div>
+  );
+}
+
+function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${ativo ? "bg-accent text-white border-accent" : "border-border hover:bg-surface-muted"}`}>
+      {children}
+    </button>
   );
 }

@@ -109,7 +109,7 @@ export async function criarRascunho(entrada: {
   /** Vídeo (já na conta do conjunto) no lugar das fotos. */
   video?: { videoId: string; capaHash?: string | null } | null;
   /** Duplicar o conjunto (adsetId é o molde) com este nome e orçamento diário (centavos, ou null = o do molde). */
-  conjuntoNovo?: { nome: string; orcamentoCents: number | null; jaCriadoId?: string | null } | null;
+  conjuntoNovo?: { nome: string; orcamentoCents: number | null; jaCriadoId?: string | null; local?: { chave: string; nome: string; raioKm: number } | null } | null;
 }): Promise<RespostaDoRascunho> {
   return semQuebrar<RespostaDoRascunho>(async () => {
     const user = await podeNaLoja(entrada.clientId);
@@ -135,6 +135,10 @@ export async function criarRascunho(entrada: {
               nome: novo.nome,
               orcamentoCents: typeof novo.orcamentoCents === "number" && Number.isFinite(novo.orcamentoCents) ? Math.round(novo.orcamentoCents) : null,
               jaCriadoId: typeof novo.jaCriadoId === "string" ? novo.jaCriadoId : null,
+              local:
+                novo.local && typeof novo.local.chave === "string" && typeof novo.local.nome === "string" && [17, 25, 30, 40, 50, 65, 80].includes(Number(novo.local.raioKm))
+                  ? { chave: novo.local.chave, nome: novo.local.nome.slice(0, 120), raioKm: Number(novo.local.raioKm) }
+                  : null,
             }
           : null,
     });

@@ -68,7 +68,7 @@ export async function buscarLocais(termo: string): Promise<{ ok: true; locais: L
 
 export type ResultadoDoPublico = { ok: true; resumo: string; avisos: string[] } | { ok: false; erro: string };
 
-export async function salvarPublicoDoConjunto(p: { clientId: string; quemId: string; adsetId: string; edicao: EdicaoDoPublico }): Promise<ResultadoDoPublico> {
+export async function salvarPublicoDoConjunto(p: { clientId: string; quemId: string | null; adsetId: string; edicao: EdicaoDoPublico }): Promise<ResultadoDoPublico> {
   if (!escritaLiberada()) return { ok: false, erro: "O acesso de escrita na Meta ainda não está configurado no sistema." };
   const erro = conferirEdicao(p.edicao);
   if (erro) return { ok: false, erro };
@@ -113,4 +113,24 @@ export async function salvarPublicoDoConjunto(p: { clientId: string; quemId: str
     if (lido.expansaoLigada === true) avisos.push("O Advantage+ público continua LIGADO na Meta, e eu pedi pra desligar. Desliga no Gerenciador.");
   }
   return { ok: true, resumo: resumoDoPublico(p.edicao), avisos };
+}
+
+/**
+ * Conjunto novo duplicado do MOLDE da loja: troca só a LOCALIZAÇÃO (cidade + raio), mantendo idade, gênero e o resto do molde.
+ */
+export async function trocarLocalDoConjunto(p: { clientId: string; quemId: string | null; adsetId: string; local: { chave: string; nome: string; raioKm: number } }): Promise<ResultadoDoPublico> {
+  const atual = await buscarNaGraph<{ targeting?: unknown }>(p.adsetId, { fields: "targeting" });
+  if (!atual.ok || !atual.dados.targeting) return { ok: false, erro: `A Meta não me deixou ler o público do conjunto novo: ${atual.ok ? "sem dados" : atual.erro}` };
+  const pub = lerPublico(atual.dados.targeting);
+  return salvarPublicoDoConjunto({
+    clientId: p.clientId,
+    quemId: p.quemId,
+    adsetId: p.adsetId,
+    edicao: {
+      idadeMin: pub.idadeMin,
+      idadeMax: pub.idadeMax,
+      genero: pub.genero,
+      locais: [{ tipo: "cidade", chave: p.local.chave, nome: p.local.nome, detalhe: "Cidade", raioKm: p.local.raioKm }],
+    },
+  });
 }

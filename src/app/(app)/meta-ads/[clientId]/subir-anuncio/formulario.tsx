@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Loader2, Sparkles, Trash2, TriangleAlert, CheckCircle2 } from "lucide-react";
 import { conferirAnuncioBase, contaDoConjuntoParaVideo, criarRascunho, gerarLegenda, subirFoto, type RespostaDoRascunho } from "@/lib/actions/rascunho";
 import { subirVideoPelaTela, type VideoSubido } from "@/lib/video-no-navegador";
+import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 
 // O formulário de subir anúncio como rascunho.
 //
@@ -115,6 +116,19 @@ export function Formulario({
   // "Um carro por conjunto": o conjunto escolhido é o MOLDE e cada anúncio ganha um conjunto novo (duplicado).
   const [modo, setModo] = useState<"existente" | "novo">(conjuntoDoPadrao && padrao?.duplicarConjunto ? "novo" : "existente");
   const [nomeConjunto, setNomeConjunto] = useState("");
+  // Conjunto novo pelo molde: só a cidade muda. Vazio = fica a localização do molde.
+  const [cidadeBusca, setCidadeBusca] = useState("");
+  const [cidades, setCidades] = useState<{ chave: string; nome: string; detalhe: string }[]>([]);
+  const [cidade, setCidade] = useState<{ chave: string; nome: string } | null>(null);
+  const [raio, setRaio] = useState(17);
+  const [buscandoCidade, setBuscandoCidade] = useState(false);
+  async function buscarCidade() {
+    if (cidadeBusca.trim().length < 3) return;
+    setBuscandoCidade(true);
+    const r = await procurarLocais(clientId, cidadeBusca.trim());
+    setBuscandoCidade(false);
+    setCidades((r.locais ?? []).filter((l) => l.tipo === "cidade" && l.chave).map((l) => ({ chave: l.chave as string, nome: l.nome, detalhe: l.detalhe })));
+  }
   const [orcamento, setOrcamento] = useState(
     conjuntoDoPadrao && padrao?.orcamentoCents ? (padrao.orcamentoCents / 100).toLocaleString("pt-BR") : "",
   );
@@ -303,7 +317,7 @@ export function Formulario({
         clientId,
         baseAdId: baseId,
         adsetId: conjuntoId,
-        conjuntoNovo: modo === "novo" ? { nome: (nomeConjunto.trim() || nome.trim()).slice(0, 200), orcamentoCents, jaCriadoId: reaproveita?.adsetId ?? null } : null,
+        conjuntoNovo: modo === "novo" ? { nome: (nomeConjunto.trim() || nome.trim()).slice(0, 200), orcamentoCents, jaCriadoId: reaproveita?.adsetId ?? null, local: cidade ? { chave: cidade.chave, nome: cidade.nome, raioKm: raio } : null } : null,
         nome: nome.trim(),
         legenda: legenda.trim(),
         titulo: titulo.trim(),
@@ -435,6 +449,34 @@ export function Formulario({
                   onChange={(e) => setOrcamento(e.target.value)}
                 />
               </label>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className={rotulo}>Cidade do conjunto novo (o resto fica igual ao molde)</span>
+              {cidade ? (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-medium">📍 {cidade.nome}</span>
+                  <select className={campo} value={raio} onChange={(e) => setRaio(Number(e.target.value))}>
+                    {[17, 25, 30, 40, 50, 65, 80].map((r) => <option key={r} value={r}>+ {r} km</option>)}
+                  </select>
+                  <button type="button" className="text-xs underline text-foreground-muted" onClick={() => { setCidade(null); setCidades([]); }}>trocar</button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex gap-2">
+                    <input className={`${campo} flex-1`} value={cidadeBusca} placeholder="Ex.: Ponta Grossa — vazio = a mesma do molde" onChange={(e) => setCidadeBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscarCidade(); } }} />
+                    <button type="button" onClick={() => void buscarCidade()} className="px-3 rounded-lg border border-border text-sm">{buscandoCidade ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
+                  </div>
+                  {cidades.length > 0 && (
+                    <div className="flex flex-col border border-border rounded-lg divide-y divide-border">
+                      {cidades.slice(0, 6).map((c) => (
+                        <button key={c.chave} type="button" className="text-left px-3 py-1.5 text-sm hover:bg-surface-muted" onClick={() => setCidade({ chave: c.chave, nome: c.nome })}>
+                          {c.nome} <span className="text-xs text-foreground-muted">{c.detalhe}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
             {sugeridoCents ? <p className="text-xs text-foreground-muted">Sugestão pelo investimento da loja: {reais(sugeridoCents)} por dia (pra loja toda).</p> : null}
             {conjuntoJaCriado && conjuntoJaCriado.molde === conjuntoId && (

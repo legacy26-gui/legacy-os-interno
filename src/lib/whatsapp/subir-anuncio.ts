@@ -1,4 +1,6 @@
 import "server-only";
+import { buscarLocais } from "@/lib/meta/publico-do-conjunto";
+import { RAIOS_DA_CIDADE } from "@/lib/meta/publico-puro";
 
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
@@ -76,6 +78,9 @@ interface Conversa {
   orcamentoCents: number | null;
   /** Conjunto criado numa tentativa anterior que falhou depois: a próxima sobe nele. */
   conjuntoCriadoId: string | null;
+  localChave: string | null;
+  localNome: string | null;
+  localRaioKm: number | null;
 }
 
 const negrito = (s: string) => `*${s}*`;
@@ -115,6 +120,9 @@ function ler(linha: Awaited<ReturnType<typeof prisma.rascunhoWhatsapp.findUnique
     duplicarConjunto: linha.duplicarConjunto,
     orcamentoCents: linha.orcamentoCents,
     conjuntoCriadoId: linha.conjuntoCriadoId,
+    localChave: linha.localChave,
+    localNome: linha.localNome,
+    localRaioKm: linha.localRaioKm,
   };
 }
 
@@ -481,6 +489,24 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
       await salvar(c, { baseAdId: item.id, baseNome: r.base.nome, base: { formato: r.base.formato, legenda: r.base.legenda, titulo: r.base.titulo, link: r.base.link }, opcoes: [] }, agora);
       break;
     }
+    case "local": {
+      const t = achatar(texto);
+      if (/\b(mesma|mesmo|igual|do molde|manter|mantem)\b/.test(t)) {
+        await salvar(c, { localNome: "mesma", localChave: null, localRaioKm: null }, agora);
+        break;
+      }
+      const km = texto.match(/(\d{1,3})\s*km/i);
+      const raio = km ? RAIOS_DA_CIDADE.reduce((a, b) => (Math.abs(b - Number(km[1])) < Math.abs(a - Number(km[1])) ? b : a)) : 17;
+      const cidade = texto.replace(/(\d{1,3})\s*km/i, "").replace(/\b(raio|de|em|cidade)\b/gi, " ").replace(/[,;+]/g, " ").replace(/\s+/g, " ").trim();
+      if (cidade.length < 3) return "Me diz a cidade (e o raio, se quiser). Ex.: *Ponta Grossa 30 km*. Ou *mesma* pra manter a do molde.";
+      const busca = await buscarLocais(cidade);
+      const achada = busca.ok ? busca.locais.find((l) => l.tipo === "cidade") : null;
+      if (!achada || !achada.chave) {
+        return `Não achei a cidade *${cidade}* na Meta. Manda de novo com o nome certinho (ex.: *Ponta Grossa 30 km*), ou *mesma* pra manter a do molde.`;
+      }
+      await salvar(c, { localChave: achada.chave, localNome: `${achada.nome}${achada.detalhe.includes("·") ? ` (${achada.detalhe.split("·")[1].trim()})` : ""}`, localRaioKm: raio }, agora);
+      break;
+    }
     case "dados": {
       const dados = texto.trim();
       if (dados.length < MIN_DADOS) return "Preciso de um pouco mais: modelo, ano, km, preço… O que você souber do carro. (Pra desistir, escreve *cancela*.)";
@@ -705,6 +731,12 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
     }
   }
 
+  // ── 4b. Conjunto novo pelo molde: a ÚNICA pergunta é a cidade ─────────
+  if (c.duplicarConjunto && !c.localNome) {
+    await salvar(c, { etapa: "local" }, agora);
+    return `${aviso}Vou criar um conjunto novo igual ao molde ${negrito(c.adsetNome ?? "")}. Qual a *cidade* (e o raio)? Ex.: ${negrito("Ponta Grossa 30 km")}.\nOu responde *mesma* pra manter a localização do molde.`;
+  }
+
   // ── 5. Dados do carro (+ estoque do site) ─────────────────────────────
   if (!c.carro || c.carro.length < MIN_DADOS) {
     await salvar(c, { etapa: "dados" }, agora);
@@ -757,6 +789,7 @@ function resumo(c: Conversa, fotos: number, estoqueUsado: string, orcamentoMolde
               : `${reais(orcamentoMolde)}/dia (o do molde)`
         } (nasce pausado)`
       : `• Conjunto: ${negrito(`${c.campanhaNome ? c.campanhaNome + " › " : ""}${c.adsetNome ?? ""}`)}`,
+    ...(c.duplicarConjunto ? [`• Cidade: ${c.localChave ? negrito(`${c.localNome} + ${c.localRaioKm} km`) : "a mesma do molde"}`] : []),
     `• Duplicando: ${negrito(c.baseNome ?? "")} (${base.formato})`,
     temVideo ? `• Mídia: 🎬 vídeo → anúncio de vídeo${fotos > 1 ? " (as fotos ficam de fora)" : ""}` : `• Fotos: ${fotos} → ${fotos === 1 ? "foto única" : "carrossel"}`,
     `• Carro: ${c.carro}${estoqueUsado ? " (do estoque do site)" : ""}`,
@@ -833,7 +866,14 @@ async function executar(pessoa: Pessoa, c: Conversa, agora: Date): Promise<strin
       clientId: c.clientId,
       baseAdId: c.baseAdId,
       adsetId: c.adsetId,
-      conjuntoNovo: c.duplicarConjunto ? { nome: c.nome, orcamentoCents: c.orcamentoCents, jaCriadoId: c.conjuntoCriadoId } : null,
+      conjuntoNovo: c.duplicarConjunto
+        ? {
+            nome: c.nome,
+            orcamentoCents: c.orcamentoCents,
+            jaCriadoId: c.conjuntoCriadoId,
+            local: c.localChave && c.localNome && c.localRaioKm ? { chave: c.localChave, nome: c.localNome, raioKm: c.localRaioKm } : null,
+          }
+        : null,
       nome: c.nome,
       legenda: c.legenda,
       titulo: c.base.titulo ? (c.titulo ?? "") : null,

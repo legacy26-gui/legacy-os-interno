@@ -1197,7 +1197,7 @@ export async function criarRascunhoDeAnuncio(p: PedidoDeRascunho): Promise<Resul
 
 export interface PedidoCompleto extends Omit<PedidoDeRascunho, "conjuntoNovo"> {
   /** Duplicar o conjunto `adsetId` (o molde) e subir o anúncio no novo. */
-  conjuntoNovo?: { nome: string; orcamentoCents: number | null; jaCriadoId?: string | null } | null;
+  conjuntoNovo?: { nome: string; orcamentoCents: number | null; jaCriadoId?: string | null; local?: { chave: string; nome: string; raioKm: number } | null } | null;
   /**
    * Criar também uma CAMPANHA nova (cópia da campanha do conjunto molde) e pôr o conjunto novo nela. Exige `conjuntoNovo`.
    * `jaCriadaId`: uma tentativa anterior já criou a campanha (e o resto falhou): reaproveita em vez de criar outra.
@@ -1290,6 +1290,13 @@ export async function subirRascunho(p: PedidoCompleto): Promise<ResultadoComplet
       adsetCriado = { adsetId: c.adsetId, nome: c.nome };
       substituirAnuncioId = c.anuncioCopiadoId;
       avisos.push(...c.avisos);
+      // Molde da loja: o conjunto novo é igual ao molde, só muda a CIDADE (a única pergunta).
+      if (p.conjuntoNovo.local) {
+        const { trocarLocalDoConjunto } = await import("./publico-do-conjunto");
+        const l = await trocarLocalDoConjunto({ clientId: p.clientId, quemId: p.quemId, adsetId: c.adsetId, local: p.conjuntoNovo.local });
+        if (l.ok) avisos.push({ tipo: "conjunto", texto: `Localização do conjunto novo: ${p.conjuntoNovo.local.nome} + ${p.conjuntoNovo.local.raioKm} km.` });
+        else avisos.push({ tipo: "conjunto", texto: `O conjunto novo foi criado, mas a Meta não aceitou a cidade (${l.erro}). Ele ficou com a localização do molde: troca no Gerenciador.` });
+      }
     }
   }
 

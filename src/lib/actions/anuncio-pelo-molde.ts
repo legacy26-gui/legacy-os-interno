@@ -1,0 +1,142 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { requireModuleAccess } from "@/lib/dal";
+import { clienteEDaCarteira } from "@/lib/carteira";
+import { criarPeloMolde, ID_DO_MOLDE, RAIOS, type ResultadoPeloMolde } from "@/lib/meta/anuncio-pelo-molde";
+import { subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
+
+// As ações da tela "Anúncio novo" (passo a passo, pelo molde da agência) e da tela do molde.
+
+async function podeNaLoja(clientId: string) {
+  const user = await requireModuleAccess("clientes");
+  if (typeof clientId !== "string" || !clientId) return null;
+  if (!(await clienteEDaCarteira(user, clientId))) return null;
+  return user;
+}
+
+async function seguro<T extends { ok: boolean; erro?: string }>(fazer: () => Promise<T>): Promise<T> {
+  try {
+    return await fazer();
+  } catch (erro) {
+    const digest = (erro as { digest?: unknown })?.digest;
+    if (typeof digest === "string" && digest.startsWith("NEXT_")) throw erro;
+    console.error("[anuncio-pelo-molde]", erro);
+    return { ok: false, erro: `Deu erro no servidor: ${(erro instanceof Error ? erro.message : String(erro)).slice(0, 200)}` } as T;
+  }
+}
+
+export interface MoldeNaTela {
+  objetivo: "leads" | "engajamento";
+  orcamentoCents: number;
+  idadeMin: number;
+  idadeMax: number;
+  genero: "todos" | "homens" | "mulheres";
+  raioKm: number;
+  boasVindas: string;
+  mensagemPronta: string;
+}
+
+/** Só dono e gerência mexem no molde da agência (vale pra toda loja). */
+export async function salvarMoldeDaAgencia(m: MoldeNaTela): Promise<{ ok: boolean; erro?: string }> {
+  return seguro(async () => {
+    const user = await requireModuleAccess("clientes");
+    if (user.role !== "ADMIN" && user.role !== "GERENTE") return { ok: false, erro: "Só a direção muda o molde da agência." };
+    const orc = Math.round(Number(m.orcamentoCents));
+    if (!(orc >= 600 && orc <= 100_000)) return { ok: false, erro: "Orçamento por carro entre R$ 6 e R$ 1.000 por dia." };
+    const iMin = Math.round(Number(m.idadeMin));
+    const iMax = Math.round(Number(m.idadeMax));
+    if (!(iMin >= 18 && iMax <= 65 && iMin < iMax)) return { ok: false, erro: "Idade entre 18 e 65, mínima menor que a máxima." };
+    const dados = {
+      objetivo: m.objetivo === "engajamento" ? "engajamento" : "leads",
+      orcamentoCents: orc,
+      idadeMin: iMin,
+      idadeMax: iMax,
+      genero: ["homens", "mulheres"].includes(m.genero) ? m.genero : "todos",
+      raioKm: RAIOS.includes(Number(m.raioKm)) ? Number(m.raioKm) : 30,
+      boasVindas: String(m.boasVindas ?? "").trim().slice(0, 300) || null,
+      mensagemPronta: String(m.mensagemPronta ?? "").trim().slice(0, 300) || null,
+    };
+    await prisma.moldeDaAgencia.upsert({ where: { id: ID_DO_MOLDE }, create: { id: ID_DO_MOLDE, ...dados }, update: dados });
+    revalidatePath("/meta-ads/molde");
+    return { ok: true };
+  });
+}
+
+/** Conta, página, WhatsApp e cidade padrão da loja (passo 1 da tela, uma vez por loja). */
+export async function salvarConfigDaLoja(c: {
+  clientId: string;
+  contaId: string;
+  paginaId: string;
+  paginaNome: string | null;
+  whatsapp: string | null;
+  cidade: { chave: string; nome: string } | null;
+  raioKm: number | null;
+}): Promise<{ ok: boolean; erro?: string }> {
+  return seguro(async () => {
+    if (!(await podeNaLoja(c.clientId))) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    const conta = await prisma.metaAdAccount.findFirst({ where: { id: String(c.contaId), clientId: c.clientId, active: true }, select: { id: true } });
+    if (!conta) return { ok: false, erro: "Escolha a conta de anúncio da loja." };
+    if (!/^\d{5,30}$/.test(String(c.paginaId ?? ""))) return { ok: false, erro: "Escolha a página da loja." };
+    const antes = await prisma.anuncioDaLoja.findUnique({ where: { clientId: c.clientId }, select: { contaId: true, campanhaId: true } });
+    const dados = {
+      contaId: conta.id,
+      paginaId: String(c.paginaId),
+      paginaNome: c.paginaNome ? String(c.paginaNome).slice(0, 120) : null,
+      whatsapp: c.whatsapp && /^\d{10,15}$/.test(c.whatsapp) ? c.whatsapp : null,
+      cidadeChave: c.cidade?.chave ? String(c.cidade.chave) : null,
+      cidadeNome: c.cidade?.nome ? String(c.cidade.nome).slice(0, 120) : null,
+      raioKm: RAIOS.includes(Number(c.raioKm)) ? Number(c.raioKm) : null,
+      // Trocou de conta: a campanha guardada é da conta velha.
+      campanhaId: antes && antes.contaId === conta.id ? antes.campanhaId : null,
+    };
+    await prisma.anuncioDaLoja.upsert({ where: { clientId: c.clientId }, create: { clientId: c.clientId, ...dados }, update: dados });
+    revalidatePath(`/meta-ads/${c.clientId}/anuncio-novo`);
+    return { ok: true };
+  });
+}
+
+/** Uma foto do computador → biblioteca de imagens da conta da loja (devolve o hash). */
+export async function subirFotoDaLoja(formData: FormData): Promise<{ ok: boolean; erro?: string; hash?: string }> {
+  return seguro(async () => {
+    const clientId = String(formData.get("clientId") ?? "");
+    const arquivo = formData.get("foto");
+    if (!(await podeNaLoja(clientId))) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    if (!(arquivo instanceof File)) return { ok: false, erro: "Não veio foto." };
+    if (arquivo.size > 30 * 1024 * 1024) return { ok: false, erro: "Foto grande demais (máx. 30 MB)." };
+    const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId }, select: { contaId: true } });
+    const conta = cfg ? await prisma.metaAdAccount.findFirst({ where: { id: cfg.contaId, clientId, active: true }, select: { metaAccountId: true } }) : null;
+    if (!conta) return { ok: false, erro: "Configure a loja antes (passo 1)." };
+    const hash = await subirFotoNaConta(conta.metaAccountId, Buffer.from(await arquivo.arrayBuffer()), arquivo.name || "foto.jpg");
+    return hash ? { ok: true, hash } : { ok: false, erro: "A Meta não aceitou essa foto (use JPG ou PNG)." };
+  });
+}
+
+export async function criarAnuncioNovo(p: {
+  clientId: string;
+  carro: string;
+  legenda: string;
+  hashes: string[];
+  video: { videoId: string; capaHash?: string | null } | null;
+  cidade: { chave: string; nome: string } | null;
+  raioKm: number | null;
+}): Promise<ResultadoPeloMolde> {
+  return seguro<ResultadoPeloMolde>(async () => {
+    const user = await podeNaLoja(p.clientId);
+    if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    const r = await criarPeloMolde({
+      clientId: p.clientId,
+      carro: String(p.carro ?? ""),
+      legenda: String(p.legenda ?? ""),
+      hashes: Array.isArray(p.hashes) ? p.hashes.map(String).slice(0, 10) : [],
+      video: p.video?.videoId ? { videoId: String(p.video.videoId), capaHash: p.video.capaHash ? String(p.video.capaHash) : null } : null,
+      cidade: p.cidade?.chave ? { chave: String(p.cidade.chave), nome: String(p.cidade.nome ?? "") } : null,
+      raioKm: p.raioKm,
+      pedidoPor: user.name,
+      quemId: user.id,
+    });
+    revalidatePath(`/meta-ads/${p.clientId}`);
+    return r;
+  });
+}

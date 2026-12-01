@@ -1,0 +1,568 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, ImagePlus, Loader2, MapPin, MessageCircle, Search, Sparkles, Trash2, TriangleAlert, Video } from "lucide-react";
+import { criarAnuncioNovo, salvarConfigDaLoja, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
+import { listarNumeros, listarPaginas } from "@/lib/actions/campanha-do-zero";
+import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
+import { gerarLegenda } from "@/lib/actions/rascunho";
+import { quadroDoVideo, subirVideoPelaTela } from "@/lib/video-no-navegador";
+
+// Passo a passo do anúncio novo pelo molde da agência: Loja (uma vez) → Carro → Fotos/vídeo → Cidade → Legenda → Conferir.
+// A prévia do lado mostra o anúncio como ele vai aparecer no feed.
+
+interface Config {
+  contaId: string;
+  contaMeta: string | null;
+  paginaId: string;
+  paginaNome: string | null;
+  whatsapp: string | null;
+  cidade: { chave: string; nome: string } | null;
+  raioKm: number | null;
+}
+interface Carro { id: string; titulo: string; ano: number | null; km: number | null; cor: string | null; precoCents: number | null; foto: string | null }
+interface Midia { url: string; hash: string | null; erro?: string; nome: string }
+
+const RAIOS = [17, 25, 30, 40, 50, 65, 80];
+const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const campo = "w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm";
+const PASSOS = ["Loja", "Carro", "Fotos", "Cidade", "Legenda", "Conferir"] as const;
+
+export function Assistente(props: {
+  clientId: string;
+  loja: string;
+  contas: { id: string; nome: string }[];
+  config: Config | null;
+  molde: { objetivo: string; orcamentoCents: number; idadeMin: number; idadeMax: number; genero: string; raioKm: number };
+  estoque: Carro[];
+  carroInicial: string | null;
+}) {
+  const { clientId, molde } = props;
+  const [config, setConfig] = useState<Config | null>(props.config);
+  const [passo, setPasso] = useState(props.config ? 1 : 0);
+
+  // Carro
+  const inicial = props.estoque.find((c) => c.id === props.carroInicial) ?? null;
+  const [carroId, setCarroId] = useState(inicial?.id ?? "");
+  const [nome, setNome] = useState(inicial?.titulo ?? "");
+  const [dados, setDados] = useState(inicial ? descrever(inicial) : "");
+  const [filtro, setFiltro] = useState("");
+  // Mídia
+  const [fotos, setFotos] = useState<Midia[]>([]);
+  const [video, setVideo] = useState<{ videoId: string; capaHash: string | null; url: string; nome: string } | null>(null);
+  const [subindo, setSubindo] = useState<string | null>(null);
+  const entrada = useRef<HTMLInputElement>(null);
+  const entradaVideo = useRef<HTMLInputElement>(null);
+  // Cidade
+  const [cidade, setCidade] = useState(props.config?.cidade ?? null);
+  const [raio, setRaio] = useState(props.config?.raioKm ?? molde.raioKm);
+  // Legenda
+  const [legenda, setLegenda] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const [erroLegenda, setErroLegenda] = useState<string | null>(null);
+  // Fim
+  const [criando, setCriando] = useState(false);
+  const [resultado, setResultado] = useState<{ ok: boolean; erro?: string; link?: string; avisos?: string[] } | null>(null);
+
+  const prontas = fotos.filter((f) => f.hash);
+  const temMidia = prontas.length > 0 || !!video;
+  const podeAvancar = [
+    !!config,
+    nome.trim().length >= 2,
+    temMidia && !subindo,
+    !!cidade,
+    legenda.trim().length >= 10,
+    true,
+  ][passo];
+
+  async function adicionarFotos(lista: FileList | null) {
+    if (!lista || !config) return;
+    for (const arquivo of Array.from(lista).slice(0, 10 - fotos.length)) {
+      const url = URL.createObjectURL(arquivo);
+      setFotos((f) => [...f, { url, hash: null, nome: arquivo.name }]);
+      setSubindo(arquivo.name);
+      const fd = new FormData();
+      fd.set("clientId", clientId);
+      fd.set("foto", arquivo);
+      const r = await subirFotoDaLoja(fd);
+      setFotos((f) => f.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)));
+    }
+    setSubindo(null);
+    setVideo(null);
+  }
+
+  async function escolherVideo(arquivo: File | undefined) {
+    if (!arquivo || !config?.contaMeta) return;
+    setSubindo(`vídeo 0%`);
+    const r = await subirVideoPelaTela({ clientId, contaMeta: config.contaMeta, arquivo, progresso: (p) => setSubindo(`vídeo ${p}%`) });
+    setSubindo(null);
+    if (!r.ok) {
+      alert(r.erro);
+      return;
+    }
+    const capa = await quadroDoVideo(arquivo).catch(() => null);
+    let capaHash = r.video.capaHash;
+    if (!capaHash && capa) {
+      const fd = new FormData();
+      fd.set("clientId", clientId);
+      fd.set("foto", new File([capa], "capa.jpg", { type: "image/jpeg" }));
+      capaHash = (await subirFotoDaLoja(fd)).hash ?? null;
+    }
+    setVideo({ videoId: r.video.videoId, capaHash, url: URL.createObjectURL(arquivo), nome: arquivo.name });
+    setFotos([]);
+  }
+
+  async function escreverLegenda() {
+    setGerando(true);
+    setErroLegenda(null);
+    const r = await gerarLegenda(clientId, `${nome}. ${dados}`.trim(), "");
+    setGerando(false);
+    if (r.ok && r.legenda) setLegenda(r.legenda);
+    else setErroLegenda(r.erro ?? "A IA não respondeu. Escreva a legenda.");
+  }
+
+  async function criar() {
+    setCriando(true);
+    setResultado(null);
+    const r = await criarAnuncioNovo({
+      clientId,
+      carro: nome,
+      legenda,
+      hashes: prontas.map((f) => f.hash as string),
+      video: video ? { videoId: video.videoId, capaHash: video.capaHash } : null,
+      cidade,
+      raioKm: raio,
+    });
+    setCriando(false);
+    setResultado(r.ok ? { ok: true, link: r.link, avisos: r.avisos } : { ok: false, erro: r.erro });
+  }
+
+  function recomecar() {
+    setCarroId("");
+    setNome("");
+    setDados("");
+    setFotos([]);
+    setVideo(null);
+    setLegenda("");
+    setResultado(null);
+    setCidade(config?.cidade ?? null);
+    setPasso(1);
+  }
+
+  const carrosFiltrados = useMemo(() => {
+    const f = filtro.trim().toLowerCase();
+    return (f ? props.estoque.filter((c) => c.titulo.toLowerCase().includes(f)) : props.estoque).slice(0, 24);
+  }, [filtro, props.estoque]);
+
+  return (
+    <div className="grid lg:grid-cols-[1fr_340px] gap-5 items-start">
+      <div className="flex flex-col gap-4 min-w-0">
+        {/* Passos */}
+        <ol className="flex items-center gap-1 flex-wrap">
+          {PASSOS.map((p, i) => {
+            const feito = i < passo;
+            const atual = i === passo;
+            const pode = i === 0 || (!!config && i <= passo);
+            return (
+              <li key={p} className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  disabled={!pode}
+                  onClick={() => setPasso(i)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    atual ? "bg-accent text-white" : feito ? "bg-accent/15 text-accent" : "bg-surface-muted text-foreground-muted"
+                  }`}
+                >
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${atual ? "bg-white/25" : feito ? "bg-accent/20" : "bg-border"}`}>
+                    {feito ? <Check size={11} /> : i + 1}
+                  </span>
+                  {p}
+                </button>
+                {i < PASSOS.length - 1 && <ChevronRight size={14} className="text-foreground-muted" />}
+              </li>
+            );
+          })}
+        </ol>
+
+        <section className="rounded-2xl border border-border bg-surface p-5 flex flex-col gap-4 min-h-[320px]">
+          {passo === 0 && (
+            <PassoLoja
+              clientId={clientId}
+              contas={props.contas}
+              config={config}
+              raioPadrao={molde.raioKm}
+              salvo={(c) => {
+                setConfig(c);
+                setCidade((x) => x ?? c.cidade);
+                setRaio(c.raioKm ?? molde.raioKm);
+                setPasso(1);
+              }}
+            />
+          )}
+
+          {passo === 1 && (
+            <>
+              <Titulo n={2} texto="Qual carro?" ajuda="Escolha do estoque do site ou escreva o nome." />
+              {props.estoque.length > 0 && (
+                <>
+                  <div className="relative">
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+                    <input className={`${campo} pl-9`} placeholder="Procurar no estoque…" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[340px] overflow-y-auto pr-1">
+                    {carrosFiltrados.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setCarroId(c.id);
+                          setNome(c.titulo);
+                          setDados(descrever(c));
+                        }}
+                        className={`text-left rounded-xl border overflow-hidden transition-all ${carroId === c.id ? "border-accent ring-2 ring-accent/40" : "border-border hover:border-accent/50"}`}
+                      >
+                        {c.foto ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={c.foto} alt="" className="w-full aspect-[4/3] object-cover bg-surface-muted" />
+                        ) : (
+                          <div className="w-full aspect-[4/3] bg-surface-muted" />
+                        )}
+                        <div className="p-2">
+                          <p className="text-xs font-semibold leading-tight line-clamp-2">{c.titulo}</p>
+                          {c.precoCents ? <p className="text-[11px] text-foreground-muted mt-0.5">{reais(c.precoCents)}</p> : null}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-medium text-foreground-muted">Nome do carro (vira o nome do conjunto e o título)</span>
+                <input className={campo} value={nome} maxLength={120} placeholder="Ex.: Polo 1.0 TSI 2024" onChange={(e) => setNome(e.target.value)} />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-medium text-foreground-muted">Detalhes (a IA usa na legenda)</span>
+                <textarea className={`${campo} min-h-[70px]`} value={dados} placeholder="Ano, km, cor, preço, opcionais…" onChange={(e) => setDados(e.target.value)} />
+              </label>
+            </>
+          )}
+
+          {passo === 2 && (
+            <>
+              <Titulo n={3} texto="Fotos ou vídeo" ajuda="Até 10 fotos (2 ou mais vira carrossel) ou um vídeo." />
+              <div className="flex gap-2 flex-wrap">
+                <button type="button" onClick={() => entrada.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold">
+                  <ImagePlus size={16} /> Escolher fotos
+                </button>
+                <button type="button" onClick={() => entradaVideo.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border text-sm font-semibold">
+                  <Video size={16} /> Escolher vídeo
+                </button>
+                <input ref={entrada} type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void adicionarFotos(e.target.files)} />
+                <input ref={entradaVideo} type="file" accept="video/mp4,video/quicktime" hidden onChange={(e) => void escolherVideo(e.target.files?.[0])} />
+              </div>
+              {subindo && (
+                <p className="text-sm text-foreground-muted flex items-center gap-2">
+                  <Loader2 size={14} className="animate-spin" /> Enviando {subindo}…
+                </p>
+              )}
+              {fotos.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {fotos.map((f, i) => (
+                    <div key={f.url} className="relative rounded-lg overflow-hidden border border-border">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={f.url} alt="" className="w-full aspect-square object-cover" />
+                      <span className="absolute top-1 left-1 text-[10px] font-bold bg-black/60 text-white rounded px-1.5">{i + 1}</span>
+                      {!f.hash && !f.erro && <Loader2 size={16} className="absolute inset-0 m-auto animate-spin text-white" />}
+                      {f.erro && <span className="absolute inset-x-0 bottom-0 text-[10px] bg-red-600 text-white px-1 py-0.5">{f.erro}</span>}
+                      <button type="button" onClick={() => setFotos((l) => l.filter((x) => x.url !== f.url))} className="absolute top-1 right-1 p-1 rounded bg-black/60 text-white" aria-label="Tirar">
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {video && (
+                <p className="text-sm flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                  <Check size={15} /> Vídeo pronto: {video.nome}
+                  <button type="button" className="text-xs underline text-foreground-muted" onClick={() => setVideo(null)}>tirar</button>
+                </p>
+              )}
+            </>
+          )}
+
+          {passo === 3 && (
+            <>
+              <Titulo n={4} texto="Onde mostrar?" ajuda="A cidade deste carro. O resto (idade, orçamento…) vem do molde." />
+              <EscolherCidade clientId={clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} />
+            </>
+          )}
+
+          {passo === 4 && (
+            <>
+              <Titulo n={5} texto="Legenda" ajuda="A IA escreve com os dados do carro; você ajusta." />
+              <button type="button" onClick={() => void escreverLegenda()} disabled={gerando} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
+                {gerando ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {legenda ? "Escrever de novo" : "Escrever com a IA"}
+              </button>
+              {erroLegenda && <p className="text-sm text-red-500">{erroLegenda}</p>}
+              <textarea className={`${campo} min-h-[200px]`} value={legenda} placeholder="Ou escreva aqui a legenda…" onChange={(e) => setLegenda(e.target.value)} />
+            </>
+          )}
+
+          {passo === 5 && (
+            <>
+              <Titulo n={6} texto="Conferir e criar" ajuda="Tudo nasce PAUSADO: confira no Gerenciador e ligue." />
+              <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                <Linha k="Carro" v={nome} />
+                <Linha k="Mídia" v={video ? "Vídeo" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
+                <Linha k="Cidade" v={cidade ? `${cidade.nome} + ${raio} km` : "—"} />
+                <Linha k="Orçamento" v={`${reais(molde.orcamentoCents)}/dia (molde)`} />
+                <Linha k="Público" v={`${molde.idadeMin}–${molde.idadeMax} anos · ${molde.genero === "todos" ? "todos" : molde.genero}`} />
+                <Linha k="Objetivo" v={molde.objetivo === "engajamento" ? "Engajamento (WhatsApp)" : "Leads (WhatsApp)"} />
+                <Linha k="Página" v={config?.paginaNome ?? config?.paginaId ?? "—"} />
+                <Linha k="WhatsApp" v={config?.whatsapp ?? "o da página"} />
+              </dl>
+              {!resultado?.ok && (
+                <button type="button" onClick={() => void criar()} disabled={criando} className="self-start inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-60">
+                  {criando ? <><Loader2 size={18} className="animate-spin" /> Criando na Meta…</> : <><Check size={18} /> Criar anúncio pausado</>}
+                </button>
+              )}
+              {resultado && !resultado.ok && (
+                <p className="text-sm text-red-500 flex items-start gap-2"><TriangleAlert size={16} className="shrink-0 mt-0.5" /> {resultado.erro}</p>
+              )}
+              {resultado?.ok && (
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 flex flex-col gap-2">
+                  <p className="font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-2"><Check size={18} /> Criado, pausado!</p>
+                  {resultado.avisos?.map((a) => <p key={a} className="text-sm text-amber-600 dark:text-amber-400">{a}</p>)}
+                  <div className="flex gap-2 flex-wrap">
+                    {resultado.link && (
+                      <a href={resultado.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold">
+                        Abrir no Gerenciador <ExternalLink size={14} />
+                      </a>
+                    )}
+                    <button type="button" onClick={recomecar} className="px-4 py-2 rounded-lg border border-border text-sm font-semibold">Próximo carro</button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {passo > 0 && !resultado?.ok && (
+          <div className="flex justify-between">
+            <button type="button" onClick={() => setPasso((p) => Math.max(1, p - 1))} disabled={passo === 1} className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg border border-border text-sm font-semibold disabled:opacity-40">
+              <ChevronLeft size={16} /> Voltar
+            </button>
+            {passo < 5 && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (passo === 3 && !legenda && !gerando) void escreverLegenda();
+                  setPasso((p) => p + 1);
+                }}
+                disabled={!podeAvancar}
+                className="inline-flex items-center gap-1 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-40"
+              >
+                Continuar <ChevronRight size={16} />
+              </button>
+            )}
+          </div>
+        )}
+        {passo > 0 && config && (
+          <p className="text-xs text-foreground-muted">
+            Loja: {config.paginaNome ?? "página"} · {config.cidade ? `${config.cidade.nome} + ${config.raioKm ?? molde.raioKm} km` : "sem cidade padrão"} ·{" "}
+            <button type="button" className="underline" onClick={() => setPasso(0)}>mudar</button>
+          </p>
+        )}
+      </div>
+
+      {/* Prévia */}
+      <aside className="lg:sticky lg:top-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-foreground-muted mb-2">Prévia no feed</p>
+        <div className="rounded-2xl border border-border bg-white text-neutral-900 overflow-hidden shadow-sm">
+          <div className="flex items-center gap-2 p-3">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-pink-500" />
+            <div className="leading-tight">
+              <p className="text-[13px] font-semibold">{config?.paginaNome ?? props.loja}</p>
+              <p className="text-[11px] text-neutral-500">Patrocinado</p>
+            </div>
+          </div>
+          <p className="px-3 pb-2 text-[13px] whitespace-pre-wrap line-clamp-4">{legenda || <span className="text-neutral-400">A legenda aparece aqui…</span>}</p>
+          {video ? (
+            <video src={video.url} className="w-full aspect-square object-cover bg-black" muted playsInline controls />
+          ) : fotos.length > 0 ? (
+            <div className="flex overflow-x-auto snap-x">
+              {fotos.map((f) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={f.url} src={f.url} alt="" className={`${fotos.length > 1 ? "w-[85%]" : "w-full"} shrink-0 snap-start aspect-square object-cover`} />
+              ))}
+            </div>
+          ) : (
+            <div className="w-full aspect-square bg-neutral-100 flex items-center justify-center text-neutral-400 text-sm">Foto do carro</div>
+          )}
+          <div className="flex items-center justify-between gap-2 p-3 bg-neutral-50 border-t border-neutral-200">
+            <p className="text-[13px] font-semibold truncate">{nome || "Nome do carro"}</p>
+            <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-semibold px-3 py-1.5 rounded-md bg-neutral-200">
+              <MessageCircle size={13} /> Enviar mensagem
+            </span>
+          </div>
+        </div>
+        {cidade && (
+          <p className="text-xs text-foreground-muted mt-2 flex items-center gap-1"><MapPin size={12} /> {cidade.nome} + {raio} km · {reais(molde.orcamentoCents)}/dia</p>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function descrever(c: Carro): string {
+  return [c.titulo, c.ano ? `ano ${c.ano}` : null, c.km !== null ? `${c.km.toLocaleString("pt-BR")} km` : null, c.cor ? `cor ${c.cor}` : null, c.precoCents ? `preço ${reais(c.precoCents)}` : null]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function Titulo({ n, texto, ajuda }: { n: number; texto: string; ajuda: string }) {
+  return (
+    <div>
+      <h2 className="text-lg font-semibold"><span className="text-accent">{n}.</span> {texto}</h2>
+      <p className="text-sm text-foreground-muted">{ajuda}</p>
+    </div>
+  );
+}
+
+function Linha({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex gap-2">
+      <dt className="text-foreground-muted w-24 shrink-0">{k}</dt>
+      <dd className="font-medium min-w-0 break-words">{v}</dd>
+    </div>
+  );
+}
+
+function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; cidade: { chave: string; nome: string } | null; raio: number; mudar: (c: { chave: string; nome: string } | null, r: number) => void }) {
+  const [busca, setBusca] = useState("");
+  const [achadas, setAchadas] = useState<{ chave: string; nome: string; detalhe: string }[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  async function buscar() {
+    if (busca.trim().length < 3) return;
+    setBuscando(true);
+    const r = await procurarLocais(clientId, busca.trim());
+    setBuscando(false);
+    setAchadas((r.locais ?? []).filter((l) => l.tipo === "cidade" && l.chave).map((l) => ({ chave: l.chave as string, nome: l.nome, detalhe: l.detalhe })));
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {cidade && (
+        <div className="flex items-center gap-2 flex-wrap rounded-xl border border-accent/40 bg-accent/5 p-3">
+          <MapPin size={16} className="text-accent" />
+          <span className="font-semibold">{cidade.nome}</span>
+          <div className="flex gap-1 flex-wrap ml-auto">
+            {RAIOS.map((r) => (
+              <button key={r} type="button" onClick={() => mudar(cidade, r)} className={`text-xs px-2.5 py-1 rounded-full border ${raio === r ? "bg-accent text-white border-accent" : "border-border"}`}>
+                +{r} km
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="flex gap-2">
+        <input className={campo} value={busca} placeholder={cidade ? "Trocar a cidade…" : "Digite a cidade…"} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscar(); } }} />
+        <button type="button" onClick={() => void buscar()} className="px-4 rounded-lg border border-border text-sm font-semibold">{buscando ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
+      </div>
+      {achadas.length > 0 && (
+        <div className="flex flex-col border border-border rounded-lg divide-y divide-border">
+          {achadas.slice(0, 6).map((c) => (
+            <button key={c.chave} type="button" className="text-left px-3 py-2 text-sm hover:bg-surface-muted" onClick={() => { mudar({ chave: c.chave, nome: c.nome }, raio); setAchadas([]); setBusca(""); }}>
+              {c.nome} <span className="text-xs text-foreground-muted">{c.detalhe}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PassoLoja({ clientId, contas, config, raioPadrao, salvo }: { clientId: string; contas: { id: string; nome: string }[]; config: Config | null; raioPadrao: number; salvo: (c: Config) => void }) {
+  const [contaId, setContaId] = useState(config?.contaId ?? (contas.length === 1 ? contas[0].id : ""));
+  const [paginas, setPaginas] = useState<{ id: string; nome: string }[] | null>(null);
+  const [paginaId, setPaginaId] = useState(config?.paginaId ?? "");
+  const [numeros, setNumeros] = useState<{ numero: string; nome: string }[]>([]);
+  const [whatsapp, setWhatsapp] = useState(config?.whatsapp ?? "");
+  const [cidade, setCidade] = useState(config?.cidade ?? null);
+  const [raio, setRaio] = useState(config?.raioKm ?? raioPadrao);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  async function carregarPaginas(id: string) {
+    setContaId(id);
+    setPaginas(null);
+    if (!id) return;
+    setCarregando(true);
+    const r = await listarPaginas(clientId, id);
+    setCarregando(false);
+    if (r.ok) {
+      setPaginas(r.paginas.map((p) => ({ id: p.id, nome: p.nome })));
+      const sug = r.paginas.find((p) => p.sugerida) ?? (r.paginas.length === 1 ? r.paginas[0] : null);
+      if (sug && !paginaId) void escolherPagina(id, sug.id);
+    } else setErro(r.erro);
+  }
+  async function escolherPagina(conta: string, id: string) {
+    setPaginaId(id);
+    setNumeros(id ? await listarNumeros(clientId, conta, id) : []);
+  }
+  async function salvar() {
+    setSalvando(true);
+    setErro(null);
+    const paginaNome = paginas?.find((p) => p.id === paginaId)?.nome ?? config?.paginaNome ?? null;
+    const c = { contaId, paginaId, paginaNome, whatsapp: whatsapp || null, cidade, raioKm: raio };
+    const r = await salvarConfigDaLoja({ clientId, ...c });
+    setSalvando(false);
+    if (!r.ok) return setErro(r.erro ?? "Não salvou.");
+    salvo({ ...c, contaMeta: config?.contaId === contaId ? config.contaMeta : null });
+    if (config?.contaId !== contaId) location.reload();
+  }
+
+  return (
+    <>
+      <Titulo n={1} texto="A loja (só uma vez)" ajuda="Conta de anúncio, página que assina, WhatsApp e a cidade padrão. Fica guardado." />
+      <label className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-foreground-muted">Conta de anúncio</span>
+        <select className={campo} value={contaId} onChange={(e) => void carregarPaginas(e.target.value)}>
+          <option value="">Escolha…</option>
+          {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+        </select>
+      </label>
+      {contaId && paginas === null && !carregando && (
+        <button type="button" className="self-start text-sm underline" onClick={() => void carregarPaginas(contaId)}>Carregar as páginas</button>
+      )}
+      {carregando && <p className="text-sm text-foreground-muted flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Lendo as páginas na Meta…</p>}
+      {(paginas || config) && (
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-foreground-muted">Página (quem assina o anúncio)</span>
+          <select className={campo} value={paginaId} onChange={(e) => void escolherPagina(contaId, e.target.value)}>
+            <option value="">Escolha…</option>
+            {!paginas && config && <option value={config.paginaId}>{config.paginaNome ?? config.paginaId}</option>}
+            {paginas?.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+          </select>
+        </label>
+      )}
+      {numeros.length > 0 && (
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-foreground-muted">WhatsApp que recebe as conversas</span>
+          <select className={campo} value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)}>
+            <option value="">O da página</option>
+            {numeros.map((n) => <option key={n.numero} value={n.numero}>{n.nome} ({n.numero})</option>)}
+          </select>
+        </label>
+      )}
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-foreground-muted">Cidade padrão (dá pra trocar em cada carro)</span>
+        <EscolherCidade clientId={clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} />
+      </div>
+      {erro && <p className="text-sm text-red-500">{erro}</p>}
+      <button type="button" onClick={() => void salvar()} disabled={salvando || !contaId || !paginaId} className="self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-40">
+        {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar e continuar
+      </button>
+    </>
+  );
+}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Rocket,
+import { Rocket, Sparkles,
   Megaphone,
   AlertTriangle,
   Wallet,
@@ -324,9 +324,15 @@ export default async function LojaNoMetaAdsPage({
               </Link>
               <Link
                 href={`/meta-ads/${cliente.id}/subir-anuncio`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent text-white rounded-lg text-sm font-medium"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted"
               >
-                <FilePlus2 size={14} /> Subir anúncio
+                <FilePlus2 size={14} /> Duplicar anúncio
+              </Link>
+              <Link
+                href={`/meta-ads/${cliente.id}/anuncio-novo`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent text-white rounded-lg text-sm font-semibold"
+              >
+                <Sparkles size={14} /> Anúncio novo
               </Link>
             </div>
           <AcoesDaLoja

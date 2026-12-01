@@ -737,6 +737,7 @@ model Client {
   metaAcoes             MetaAcao[]
   vendasAguardando      VendaAguardandoDados[]
 
+  anuncioDaLoja AnuncioDaLoja?
   @@map("clients")
   estoqueDaLoja EstoqueDaLoja?
   estoqueCarros EstoqueCarro[]
@@ -2482,4 +2483,38 @@ model VideoDoZero {
 
   @@index([userId])
   @@map("videos_do_zero")
+}
+
+/// O molde ÚNICO da agência pra anúncio novo (sem duplicar nada da Meta): o que é igual pra toda loja.
+model MoldeDaAgencia {
+  id             String   @id
+  objetivo       String   @default("leads")
+  orcamentoCents Int      @default(2000)
+  idadeMin       Int      @default(25)
+  idadeMax       Int      @default(55)
+  genero         String   @default("todos")
+  raioKm         Int      @default(30)
+  boasVindas     String?
+  mensagemPronta String?
+  atualizadoEm   DateTime @default(now()) @updatedAt
+
+  @@map("molde_da_agencia")
+}
+
+/// O que muda por loja no anúncio novo: conta, página, WhatsApp, a campanha onde os carros entram e a cidade padrão.
+model AnuncioDaLoja {
+  id           String   @id @default(cuid())
+  clientId     String   @unique
+  client       Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  contaId      String
+  paginaId     String
+  paginaNome   String?
+  whatsapp     String?
+  campanhaId   String?
+  cidadeChave  String?
+  cidadeNome   String?
+  raioKm       Int?
+  atualizadoEm DateTime @default(now()) @updatedAt
+
+  @@map("anuncio_da_loja")
 }

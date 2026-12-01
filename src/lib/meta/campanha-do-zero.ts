@@ -513,7 +513,7 @@ export async function subirFoto(contaMeta: string, bytes: Buffer, nome: string):
 }
 
 /** Cria o criativo com os aprimoramentos desligados; se a Meta recusar um nome de aprimoramento, tira só ele e tenta de novo. */
-async function criarCriativo(contaMeta: string, nome: string, spec: Obj): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+export async function criarCriativo(contaMeta: string, nome: string, spec: Obj): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
   let lista = [...APRIMORAMENTOS_DESLIGADOS];
   for (let tentativa = 0; tentativa < 6; tentativa++) {
     const r = await escreverNaGraph<{ id?: string }>(`${contaMeta}/adcreatives`, {

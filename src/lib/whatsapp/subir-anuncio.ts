@@ -11,6 +11,7 @@ import { acharObjetoDaLoja } from "@/lib/meta/mudar-status";
 import { subirVideo } from "@/lib/meta/video";
 import { criarPeloMolde, lerMolde } from "@/lib/meta/anuncio-pelo-molde";
 import { nomeDeConjunto } from "@/lib/meta/nomes-padrao";
+import { parDeArtes } from "@/lib/meta/artes";
 import { subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
 import { anunciosDoConjuntoNaMeta, contaDoConjunto, lerBaseDoAnuncio, ORCAMENTO_MAXIMO_CENTS, ORCAMENTO_MINIMO_CENTS, subirFotoDoRascunho, subirRascunho } from "@/lib/meta/rascunho-anuncio";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
@@ -1060,13 +1061,16 @@ async function executarPeloMolde(pessoa: Pessoa, c: Conversa, agora: Date, desfa
         await desfazer();
         return `A Meta não aceitou a foto ${i + 1}.\n\nResponde *sim* pra tentar de novo, ou *cancela*.`;
       }
-      fotos.push({ hash, prop: meta?.width ? (meta.height ?? meta.width) / meta.width : 1 });
+      // Foto de celular "deitada" com rotação no EXIF (orientação 5–8): a largura e a altura vêm trocadas.
+      const girada = (meta?.orientation ?? 1) >= 5;
+      const w = girada ? meta?.height : meta?.width;
+      const h = girada ? meta?.width : meta?.height;
+      fotos.push({ hash, prop: w ? (h ?? w) / w : 1 });
     }
   }
   // Duas artes, uma quadrada e uma em pé: feed + stories num anúncio só.
-  const feed = fotos.length === 2 ? fotos.find((f) => f.prop < 1.3) : undefined;
-  const stories = fotos.length === 2 ? fotos.find((f) => f.prop >= 1.5) : undefined;
-  const pos = feed && stories && feed !== stories ? { feed: feed.hash, stories: stories.hash } : null;
+  const par = parDeArtes(fotos);
+  const pos = par ? { feed: par.feed.hash, stories: par.stories.hash } : null;
 
   const r = await criarPeloMolde({
     clientId: c.clientId,

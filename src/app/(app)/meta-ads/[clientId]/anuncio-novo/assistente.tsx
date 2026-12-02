@@ -8,6 +8,7 @@ import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 import { gerarLegenda } from "@/lib/actions/rascunho";
 import { quadroDoVideo, subirVideoPelaTela } from "@/lib/video-no-navegador";
 import { nomeDeCampanha, nomeDeConjunto } from "@/lib/meta/nomes-padrao";
+import { parDeArtes } from "@/lib/meta/artes";
 
 // Passo a passo do anúncio novo pelo molde da agência: Loja (uma vez) → Carro → Fotos/vídeo → Cidade → Legenda → Conferir.
 // A prévia do lado mostra o anúncio como ele vai aparecer no feed.
@@ -214,7 +215,7 @@ export function Assistente(props: {
     for (const c of lote) {
       if (c.estado === "ok") continue;
       mudarCarro(c.id, { estado: "criando", msg: undefined });
-      const a = artesDe(c.fotos);
+      const a = artesDe(c.fotos, c.duasComo, c.trocar);
       const r = await criarAnuncioNovo({
         clientId,
         carro: c.nome,
@@ -276,9 +277,14 @@ export function Assistente(props: {
 
   const prontas = fotos.filter((f) => f.hash);
   // Duas artes, uma quadrada (feed) e uma em pé (stories): o sistema encaixa cada uma no seu lugar, num anúncio só.
-  const arteFeed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
-  const arteStories = prontas.length === 2 ? prontas.find((f) => f.prop >= 1.5) ?? null : null;
-  const feedEStories = !!(arteFeed && arteStories && arteFeed !== arteStories);
+  // Duas fotos: feed + stories (automático pelo formato, ou escolhido na mão) ou carrossel; "trocar" inverte qual é qual.
+  const [duasComo, setDuasComo] = useState<"auto" | "posicao" | "carrossel">("auto");
+  const [trocado, setTrocado] = useState(false);
+  const par = parDeArtes(prontas);
+  const feedEStories = prontas.length === 2 && (duasComo === "posicao" || (duasComo === "auto" && !!par));
+  const [p0, p1] = par ? [par.feed, par.stories] : [prontas[0], prontas[1]];
+  const arteFeed = feedEStories ? (trocado ? p1 : p0) : null;
+  const arteStories = feedEStories ? (trocado ? p0 : p1) : null;
   const temMidia = prontas.length > 0 || !!video;
   const podeAvancar = [
     !!config,
@@ -569,7 +575,7 @@ export function Assistente(props: {
               {varios && (
                 <div className="flex flex-col gap-3">
                   {lote.map((c, i) => {
-                    const a = artesDe(c.fotos);
+                    const a = artesDe(c.fotos, c.duasComo, c.trocar);
                     return (
                       <div key={c.id} className="rounded-xl border border-border p-3 flex flex-col gap-2">
                         <div className="flex items-center gap-2">
@@ -619,6 +625,12 @@ export function Assistente(props: {
                             </div>
                           ))}
                           <span className="text-xs text-foreground-muted">{a.feedEStories ? "Feed + Stories ✓" : a.prontas.length > 1 ? `${a.prontas.length} fotos (carrossel)` : a.prontas.length === 1 ? "1 foto" : "sem foto"}</span>
+                          {a.prontas.length === 2 && (
+                            <span className="flex gap-1">
+                              <button type="button" onClick={() => mudarCarro(c.id, { duasComo: a.feedEStories ? "carrossel" : "posicao" })} className="text-xs px-2 py-1 rounded border border-border">{a.feedEStories ? "virar carrossel" : "virar feed + stories"}</button>
+                              {a.feedEStories && <button type="button" onClick={() => mudarCarro(c.id, { trocar: !c.trocar })} className="text-xs px-2 py-1 rounded border border-border">⇄ trocar</button>}
+                            </span>
+                          )}
                         </div>
                       </div>
                     );
@@ -759,6 +771,14 @@ export function Assistente(props: {
                       </button>
                     </div>
                   ))}
+                </div>
+              )}
+              {prontas.length === 2 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm text-foreground-muted">Duas fotos:</span>
+                  <button type="button" onClick={() => setDuasComo("posicao")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${feedEStories ? "bg-accent text-white border-accent" : "border-border"}`}>Feed + Stories</button>
+                  <button type="button" onClick={() => setDuasComo("carrossel")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${!feedEStories ? "bg-accent text-white border-accent" : "border-border"}`}>Carrossel</button>
+                  {feedEStories && <button type="button" onClick={() => setTrocado((t) => !t)} className="px-3 py-1.5 rounded-lg border border-border text-sm">⇄ trocar qual é qual</button>}
                 </div>
               )}
               {feedEStories && (
@@ -1159,6 +1179,9 @@ interface CarroDoLote {
   estado: "pendente" | "criando" | "ok" | "erro";
   /** Título do anúncio (vazio = 1ª linha da legenda). */
   titulo?: string;
+  /** Duas fotos: feed + stories ou carrossel (auto = pelo formato) e se inverte qual é qual. */
+  duasComo?: "auto" | "posicao" | "carrossel";
+  trocar?: boolean;
   /** O conjunto que ficou criado numa tentativa que falhou depois: a próxima entra nele. */
   adsetFalho?: string | null;
   /** POR_CARRO, a chave de um grupo do lote, ou "existe:<id>" (conjunto que já existe). */
@@ -1168,11 +1191,12 @@ interface CarroDoLote {
 }
 
 /** As fotos prontas e, se forem exatamente uma quadrada + uma em pé, qual é o feed e qual é o stories. */
-function artesDe(fotos: Midia[]) {
+function artesDe(fotos: Midia[], modo: "auto" | "posicao" | "carrossel" = "auto", trocar = false) {
   const prontas = fotos.filter((f) => f.hash);
-  const feed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
-  const stories = prontas.length === 2 ? prontas.find((f) => f.prop >= 1.5) ?? null : null;
-  return { prontas, feed, stories, feedEStories: !!(feed && stories && feed !== stories) };
+  const par = parDeArtes(prontas);
+  const feedEStories = prontas.length === 2 && (modo === "posicao" || (modo === "auto" && !!par));
+  const [a, b] = par ? [par.feed, par.stories] : [prontas[0], prontas[1]];
+  return { prontas, feed: feedEStories ? (trocar ? b : a) : null, stories: feedEStories ? (trocar ? a : b) : null, feedEStories };
 }
 
 interface GrupoDoLote {

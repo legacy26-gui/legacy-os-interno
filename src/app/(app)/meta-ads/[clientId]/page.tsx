@@ -1,12 +1,10 @@
 import Link from "next/link";
-import { Rocket, Sparkles,
+import { Sparkles,
   Megaphone,
   AlertTriangle,
   Wallet,
   ChevronRight,
   ArrowLeft,
-  FilePlus2,
-  ChevronDown,
 } from "lucide-react";
 import { Voltar } from "@/components/voltar";
 import { Frescor } from "@/components/frescor";
@@ -309,21 +307,6 @@ export default async function LojaNoMetaAdsPage({
           <div className="flex flex-wrap items-center gap-2">
             {/* O estoque do site, numa bolha: escolhe o carro e anuncia agora. */}
             <EstoqueBalao clientId={cliente.id} loja={cliente.companyName} />
-            <details className="relative group">
-              <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted bg-surface">
-                <FilePlus2 size={14} /> Criar <ChevronDown size={14} className="transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="absolute right-0 mt-1.5 z-30 w-64 rounded-xl border border-border bg-surface shadow-lg p-1.5 flex flex-col">
-                <Link href={`/meta-ads/${cliente.id}/campanha-do-zero`} className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 hover:bg-surface-muted">
-                  <Rocket size={16} className="text-accent mt-0.5" />
-                  <span><span className="block text-sm font-medium">Campanha do zero</span><span className="block text-xs text-foreground-muted">Campanha, conjuntos e anúncios novos</span></span>
-                </Link>
-                <Link href={`/meta-ads/${cliente.id}/subir-anuncio`} className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 hover:bg-surface-muted">
-                  <FilePlus2 size={16} className="text-accent mt-0.5" />
-                  <span><span className="block text-sm font-medium">Duplicar anúncio</span><span className="block text-xs text-foreground-muted">Copia um anúncio que já roda e troca o carro</span></span>
-                </Link>
-              </div>
-            </details>
             <Link
               href={`/meta-ads/${cliente.id}/anuncio-novo`}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-accent text-white rounded-lg text-sm font-semibold shadow-sm hover:opacity-90"

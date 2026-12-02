@@ -10,7 +10,7 @@ import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
 import { acharObjetoDaLoja } from "@/lib/meta/mudar-status";
 import { subirVideo } from "@/lib/meta/video";
 import { criarPeloMolde, lerMolde } from "@/lib/meta/anuncio-pelo-molde";
-import { nomeDeConjunto } from "@/lib/meta/nomes-padrao";
+import { nomeDeConjunto, paginaPeloNome } from "@/lib/meta/nomes-padrao";
 import { parDeArtes } from "@/lib/meta/artes";
 import { paginasDaConta, subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
 import { nomeDeCampanha } from "@/lib/meta/nomes-padrao";
@@ -843,7 +843,10 @@ async function configurarSozinho(clientId: string): Promise<boolean> {
   if (contas.length !== 1) return false;
   const r = await paginasDaConta(clientId, contas[0].id).catch(() => null);
   if (!r?.ok) return false;
-  const pag = r.paginas.filter((p) => p.sugerida).length === 1 ? r.paginas.find((p) => p.sugerida)! : r.paginas.length === 1 ? r.paginas[0] : null;
+  const loja = await prisma.client.findUnique({ where: { id: clientId }, select: { companyName: true } });
+  const pag =
+    paginaPeloNome(loja?.companyName ?? "", r.paginas) ??
+    (r.paginas.filter((p) => p.sugerida).length === 1 ? r.paginas.find((p) => p.sugerida)! : r.paginas.length === 1 ? r.paginas[0] : null);
   if (!pag) return false;
   await prisma.anuncioDaLoja.upsert({ where: { clientId }, create: { clientId, contaId: contas[0].id, paginaId: pag.id, paginaNome: pag.nome }, update: {} });
   return true;
@@ -880,7 +883,7 @@ async function resumoDoMolde(c: Conversa, fotos: number, estoqueUsado: string, t
   const molde = await lerMolde();
   const linhas = [
     "📋 *Confere antes de subir* (vai tudo PAUSADO)",
-    `• Loja: ${negrito(c.lojaNome ?? "")}`,
+    `• Loja: ${negrito(c.lojaNome ?? "")} · página ${negrito((await prisma.anuncioDaLoja.findUnique({ where: { clientId: c.clientId ?? "" }, select: { paginaNome: true } }))?.paginaNome ?? "—")}`,
     c.campanhaMolde
       ? `• Conjunto: *NOVO* ${negrito(c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome ?? "carro"))} em ${negrito(c.campanhaNome ?? "")} · ${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos`
       : `• Conjunto: ${negrito(`${c.campanhaNome ? c.campanhaNome + " › " : ""}${c.adsetNome ?? ""}`)}`,

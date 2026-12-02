@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { CARTEIRA_NO_META, escopoDaCarteira, type PessoaDaCasa } from "@/lib/carteira";
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
 import { criarAnuncioDeVideoDoCarro, criarAnuncioDoCarro, criarEstrutura, paginasDaConta } from "@/lib/meta/campanha-do-zero";
+import { paginaPeloNome } from "@/lib/meta/nomes-padrao";
 import { buscarLocais } from "@/lib/meta/publico-do-conjunto";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
 import { legendaDoModelo } from "@/lib/meta/legenda-modelo";
@@ -64,7 +65,7 @@ interface Pedido {
   carros: "arte" | "todos" | string[];
   nome: string | null;
   /** O que o robô perguntou e espera como resposta (número da lista). */
-  esperando: { tipo: "loja" | "conta" | "pagina"; opcoes: Opcao[] } | null;
+  esperando: { tipo: "loja" | "conta" | "pagina" | "confirma-pagina"; opcoes: Opcao[] } | null;
 }
 interface Andamento {
   campanhaId: string | null;
@@ -227,7 +228,14 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
   }
   if (!p.paginaId) {
     const r = await paginasDaConta(p.clientId, p.contaId);
+    // A página com o NOME da loja, entre todas: só confirma ("Achei a Mega Multimarcas. É essa?").
+    const peloNome = r.ok ? paginaPeloNome(p.lojaNome ?? "", r.paginas) : null;
     const sugerida = r.ok ? r.paginas.find((x) => x.sugerida) : null;
+    if (peloNome && (!sugerida || sugerida.id !== peloNome.id)) {
+      p.esperando = { tipo: "confirma-pagina", opcoes: [{ id: peloNome.id, nome: peloNome.nome }] };
+      await salvar(pessoa.id, "montando", p, agora);
+      return `${aviso}Achei a página ${negrito(peloNome.nome)}. É ela? Responde *sim*, ou manda o nome da página certa.`;
+    }
     if (sugerida) {
       p.paginaId = sugerida.id;
       p.paginaNome = sugerida.nome;
@@ -335,6 +343,38 @@ export async function tratarCampanhaDoZero(
     return { resposta: await avancar(pessoa, p, agora) };
   }
   p = { ...atual.pedido, telefone };
+
+  // "sim" pra página achada pelo nome. Qualquer outra coisa: lista as páginas pra escolher.
+  if (p.esperando?.tipo === "confirma-pagina") {
+    const achada = p.esperando.opcoes[0];
+    if (/^(sim|s|isso|e essa|é essa|essa|pode|ok|confirmo|show)\b/.test(t) && achada) {
+      Object.assign(p, { paginaId: achada.id, paginaNome: achada.nome, esperando: null });
+      // Fica guardada na loja: da próxima vez nem pergunta.
+      if (p.clientId && p.contaId) {
+        await prisma.anuncioDaLoja.upsert({
+          where: { clientId: p.clientId },
+          create: { clientId: p.clientId, contaId: p.contaId, paginaId: achada.id, paginaNome: achada.nome },
+          update: { paginaId: achada.id, paginaNome: achada.nome },
+        }).catch(() => null);
+      }
+      return { resposta: await avancar(pessoa, p, agora) };
+    }
+    if (p.clientId && p.contaId) {
+      const r = await paginasDaConta(p.clientId, p.contaId);
+      const opcoes = r.ok ? r.paginas.slice(0, 20).map((x) => ({ id: x.id, nome: x.nome })) : [];
+      p.esperando = { tipo: "pagina", opcoes };
+      await salvar(pessoa.id, "montando", p, agora);
+      if (!/^(nao|n|não)\b/.test(t) && /\bp[aá]gina\b/i.test(texto) === false) {
+        // Mandou o nome direto: tenta achar já.
+        const nome = paginaPeloNome(texto, opcoes);
+        if (nome) {
+          Object.assign(p, { paginaId: nome.id, paginaNome: nome.nome, esperando: null });
+          return { resposta: await avancar(pessoa, p, agora) };
+        }
+      }
+      return { resposta: `Qual é a página? Responde com o número:\n${listaNumerada(opcoes)}` };
+    }
+  }
 
   // Resposta a uma pergunta da lista.
   const n = /^\d{1,2}$/.test(t) ? Number(t) : null;

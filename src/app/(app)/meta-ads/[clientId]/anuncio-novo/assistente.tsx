@@ -7,7 +7,7 @@ import { listarNumeros, listarPaginas } from "@/lib/actions/campanha-do-zero";
 import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 import { gerarLegenda } from "@/lib/actions/rascunho";
 import { quadroDoVideo, subirVideoPelaTela } from "@/lib/video-no-navegador";
-import { nomeDeCampanha, nomeDeConjunto } from "@/lib/meta/nomes-padrao";
+import { nomeDeCampanha, nomeDeConjunto, paginaPeloNome } from "@/lib/meta/nomes-padrao";
 import { parDeArtes } from "@/lib/meta/artes";
 
 // Passo a passo do anúncio novo pelo molde da agência: Loja (uma vez) → Carro → Fotos/vídeo → Cidade → Legenda → Conferir.
@@ -424,6 +424,7 @@ export function Assistente(props: {
           {passo === 0 && (
             <PassoLoja
               clientId={clientId}
+              loja={props.loja}
               contas={props.contas}
               config={config}
               raioPadrao={molde.raioKm}
@@ -1044,7 +1045,7 @@ function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; c
   );
 }
 
-function PassoLoja({ clientId, contas, config, raioPadrao, salvo }: { clientId: string; contas: { id: string; nome: string }[]; config: Config | null; raioPadrao: number; salvo: (c: Config) => void }) {
+function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clientId: string; loja: string; contas: { id: string; nome: string }[]; config: Config | null; raioPadrao: number; salvo: (c: Config) => void }) {
   const [contaId, setContaId] = useState(config?.contaId ?? (contas.length === 1 ? contas[0].id : ""));
   const [paginas, setPaginas] = useState<{ id: string; nome: string }[] | null>(null);
   const [paginaId, setPaginaId] = useState(config?.paginaId ?? "");
@@ -1065,7 +1066,8 @@ function PassoLoja({ clientId, contas, config, raioPadrao, salvo }: { clientId: 
     setCarregando(false);
     if (r.ok) {
       setPaginas(r.paginas.map((p) => ({ id: p.id, nome: p.nome })));
-      const sug = r.paginas.find((p) => p.sugerida) ?? (r.paginas.length === 1 ? r.paginas[0] : null);
+      // A página com o nome da loja vem marcada (de 50 páginas, só uma é "Mega Multimarcas").
+      const sug = paginaPeloNome(loja, r.paginas) ?? r.paginas.find((p) => p.sugerida) ?? (r.paginas.length === 1 ? r.paginas[0] : null);
       if (sug && !paginaId) void escolherPagina(id, sug.id);
     } else setErro(r.erro);
   }

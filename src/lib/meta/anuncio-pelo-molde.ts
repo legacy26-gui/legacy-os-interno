@@ -65,7 +65,7 @@ export interface PedidoPeloMolde {
   /** Conjunto que JÁ existe: o anúncio entra nele e nenhum conjunto é criado (a cidade é a do conjunto). */
   adsetId?: string | null;
   /** Conjunto novo: o que mudar do molde só neste carro (verba, idade, gênero). */
-  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null } | null;
+  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null; nomeConjunto?: string | null } | null;
   /** Duas artes do mesmo carro: a quadrada (1:1) vai no feed, a em pé (9:16) nos stories e reels. */
   posicionamento?: { feed: string; stories: string } | null;
   pedidoPor: string | null;
@@ -135,6 +135,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const idadeMax = Number(aj.idadeMax) > idadeMin && Number(aj.idadeMax) <= 65 ? Number(aj.idadeMax) : Math.max(molde.idadeMax, idadeMin + 1);
   const orcCents = Number(aj.orcamentoCents) >= 600 && Number(aj.orcamentoCents) <= 100_000 ? Math.round(Number(aj.orcamentoCents)) : molde.orcamentoCents;
   const genero = (["todos", "homens", "mulheres"].includes(String(aj.genero)) ? aj.genero : molde.genero) as GeneroDoPublico;
+  const nomeDoConjunto = (aj.nomeConjunto ?? "").trim().slice(0, 200) || carro;
   const publico: EdicaoDoPublico = {
     idadeMin,
     idadeMax,
@@ -144,7 +145,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const criarConjunto = (meta: string) =>
     escreverNaGraph<{ id?: string }>(
       `${conta.metaAccountId}/adsets`,
-      camposDoConjunto({ nome: carro, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
+      camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
     );
   let conj = await criarConjunto("CONVERSATIONS");
   if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
@@ -152,7 +153,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
     await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
     const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
-    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: carro, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
+    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
   }
   if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
   adsetId = conj.dados.id;

@@ -123,7 +123,7 @@ export async function criarAnuncioNovo(p: {
   raioKm: number | null;
   campanhaId?: string | null;
   adsetId?: string | null;
-  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null } | null;
+  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null; nomeConjunto?: string | null } | null;
   posicionamento?: { feed: string; stories: string } | null;
   campanhaNova?: { nome: string; objetivo: "leads" | "engajamento" } | null;
 }): Promise<ResultadoPeloMolde> {

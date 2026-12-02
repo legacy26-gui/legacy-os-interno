@@ -58,6 +58,7 @@ export function Assistente(props: {
   const [idadeMin, setIdadeMin] = useState(molde.idadeMin);
   const [idadeMax, setIdadeMax] = useState(molde.idadeMax);
   const [genero, setGenero] = useState(molde.genero);
+  const [nomeConjunto, setNomeConjunto] = useState("");
   const [adsetId, setAdsetId] = useState(NOVO);
   const [nomeCampanha, setNomeCampanha] = useState("");
   const [objetivo, setObjetivo] = useState<"leads" | "engajamento">(molde.objetivo === "engajamento" ? "engajamento" : "leads");
@@ -160,7 +161,7 @@ export function Assistente(props: {
       legenda,
       hashes: feedEStories ? [] : prontas.map((f) => f.hash as string),
       posicionamento: feedEStories ? { feed: arteFeed!.hash as string, stories: arteStories!.hash as string } : null,
-      ajustes: conjuntoExistente ? null : { orcamentoCents: Math.round(Number(verba.replace(/\./g, "").replace(",", ".")) * 100), idadeMin, idadeMax, genero },
+      ajustes: conjuntoExistente ? null : { orcamentoCents: Math.round(Number(verba.replace(/\./g, "").replace(",", ".")) * 100), idadeMin, idadeMax, genero, nomeConjunto: nomeConjunto.trim() || null },
       video: video ? { videoId: video.videoId, capaHash: video.capaHash } : null,
       cidade,
       raioKm: raio,
@@ -286,6 +287,10 @@ export function Assistente(props: {
               {adsetId === NOVO && (
                 <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 grid sm:grid-cols-2 gap-3">
                   <p className="sm:col-span-2 text-sm font-semibold">Conjunto novo — ajuste se precisar</p>
+                  <label className="sm:col-span-2 flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground-muted">Nome do conjunto</span>
+                    <input className={campo} value={nomeConjunto} maxLength={200} placeholder={nome.trim() ? `${nome.trim()} (o nome do carro, se deixar vazio)` : "Vazio = o nome do carro"} onChange={(e) => setNomeConjunto(e.target.value)} />
+                  </label>
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-medium text-foreground-muted">Verba (R$ por dia)</span>
                     <input className={campo} inputMode="decimal" value={verba} onChange={(e) => setVerba(e.target.value)} />
@@ -441,7 +446,7 @@ export function Assistente(props: {
                 <Linha k="Carro" v={nome} />
                 <Linha k="Mídia" v={video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
                 <Linha k="Campanha" v={campanhaId === NOVA ? `Nova: ${nomeCampanha}` : campanhaEscolhida?.nome ?? "Legacy — Carros"} />
-                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nome || "o carro"}`} />
+                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
                 {!conjuntoExistente && <Linha k="Onde" v={cidade ? textoDoLocal(cidade, raio) : "—"} />}
                 {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
                 {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}

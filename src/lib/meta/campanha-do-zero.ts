@@ -240,12 +240,14 @@ export async function paginasDaConta(
   const contar = (id: string | null) => id && ids.set(id, (ids.get(id) ?? 0) + 1);
   const salvos = await prisma.metaAdCreative.findMany({ where: { adAccountId: conta.id, postId: { not: null } }, select: { postId: true }, take: 300 });
   for (const c of salvos) contar(paginaDoPost(c.postId));
+  // A página dos anúncios que JÁ existem na conta (inclusive os criados agora pelo sistema, antes da próxima leitura): é a
+  // prova mais forte de qual é a página da loja. Lê com os dois tokens, porque um enxerga o que o outro não enxerga.
   if (ids.size === 0) {
-    const cr = await buscarNaGraph<{ data?: { effective_object_story_id?: string; object_story_spec?: { page_id?: string } }[] }>(`${conta.metaAccountId}/adcreatives`, {
+    const cr = await lerComOsDois<{ data?: { effective_object_story_id?: string; object_story_spec?: { page_id?: string } }[] }>(`${conta.metaAccountId}/adcreatives`, {
       fields: "effective_object_story_id,object_story_spec{page_id}",
       limit: "50",
     });
-    if (cr.ok) for (const c of cr.dados.data ?? []) contar(c.object_story_spec?.page_id ? String(c.object_story_spec.page_id) : paginaDoPost(c.effective_object_story_id));
+    for (const d of cr.dados) for (const c of d.data ?? []) contar(c.object_story_spec?.page_id ? String(c.object_story_spec.page_id) : paginaDoPost(c.effective_object_story_id));
   }
   const dosAnuncios = [...ids.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 10);
 

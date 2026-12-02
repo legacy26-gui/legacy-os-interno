@@ -89,6 +89,78 @@ export function Assistente(props: {
   const [criando, setCriando] = useState(false);
   const [resultado, setResultado] = useState<{ ok: boolean; erro?: string; link?: string; avisos?: string[] } | null>(null);
 
+  // ── Vários carros de uma vez: cada um com o seu conjunto, na mesma campanha ──
+  const [varios, setVarios] = useState(false);
+  const [lote, setLote] = useState<CarroDoLote[]>([]);
+  const [gerandoLote, setGerandoLote] = useState(false);
+  const mudarCarro = (id: string, m: Partial<CarroDoLote> | ((c: CarroDoLote) => Partial<CarroDoLote>)) =>
+    setLote((l) => l.map((c) => (c.id === id ? { ...c, ...(typeof m === "function" ? m(c) : m) } : c)));
+  const novoCarro = (nome = "", dados = ""): CarroDoLote => ({ id: Math.random().toString(36).slice(2), nome, dados, fotos: [], legenda: "", estado: "pendente" });
+  async function fotosDoCarro(id: string, lista: FileList | null) {
+    if (!lista) return;
+    for (const arquivo of Array.from(lista).slice(0, 10)) {
+      const url = URL.createObjectURL(arquivo);
+      const prop = await proporcao(url);
+      mudarCarro(id, (c) => ({ fotos: [...c.fotos, { url, hash: null, nome: arquivo.name, prop }] }));
+      const fd = new FormData();
+      fd.set("clientId", clientId);
+      fd.set("foto", arquivo);
+      const r = await subirFotoDaLoja(fd);
+      mudarCarro(id, (c) => ({ fotos: c.fotos.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)) }));
+    }
+  }
+  async function legendasDoLote() {
+    setGerandoLote(true);
+    for (const c of lote) {
+      if (c.legenda.trim().length >= 10) continue;
+      const r = await gerarLegenda(clientId, `${c.nome}. ${c.dados}`.trim(), "");
+      if (r.ok && r.legenda) mudarCarro(c.id, { legenda: r.legenda });
+    }
+    setGerandoLote(false);
+  }
+  async function criarLote() {
+    setCriando(true);
+    let campanhaDoLote: string | null = campanhaId !== NOVO && campanhaId !== NOVA ? campanhaId : null;
+    let primeira = campanhaId === NOVA;
+    for (const c of lote) {
+      if (c.estado === "ok") continue;
+      mudarCarro(c.id, { estado: "criando", msg: undefined });
+      const a = artesDe(c.fotos);
+      const r = await criarAnuncioNovo({
+        clientId,
+        carro: c.nome,
+        legenda: c.legenda,
+        hashes: a.feedEStories ? [] : a.prontas.map((f) => f.hash as string),
+        posicionamento: a.feedEStories ? { feed: a.feed!.hash as string, stories: a.stories!.hash as string } : null,
+        ajustes: conjuntoExistente ? null : { orcamentoCents: Math.round(Number(verba.replace(/\./g, "").replace(",", ".")) * 100), idadeMin, idadeMax, genero, nomeConjunto: null },
+        video: null,
+        cidade,
+        raioKm: raio,
+        campanhaId: primeira ? null : campanhaDoLote,
+        campanhaNova: primeira ? { nome: nomeCampanha.trim(), objetivo } : null,
+        adsetId: conjuntoExistente?.id ?? null,
+      });
+      if (r.ok) {
+        mudarCarro(c.id, { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined });
+        if (r.campanhaCriada) {
+          campanhaDoLote = r.campanhaCriada.id;
+          primeira = false;
+          const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false };
+          setCriadas((l) => [nova, ...l]);
+          setCampanhaId(nova.id);
+        }
+      } else {
+        mudarCarro(c.id, { estado: "erro", msg: r.erro });
+        // A campanha nova não saiu: os outros carros também não teriam onde entrar.
+        if (primeira) break;
+      }
+    }
+    setCriando(false);
+  }
+  const loteOk = lote.length > 0 && lote.every((c) => c.nome.trim().length >= 2 && artesDe(c.fotos).prontas.length > 0 && c.fotos.every((f) => f.hash || f.erro));
+  const loteComLegenda = lote.length > 0 && lote.every((c) => c.legenda.trim().length >= 10);
+  const loteFeito = lote.length > 0 && lote.every((c) => c.estado === "ok");
+
   const prontas = fotos.filter((f) => f.hash);
   // Duas artes, uma quadrada (feed) e uma em pé (stories): o sistema encaixa cada uma no seu lugar, num anúncio só.
   const arteFeed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
@@ -98,10 +170,10 @@ export function Assistente(props: {
   const podeAvancar = [
     !!config,
     campanhaId !== NOVA || nomeCampanha.trim().length >= 3,
-    nome.trim().length >= 2,
-    temMidia && !subindo,
+    varios ? loteOk : nome.trim().length >= 2,
+    varios ? true : temMidia && !subindo,
     !!cidade || !!conjuntoExistente,
-    legenda.trim().length >= 10,
+    varios ? loteComLegenda : legenda.trim().length >= 10,
     true,
   ][passo];
 
@@ -320,8 +392,58 @@ export function Assistente(props: {
 
           {passo === 2 && (
             <>
-              <Titulo n={3} texto="Qual carro?" ajuda="Escolha do estoque do site ou escreva o nome." />
-              {props.estoque.length > 0 && (
+              <Titulo n={3} texto={varios ? "Quais carros?" : "Qual carro?"} ajuda={varios ? "Cada carro ganha o seu conjunto e o seu anúncio, todos na mesma campanha. Nome + fotos (feed 1:1 e stories 9:16) de cada um." : "Escolha do estoque do site ou escreva o nome."} />
+              <div className="flex gap-2">
+                {([false, true] as const).map((v) => (
+                  <button key={String(v)} type="button" onClick={() => { setVarios(v); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-white border-accent" : "border-border"}`}>
+                    {v ? "Vários carros" : "Um carro"}
+                  </button>
+                ))}
+              </div>
+              {varios && (
+                <div className="flex flex-col gap-3">
+                  {lote.map((c, i) => {
+                    const a = artesDe(c.fotos);
+                    return (
+                      <div key={c.id} className="rounded-xl border border-border p-3 flex flex-col gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-full bg-accent/15 text-accent text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                          <input className={campo} value={c.nome} maxLength={120} placeholder="Nome do carro (vira o nome do conjunto)" onChange={(e) => mudarCarro(c.id, { nome: e.target.value })} />
+                          {props.estoque.length > 0 && (
+                            <select className={`${campo} max-w-[180px]`} value="" onChange={(e) => { const x = props.estoque.find((k) => k.id === e.target.value); if (x) mudarCarro(c.id, { nome: x.titulo, dados: descrever(x) }); }}>
+                              <option value="">Do estoque…</option>
+                              {props.estoque.map((k) => <option key={k.id} value={k.id}>{k.titulo}</option>)}
+                            </select>
+                          )}
+                          <button type="button" onClick={() => setLote((l) => l.filter((x) => x.id !== c.id))} className="p-2 rounded-lg text-foreground-muted hover:text-red-500" aria-label="Tirar carro"><Trash2 size={15} /></button>
+                        </div>
+                        <input className={campo} value={c.dados} placeholder="Detalhes pra legenda (ano, km, preço…) — opcional" onChange={(e) => mudarCarro(c.id, { dados: e.target.value })} />
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-semibold cursor-pointer hover:bg-surface-muted">
+                            <ImagePlus size={15} /> Fotos
+                            <input type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void fotosDoCarro(c.id, e.target.files)} />
+                          </label>
+                          {c.fotos.map((f) => (
+                            <div key={f.url} className="relative w-14 h-14 rounded-lg overflow-hidden border border-border">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={f.url} alt="" className="w-full h-full object-cover" />
+                              {!f.hash && !f.erro && <Loader2 size={14} className="absolute inset-0 m-auto animate-spin text-white" />}
+                              {f.erro && <span className="absolute inset-0 bg-red-600/80 text-white text-[9px] p-0.5">erro</span>}
+                              {a.feedEStories && <span className="absolute bottom-0 inset-x-0 text-[8px] font-bold bg-black/60 text-white text-center">{f === a.feed ? "FEED" : f === a.stories ? "STORIES" : ""}</span>}
+                              <button type="button" onClick={() => mudarCarro(c.id, (k) => ({ fotos: k.fotos.filter((x) => x.url !== f.url) }))} className="absolute top-0 right-0 p-0.5 bg-black/60 text-white" aria-label="Tirar"><Trash2 size={10} /></button>
+                            </div>
+                          ))}
+                          <span className="text-xs text-foreground-muted">{a.feedEStories ? "Feed + Stories ✓" : a.prontas.length > 1 ? `${a.prontas.length} fotos (carrossel)` : a.prontas.length === 1 ? "1 foto" : "sem foto"}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <button type="button" onClick={() => setLote((l) => [...l, novoCarro()])} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-dashed border-accent/60 text-accent text-sm font-semibold hover:bg-accent/5">
+                    ➕ Adicionar carro
+                  </button>
+                </div>
+              )}
+              {!varios && props.estoque.length > 0 && (
                 <>
                   <div className="relative">
                     <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
@@ -354,18 +476,25 @@ export function Assistente(props: {
                   </div>
                 </>
               )}
-              <label className="flex flex-col gap-1">
+              {!varios && <><label className="flex flex-col gap-1">
                 <span className="text-xs font-medium text-foreground-muted">Nome do carro (vira o nome do conjunto e o título)</span>
                 <input className={campo} value={nome} maxLength={120} placeholder="Ex.: Polo 1.0 TSI 2024" onChange={(e) => setNome(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1">
                 <span className="text-xs font-medium text-foreground-muted">Detalhes (a IA usa na legenda)</span>
                 <textarea className={`${campo} min-h-[70px]`} value={dados} placeholder="Ano, km, cor, preço, opcionais…" onChange={(e) => setDados(e.target.value)} />
-              </label>
+              </label></>}
             </>
           )}
 
-          {passo === 3 && (
+          {passo === 3 && varios && (
+            <>
+              <Titulo n={4} texto="Fotos" ajuda="As fotos já estão em cada carro." />
+              <p className="text-sm text-emerald-600 dark:text-emerald-400 flex items-center gap-2"><Check size={15} /> {lote.length} carros com fotos. Pode continuar.</p>
+            </>
+          )}
+
+          {passo === 3 && !varios && (
             <>
               <Titulo n={4} texto="Fotos ou vídeo" ajuda="Arte do feed (1:1) + arte dos stories (9:16): manda as duas juntas que eu encaixo cada uma no lugar. Ou várias fotos (carrossel), ou um vídeo." />
               <div className="flex gap-2 flex-wrap">
@@ -428,7 +557,22 @@ export function Assistente(props: {
             </>
           )}
 
-          {passo === 5 && (
+          {passo === 5 && varios && (
+            <>
+              <Titulo n={6} texto="Legendas" ajuda="A IA escreve uma pra cada carro; você ajusta." />
+              <button type="button" onClick={() => void legendasDoLote()} disabled={gerandoLote} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
+                {gerandoLote ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Escrever as que faltam com a IA
+              </button>
+              {lote.map((c, i) => (
+                <label key={c.id} className="flex flex-col gap-1">
+                  <span className="text-xs font-semibold">{i + 1}. {c.nome}</span>
+                  <textarea className={`${campo} min-h-[110px]`} value={c.legenda} placeholder="Legenda deste carro…" onChange={(e) => mudarCarro(c.id, { legenda: e.target.value })} />
+                </label>
+              ))}
+            </>
+          )}
+
+          {passo === 5 && !varios && (
             <>
               <Titulo n={6} texto="Legenda" ajuda="A IA escreve com os dados do carro; você ajusta." />
               <button type="button" onClick={() => void escreverLegenda()} disabled={gerando} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
@@ -443,10 +587,10 @@ export function Assistente(props: {
             <>
               <Titulo n={7} texto="Conferir e criar" ajuda="Tudo nasce PAUSADO: confira no Gerenciador e ligue." />
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-                <Linha k="Carro" v={nome} />
-                <Linha k="Mídia" v={video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
+                <Linha k={varios ? "Carros" : "Carro"} v={varios ? `${lote.length} carros, um conjunto cada` : nome} />
+                <Linha k="Mídia" v={varios ? "por carro" : video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
                 <Linha k="Campanha" v={campanhaId === NOVA ? `Nova: ${nomeCampanha}` : campanhaEscolhida?.nome ?? "Legacy — Carros"} />
-                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
+                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : varios ? "Um novo por carro (nome do carro)" : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
                 {!conjuntoExistente && <Linha k="Onde" v={cidade ? textoDoLocal(cidade, raio) : "—"} />}
                 {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
                 {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}
@@ -454,7 +598,31 @@ export function Assistente(props: {
                 <Linha k="Página" v={config?.paginaNome ?? config?.paginaId ?? "—"} />
                 <Linha k="WhatsApp" v={config?.whatsapp ?? "o da página"} />
               </dl>
-              {!resultado?.ok && (
+              {varios && (
+                <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
+                  {lote.map((c, i) => (
+                    <div key={c.id} className="px-3 py-2.5 flex items-start gap-3 text-sm">
+                      <span className="w-5 shrink-0 text-foreground-muted">{i + 1}.</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="font-medium">{c.nome}</span>
+                        {c.msg && <span className={`block text-xs ${c.estado === "erro" ? "text-red-500" : "text-amber-600 dark:text-amber-400"}`}>{c.msg}</span>}
+                      </span>
+                      {c.estado === "criando" && <Loader2 size={16} className="animate-spin text-accent" />}
+                      {c.estado === "ok" && (c.link ? <a href={c.link} target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs inline-flex items-center gap-1"><Check size={14} /> Criado <ExternalLink size={12} /></a> : <Check size={16} className="text-emerald-500" />)}
+                      {c.estado === "erro" && <TriangleAlert size={16} className="text-red-500" />}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {varios && !loteFeito && (
+                <button type="button" onClick={() => void criarLote()} disabled={criando} className="self-start inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-60">
+                  {criando ? <><Loader2 size={18} className="animate-spin" /> Criando um por um…</> : <><Check size={18} /> {lote.some((c) => c.estado === "erro") ? "Tentar de novo os que falharam" : `Criar os ${lote.length} anúncios pausados`}</>}
+                </button>
+              )}
+              {varios && loteFeito && (
+                <p className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-2"><Check size={18} /> Todos criados, pausados! Confira no Gerenciador e ligue.</p>
+              )}
+              {!varios && !resultado?.ok && (
                 <button type="button" onClick={() => void criar()} disabled={criando} className="self-start inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-60">
                   {criando ? <><Loader2 size={18} className="animate-spin" /> Criando na Meta…</> : <><Check size={18} /> Criar anúncio pausado</>}
                 </button>
@@ -489,7 +657,8 @@ export function Assistente(props: {
               <button
                 type="button"
                 onClick={() => {
-                  if (passo === 4 && !legenda && !gerando) void escreverLegenda();
+                  if (passo === 4 && varios && !gerandoLote) void legendasDoLote();
+                  else if (passo === 4 && !legenda && !gerando) void escreverLegenda();
                   setPasso((p) => p + 1);
                 }}
                 disabled={!podeAvancar}
@@ -747,4 +916,23 @@ function textoDoLocal(l: { chave: string; nome: string }, raio: number): string 
   if (l.chave.startsWith("pais:")) return `${l.nome} (país inteiro)`;
   if (l.chave.startsWith("regiao:")) return `${l.nome} (estado inteiro)`;
   return `${l.nome} + ${raio} km`;
+}
+
+interface CarroDoLote {
+  id: string;
+  nome: string;
+  dados: string;
+  fotos: Midia[];
+  legenda: string;
+  estado: "pendente" | "criando" | "ok" | "erro";
+  msg?: string;
+  link?: string;
+}
+
+/** As fotos prontas e, se forem exatamente uma quadrada + uma em pé, qual é o feed e qual é o stories. */
+function artesDe(fotos: Midia[]) {
+  const prontas = fotos.filter((f) => f.hash);
+  const feed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
+  const stories = prontas.length === 2 ? prontas.find((f) => f.prop >= 1.5) ?? null : null;
+  return { prontas, feed, stories, feedEStories: !!(feed && stories && feed !== stories) };
 }

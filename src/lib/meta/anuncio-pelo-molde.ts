@@ -121,6 +121,12 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     if (camp.ok) {
       avisos.push(`Campanha "${p.campanhaNova.nome.trim()}" criada (pausada).`);
       campanhaCriada = { id: camp.id, nome: p.campanhaNova.nome.trim() };
+      // Entra no cadastro já: o próximo carro do lote (ou "Próximo carro") vai pra ela antes da próxima leitura da Meta.
+      await prisma.metaCampaign.upsert({
+        where: { adAccountId_campaignId: { adAccountId: cfg.contaId, campaignId: camp.id } },
+        create: { adAccountId: cfg.contaId, campaignId: camp.id, name: p.campanhaNova.nome.trim(), status: "PAUSED", effectiveStatus: "PAUSED" },
+        update: {},
+      }).catch(() => null);
     }
   } else if (p.campanhaId) {
     const existe = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { campaignId: true } });

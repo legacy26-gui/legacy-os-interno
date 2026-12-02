@@ -173,6 +173,28 @@ export function Assistente(props: {
     setBanco([]);
   }
 
+  /**
+   * Fotos de VÁRIOS carros caíram num carro só (ex.: as 6 artes da Hilux): separa em um anúncio por par feed + stories (ou por
+   * foto, se não tiver par), todos no MESMO conjunto. Se o carro tinha conjunto próprio, nasce um conjunto com o nome dele.
+   */
+  function separarEmAnuncios(c: CarroDoLote) {
+    const prontas = c.fotos.filter((f) => f.hash);
+    const feeds = prontas.filter((f) => f.prop < 1.3);
+    const stories = prontas.filter((f) => f.prop >= 1.5);
+    const outras = prontas.filter((f) => f.prop >= 1.3 && f.prop < 1.5);
+    const grupos: Midia[][] = [];
+    for (let i = 0; i < Math.max(feeds.length, stories.length); i++) grupos.push([feeds[i], stories[i]].filter(Boolean) as Midia[]);
+    for (const o of outras) grupos.push([o]);
+    let grupo = c.grupo;
+    if (grupo === POR_CARRO) {
+      const g = novoGrupo(c.nome || "Conjunto");
+      setGrupos((l) => [...l, g]);
+      grupo = g.chave;
+    }
+    const novos = grupos.map((fotos, i) => ({ ...novoCarro(`${c.nome || "Carro"} ${i + 1}`, c.dados), fotos, grupo }));
+    setLote((l) => l.flatMap((x) => (x.id === c.id ? novos : [x])));
+  }
+
   async function legendasDoLote() {
     setGerandoLote(true);
     for (const c of lote) {
@@ -195,6 +217,7 @@ export function Assistente(props: {
       const r = await criarAnuncioNovo({
         clientId,
         carro: c.nome,
+        titulo: c.titulo?.trim() || null,
         legenda: c.legenda,
         hashes: a.feedEStories ? [] : a.prontas.map((f) => f.hash as string),
         posicionamento: a.feedEStories ? { feed: a.feed!.hash as string, stories: a.stories!.hash as string } : null,
@@ -570,6 +593,15 @@ export function Assistente(props: {
                           </label>
                         )}
                         <input className={campo} value={c.dados} placeholder="Detalhes pra legenda (ano, km, preço…) — opcional" onChange={(e) => mudarCarro(c.id, { dados: e.target.value })} />
+                        <input className={campo} value={c.titulo ?? ""} maxLength={120} placeholder="Título do anúncio (vazio = o carro, da 1ª linha da legenda)" onChange={(e) => mudarCarro(c.id, { titulo: e.target.value })} />
+                        {a.prontas.length > 2 && (
+                          <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 flex items-center gap-2 flex-wrap text-sm">
+                            <span>{a.prontas.length} fotos aqui viram <strong>um carrossel só</strong>. São carros diferentes?</span>
+                            <button type="button" onClick={() => separarEmAnuncios(c)} className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold">
+                              Separar: um anúncio por carro (mesmo conjunto)
+                            </button>
+                          </div>
+                        )}
                         <div className="flex items-center gap-2 flex-wrap">
                           <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-semibold cursor-pointer hover:bg-surface-muted">
                             <ImagePlus size={15} /> Fotos
@@ -1124,6 +1156,8 @@ interface CarroDoLote {
   fotos: Midia[];
   legenda: string;
   estado: "pendente" | "criando" | "ok" | "erro";
+  /** Título do anúncio (vazio = 1ª linha da legenda). */
+  titulo?: string;
   /** O conjunto que ficou criado numa tentativa que falhou depois: a próxima entra nele. */
   adsetFalho?: string | null;
   /** POR_CARRO, a chave de um grupo do lote, ou "existe:<id>" (conjunto que já existe). */

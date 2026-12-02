@@ -48,8 +48,10 @@ export type Molde = Awaited<ReturnType<typeof lerMolde>>;
 
 export interface PedidoPeloMolde {
   clientId: string;
-  /** Nome do carro: vira o nome do conjunto, do anúncio e o título. */
+  /** Nome do carro: vira o nome do anúncio (e do conjunto, se não vier outro). */
   carro: string;
+  /** O título do anúncio. Vazio = a 1ª linha da legenda (o nome do carro que a IA escreve), ou o nome do carro. */
+  titulo?: string | null;
   legenda: string;
   /** Fotos já na biblioteca da conta (hash). Uma = foto única; várias = carrossel. */
   hashes: string[];
@@ -180,31 +182,43 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   // A conta do Instagram da página: sem ela a Meta recusa o anúncio nos posicionamentos do Instagram
   // ("Selecione uma conta do Instagram ou uma Página do Facebook para representar sua empresa no Instagram").
   const instagramId = await instagramDaPagina(cfg.paginaId, conta.metaAccountId);
-  const conversa = modeloDeConversa(molde.boasVindas ?? "", mensagemProntaDoCarro(molde.mensagemPronta ?? "", carro));
+  // O título é o CARRO (não o nome do conjunto): o que a pessoa escreveu, ou a 1ª linha da legenda ("🚗 POLO 1.0 TSi 2024").
+  const titulo = (p.titulo ?? "").trim() || tituloDaLegenda(legenda) || carro;
+  const conversa = modeloDeConversa(molde.boasVindas ?? "", mensagemProntaDoCarro(molde.mensagemPronta ?? "", titulo));
   let spec: (c: boolean) => Record<string, unknown>;
   if (p.video?.videoId) {
     const v = await esperarVideo(p.video.videoId, p.video.capaHash ? 20_000 : 60_000);
     if (v.erro) return { ok: false, erro: `${v.erro} ${p.adsetId ? "" : `(o conjunto ficou criado, pausado: tentando de novo, o anúncio entra nele)`}`, adsetCriado: p.adsetId ? null : adsetId };
     const capa = { hash: p.video.capaHash ?? null, url: p.video.capaHash ? null : v.capa };
-    spec = (c) => specDeVideo({ paginaId: cfg.paginaId, instagramId, videoId: p.video!.videoId, capa, legenda, titulo: carro, botao: BOTAO_DO_WHATSAPP, conversa: c ? conversa : null });
+    spec = (c) => specDeVideo({ paginaId: cfg.paginaId, instagramId, videoId: p.video!.videoId, capa, legenda, titulo, botao: BOTAO_DO_WHATSAPP, conversa: c ? conversa : null });
   } else if (p.posicionamento) {
     const pos = p.posicionamento;
-    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, hashes: [pos.feed], conversa: c ? conversa : null });
+    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo, hashes: [pos.feed], conversa: c ? conversa : null });
   } else {
-    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, hashes: p.hashes, conversa: c ? conversa : null });
+    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo, hashes: p.hashes, conversa: c ? conversa : null });
   }
   let criativo: { ok: true; id: string } | { ok: false; erro: string } = { ok: false, erro: "" };
   if (p.posicionamento) {
     // Feed 1:1 + Stories 9:16 no MESMO anúncio: personalização por posicionamento (asset_feed_spec com regras).
     criativo = await criarCriativoPorPosicionamento(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, {
-      paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, feed: p.posicionamento.feed, stories: p.posicionamento.stories,
+      paginaId: cfg.paginaId, instagramId, legenda, titulo, feed: p.posicionamento.feed, stories: p.posicionamento.stories, conversa,
     });
+    if (!criativo.ok) {
+      // Sem a mensagem de boas-vindas (se foi ela a recusada), antes de desistir das duas artes.
+      const sem = await criarCriativoPorPosicionamento(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, {
+        paginaId: cfg.paginaId, instagramId, legenda, titulo, feed: p.posicionamento.feed, stories: p.posicionamento.stories,
+      });
+      if (sem.ok) avisos.push(`A Meta não aceitou a mensagem de boas-vindas do WhatsApp (${criativo.erro.slice(0, 120)}): ponha no Gerenciador.`);
+      criativo = sem.ok ? sem : criativo;
+    }
     if (!criativo.ok) avisos.push(`A Meta não aceitou as duas artes separadas por posicionamento (${criativo.erro.slice(0, 140)}): subi só a arte do feed — troque a dos stories no Gerenciador.`);
   }
   if (!criativo.ok) criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(true));
   if (!criativo.ok) {
+    const motivo = criativo.erro;
     criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(false));
-    if (criativo.ok) avisos.push("A Meta não aceitou a mensagem pronta do WhatsApp: ponha no Gerenciador.");
+    // O motivo da Meta vai junto: sem ele não dá pra saber por que a boas-vindas não entrou.
+    if (criativo.ok) avisos.push(`A Meta não aceitou a mensagem de boas-vindas do WhatsApp (${motivo.slice(0, 160)}): ponha no Gerenciador.`);
   }
   if (!criativo.ok) return { ok: false, erro: `Criativo: ${criativo.erro} ${p.adsetId ? "" : `(o conjunto ficou criado, pausado: tentando de novo, o anúncio entra nele)`}`, adsetCriado: p.adsetId ? null : adsetId };
 
@@ -243,7 +257,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
 export async function criarCriativoPorPosicionamento(
   contaMeta: string,
   nome: string,
-  p: { paginaId: string; instagramId?: string | null; legenda: string; titulo: string; feed: string; stories: string },
+  p: { paginaId: string; instagramId?: string | null; legenda: string; titulo: string; feed: string; stories: string; conversa?: string | null },
 ): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
   const LINK = "https://api.whatsapp.com/send";
   const asset = {
@@ -257,6 +271,7 @@ export async function criarCriativoPorPosicionamento(
     call_to_action_types: ["WHATSAPP_MESSAGE"],
     ad_formats: ["SINGLE_IMAGE"],
     optimization_type: "PLACEMENT",
+    ...(p.conversa ? { additional_data: { page_welcome_message: p.conversa } } : {}),
     asset_customization_rules: [
       {
         customization_spec: {
@@ -313,4 +328,10 @@ export async function instagramDaPagina(paginaId: string, contaMeta: string): Pr
     if (id) return id;
   }
   return null;
+}
+
+/** A 1ª linha da legenda, sem emoji, como título ("🚗 POLO 1.0 TSi 2024" → "POLO 1.0 TSi 2024"). Vazio se não parecer título. */
+export function tituloDaLegenda(legenda: string): string {
+  const linha = legenda.split("\n").map((l) => l.replace(/[^\p{L}\p{N} .,/+\-()%$]/gu, "").replace(/\s+/g, " ").trim()).find((l) => l.length >= 3) ?? "";
+  return linha.length <= 60 ? linha : "";
 }

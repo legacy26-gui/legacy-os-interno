@@ -116,6 +116,7 @@ export async function subirFotoDaLoja(formData: FormData): Promise<{ ok: boolean
 export async function criarAnuncioNovo(p: {
   clientId: string;
   carro: string;
+  titulo?: string | null;
   legenda: string;
   hashes: string[];
   video: { videoId: string; capaHash?: string | null } | null;
@@ -133,6 +134,7 @@ export async function criarAnuncioNovo(p: {
     const r = await criarPeloMolde({
       clientId: p.clientId,
       carro: String(p.carro ?? ""),
+      titulo: p.titulo ? String(p.titulo).slice(0, 120) : null,
       legenda: String(p.legenda ?? ""),
       hashes: Array.isArray(p.hashes) ? p.hashes.map(String).slice(0, 10) : [],
       video: p.video?.videoId ? { videoId: String(p.video.videoId), capaHash: p.video.capaHash ? String(p.video.capaHash) : null } : null,

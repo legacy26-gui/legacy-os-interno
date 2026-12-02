@@ -36,7 +36,7 @@ export async function lerMolde() {
       idadeMin: 25,
       idadeMax: 55,
       genero: "todos",
-      raioKm: 30,
+      raioKm: 80,
       boasVindas: null,
       mensagemPronta: null,
       atualizadoEm: new Date(0),
@@ -62,6 +62,10 @@ export interface PedidoPeloMolde {
   campanhaId?: string | null;
   /** Conjunto que JÁ existe: o anúncio entra nele e nenhum conjunto é criado (a cidade é a do conjunto). */
   adsetId?: string | null;
+  /** Conjunto novo: o que mudar do molde só neste carro (verba, idade, gênero). */
+  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null } | null;
+  /** Duas artes do mesmo carro: a quadrada (1:1) vai no feed, a em pé (9:16) nos stories e reels. */
+  posicionamento?: { feed: string; stories: string } | null;
   pedidoPor: string | null;
   quemId: string | null;
 }
@@ -87,7 +91,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const legenda = p.legenda.trim();
   if (carro.length < 2) return { ok: false, erro: "Falta o nome do carro." };
   if (legenda.length < 10) return { ok: false, erro: "A legenda está vazia." };
-  if (p.hashes.length === 0 && !p.video?.videoId) return { ok: false, erro: "Falta a foto ou o vídeo." };
+  if (p.hashes.length === 0 && !p.video?.videoId && !p.posicionamento) return { ok: false, erro: "Falta a foto ou o vídeo." };
 
   const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId } });
   if (!cfg) return { ok: false, erro: "Esta loja ainda não foi configurada (conta, página e cidade). Configure no passo 1." };
@@ -114,17 +118,22 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   if (!camp.ok) return camp;
   if (camp.criada) avisos.push("Criei a campanha \"Legacy — Carros\" desta loja (pausada): os próximos carros entram nela.");
 
-  // 1. O conjunto do carro: público do molde + a cidade.
+  // 1. O conjunto do carro: público do molde (com o que a pessoa mudou só neste carro) + a cidade.
+  const aj = p.ajustes ?? {};
+  const idadeMin = Number(aj.idadeMin) >= 18 && Number(aj.idadeMin) <= 64 ? Number(aj.idadeMin) : molde.idadeMin;
+  const idadeMax = Number(aj.idadeMax) > idadeMin && Number(aj.idadeMax) <= 65 ? Number(aj.idadeMax) : Math.max(molde.idadeMax, idadeMin + 1);
+  const orcCents = Number(aj.orcamentoCents) >= 600 && Number(aj.orcamentoCents) <= 100_000 ? Math.round(Number(aj.orcamentoCents)) : molde.orcamentoCents;
+  const genero = (["todos", "homens", "mulheres"].includes(String(aj.genero)) ? aj.genero : molde.genero) as GeneroDoPublico;
   const publico: EdicaoDoPublico = {
-    idadeMin: molde.idadeMin,
-    idadeMax: molde.idadeMax,
-    genero: molde.genero as GeneroDoPublico,
+    idadeMin,
+    idadeMax,
+    genero,
     locais: [{ tipo: "cidade", chave: cidade.chave, nome: cidade.nome, detalhe: "Cidade", raioKm: raio }],
   };
   const criarConjunto = (meta: string) =>
     escreverNaGraph<{ id?: string }>(
       `${conta.metaAccountId}/adsets`,
-      camposDoConjunto({ nome: carro, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, meta, whatsapp: cfg.whatsapp }),
+      camposDoConjunto({ nome: carro, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
     );
   let conj = await criarConjunto("CONVERSATIONS");
   if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
@@ -132,7 +141,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
     await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
     const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
-    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: carro, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, whatsapp: cfg.whatsapp }));
+    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: carro, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
   }
   if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
   adsetId = conj.dados.id;
@@ -146,10 +155,21 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     if (v.erro) return { ok: false, erro: `${v.erro} ${p.adsetId ? "" : `(o conjunto "${carro}" ficou criado, pausado — apague no Gerenciador ou tente de novo)`}` };
     const capa = { hash: p.video.capaHash ?? null, url: p.video.capaHash ? null : v.capa };
     spec = (c) => specDeVideo({ paginaId: cfg.paginaId, videoId: p.video!.videoId, capa, legenda, titulo: carro, botao: BOTAO_DO_WHATSAPP, conversa: c ? conversa : null });
+  } else if (p.posicionamento) {
+    const pos = p.posicionamento;
+    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, legenda, titulo: carro, hashes: [pos.feed], conversa: c ? conversa : null });
   } else {
     spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, legenda, titulo: carro, hashes: p.hashes, conversa: c ? conversa : null });
   }
-  let criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(true));
+  let criativo: { ok: true; id: string } | { ok: false; erro: string } = { ok: false, erro: "" };
+  if (p.posicionamento) {
+    // Feed 1:1 + Stories 9:16 no MESMO anúncio: personalização por posicionamento (asset_feed_spec com regras).
+    criativo = await criarCriativoPorPosicionamento(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, {
+      paginaId: cfg.paginaId, legenda, titulo: carro, feed: p.posicionamento.feed, stories: p.posicionamento.stories,
+    });
+    if (!criativo.ok) avisos.push(`A Meta não aceitou as duas artes separadas por posicionamento (${criativo.erro.slice(0, 140)}): subi só a arte do feed — troque a dos stories no Gerenciador.`);
+  }
+  if (!criativo.ok) criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(true));
   if (!criativo.ok) {
     criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(false));
     if (criativo.ok) avisos.push("A Meta não aceitou a mensagem pronta do WhatsApp: ponha no Gerenciador.");
@@ -181,4 +201,57 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   }).catch(() => null);
 
   return { ok: true, adId: ad.dados.id, adsetId, link: linkDoGerenciador(conta.metaAccountId, ad.dados.id), avisos };
+}
+
+/**
+ * Um criativo com DUAS imagens: a quadrada nos posicionamentos de feed e a em pé (9:16) nos de stories/reels. É o "Personalizar
+ * a mídia por posicionamento" do Gerenciador, feito pela API com asset_feed_spec + asset_customization_rules.
+ * ⚠️ Testado só contra uma Meta falsa: se a Meta recusar, quem chama cai pro anúncio só com a arte do feed e avisa.
+ */
+export async function criarCriativoPorPosicionamento(
+  contaMeta: string,
+  nome: string,
+  p: { paginaId: string; legenda: string; titulo: string; feed: string; stories: string },
+): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+  const LINK = "https://api.whatsapp.com/send";
+  const asset = {
+    images: [
+      { hash: p.feed, adlabels: [{ name: "legacy_feed" }] },
+      { hash: p.stories, adlabels: [{ name: "legacy_stories" }] },
+    ],
+    bodies: [{ text: p.legenda }],
+    titles: [{ text: p.titulo.slice(0, 255) }],
+    link_urls: [{ website_url: LINK }],
+    call_to_action_types: ["WHATSAPP_MESSAGE"],
+    ad_formats: ["SINGLE_IMAGE"],
+    optimization_type: "PLACEMENT",
+    asset_customization_rules: [
+      {
+        customization_spec: {
+          publisher_platforms: ["facebook", "instagram"],
+          facebook_positions: ["feed", "marketplace", "video_feeds", "search"],
+          instagram_positions: ["stream", "explore", "explore_home", "profile_feed"],
+        },
+        image_label: { name: "legacy_feed" },
+        priority: 1,
+      },
+      {
+        customization_spec: {
+          publisher_platforms: ["facebook", "instagram", "messenger"],
+          facebook_positions: ["story", "facebook_reels"],
+          instagram_positions: ["story", "reels"],
+          messenger_positions: ["story"],
+        },
+        image_label: { name: "legacy_stories" },
+        priority: 2,
+      },
+    ],
+  };
+  const r = await escreverNaGraph<{ id?: string }>(`${contaMeta}/adcreatives`, {
+    name: nome.slice(0, 200),
+    object_story_spec: JSON.stringify({ page_id: p.paginaId }),
+    asset_feed_spec: JSON.stringify(asset),
+    contextual_multi_ads: JSON.stringify({ enroll_status: "OPT_OUT" }),
+  });
+  return r.ok && r.dados.id ? { ok: true, id: r.dados.id } : { ok: false, erro: r.ok ? "a Meta não devolveu o id" : r.erro };
 }

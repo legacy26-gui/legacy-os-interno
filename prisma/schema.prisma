@@ -2493,7 +2493,7 @@ model MoldeDaAgencia {
   idadeMin       Int      @default(25)
   idadeMax       Int      @default(55)
   genero         String   @default("todos")
-  raioKm         Int      @default(30)
+  raioKm         Int      @default(80)
   boasVindas     String?
   mensagemPronta String?
   atualizadoEm   DateTime @default(now()) @updatedAt

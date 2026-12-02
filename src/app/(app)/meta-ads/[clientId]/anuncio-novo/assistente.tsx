@@ -21,7 +21,7 @@ interface Config {
   raioKm: number | null;
 }
 interface Carro { id: string; titulo: string; ano: number | null; km: number | null; cor: string | null; precoCents: number | null; foto: string | null }
-interface Midia { url: string; hash: string | null; erro?: string; nome: string }
+interface Midia { url: string; hash: string | null; erro?: string; nome: string; /** altura ÷ largura: 1 = quadrada, ~1,78 = 9:16. */ prop: number }
 
 const RAIOS = [17, 25, 30, 40, 50, 65, 80];
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -46,10 +46,17 @@ export function Assistente(props: {
   const [passo, setPasso] = useState(props.config ? 1 : 0);
   // Onde: campanha (existente, ou a "Legacy — Carros" que nasce sozinha) e conjunto (existente, ou NOVO pelo molde).
   const [campanhaId, setCampanhaId] = useState(
-    props.campanhaDaLoja && props.campanhas.some((c) => c.id === props.campanhaDaLoja) ? props.campanhaDaLoja : props.campanhas.find((c) => c.ativa)?.id ?? (props.campanhas[0]?.id ?? NOVO),
+    props.campanhas.find((c) => c.ativa)?.id ?? (props.campanhaDaLoja && props.campanhas.some((c) => c.id === props.campanhaDaLoja) ? props.campanhaDaLoja : props.campanhas[0]?.id ?? NOVO),
   );
+  // Ativos primeiro: escolher campanha/conjunto pausado por engano é o erro que esta tela tem que evitar.
+  const campanhasOrdenadas = [...props.campanhas].sort((a, b) => Number(b.ativa) - Number(a.ativa));
+  // Conjunto novo: o que mudar do molde só neste carro.
+  const [verba, setVerba] = useState(String(molde.orcamentoCents / 100).replace(".", ","));
+  const [idadeMin, setIdadeMin] = useState(molde.idadeMin);
+  const [idadeMax, setIdadeMax] = useState(molde.idadeMax);
+  const [genero, setGenero] = useState(molde.genero);
   const [adsetId, setAdsetId] = useState(NOVO);
-  const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId);
+  const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId).sort((a, b) => Number(b.ativo) - Number(a.ativo));
   const conjuntoExistente = adsetId !== NOVO ? props.conjuntos.find((c) => c.id === adsetId) ?? null : null;
   const campanhaEscolhida = props.campanhas.find((c) => c.id === campanhaId) ?? null;
 
@@ -77,6 +84,10 @@ export function Assistente(props: {
   const [resultado, setResultado] = useState<{ ok: boolean; erro?: string; link?: string; avisos?: string[] } | null>(null);
 
   const prontas = fotos.filter((f) => f.hash);
+  // Duas artes, uma quadrada (feed) e uma em pé (stories): o sistema encaixa cada uma no seu lugar, num anúncio só.
+  const arteFeed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
+  const arteStories = prontas.length === 2 ? prontas.find((f) => f.prop >= 1.5) ?? null : null;
+  const feedEStories = !!(arteFeed && arteStories && arteFeed !== arteStories);
   const temMidia = prontas.length > 0 || !!video;
   const podeAvancar = [
     !!config,
@@ -92,7 +103,8 @@ export function Assistente(props: {
     if (!lista || !config) return;
     for (const arquivo of Array.from(lista).slice(0, 10 - fotos.length)) {
       const url = URL.createObjectURL(arquivo);
-      setFotos((f) => [...f, { url, hash: null, nome: arquivo.name }]);
+      const prop = await proporcao(url);
+      setFotos((f) => [...f, { url, hash: null, nome: arquivo.name, prop }]);
       setSubindo(arquivo.name);
       const fd = new FormData();
       fd.set("clientId", clientId);
@@ -141,7 +153,9 @@ export function Assistente(props: {
       clientId,
       carro: nome,
       legenda,
-      hashes: prontas.map((f) => f.hash as string),
+      hashes: feedEStories ? [] : prontas.map((f) => f.hash as string),
+      posicionamento: feedEStories ? { feed: arteFeed!.hash as string, stories: arteStories!.hash as string } : null,
+      ajustes: conjuntoExistente ? null : { orcamentoCents: Math.round(Number(verba.replace(/\./g, "").replace(",", ".")) * 100), idadeMin, idadeMax, genero },
       video: video ? { videoId: video.videoId, capaHash: video.capaHash } : null,
       cidade,
       raioKm: raio,
@@ -219,27 +233,55 @@ export function Assistente(props: {
             <>
               <Titulo n={2} texto="Onde o anúncio vai?" ajuda="Escolha a campanha e se o carro ganha um conjunto novo (pelo molde) ou entra num conjunto que já existe." />
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-foreground-muted">Campanha</span>
-                <div className="grid sm:grid-cols-2 gap-2">
-                  {props.campanhas.map((c) => (
-                    <Opcao key={c.id} ativo={campanhaId === c.id} onClick={() => { setCampanhaId(c.id); setAdsetId(NOVO); }} titulo={c.nome} sub={c.ativa ? "No ar" : "Pausada"} />
+                <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Campanha</span>
+                <div className="flex flex-col gap-1.5">
+                  {campanhasOrdenadas.map((c) => (
+                    <Opcao key={c.id} ativo={campanhaId === c.id} ligado={c.ativa} onClick={() => { setCampanhaId(c.id); setAdsetId(NOVO); }} titulo={c.nome} />
                   ))}
-                  <Opcao ativo={campanhaId === NOVO} onClick={() => { setCampanhaId(NOVO); setAdsetId(NOVO); }} titulo={props.campanhaDaLoja ? "Legacy — Carros" : "Campanha da Legacy (nasce sozinha)"} sub="Criada pausada no primeiro anúncio" />
-                  <a href={`/meta-ads/${clientId}/campanha-do-zero`} className="rounded-xl border border-dashed border-accent/60 px-3 py-2.5 text-sm font-semibold text-accent hover:bg-accent/5 flex flex-col justify-center">
-                    ➕ Criar campanha nova
-                    <span className="text-xs font-normal text-foreground-muted">Abre a tela de campanha do zero</span>
+                  {props.campanhas.length === 0 && (
+                    <p className="text-sm text-foreground-muted rounded-xl border border-border p-3">Esta conta não tem campanha: no primeiro anúncio eu crio a &quot;Legacy — Carros&quot;, pausada. Ou crie uma campanha nova.</p>
+                  )}
+                  <a href={`/meta-ads/${clientId}/campanha-do-zero`} className="rounded-xl border border-dashed border-accent/60 px-3 py-2.5 text-sm font-semibold text-accent hover:bg-accent/5">
+                    ➕ Criar campanha nova <span className="text-xs font-normal text-foreground-muted">— abre a tela de campanha do zero</span>
                   </a>
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-foreground-muted">Conjunto</span>
-                <div className="grid sm:grid-cols-2 gap-2">
-                  <Opcao ativo={adsetId === NOVO} onClick={() => setAdsetId(NOVO)} titulo="➕ Conjunto novo pro carro" sub={`Pelo molde: ${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos — você escolhe a cidade`} />
+                <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Conjunto{campanhaEscolhida ? ` em “${campanhaEscolhida.nome}”` : ""}</span>
+                <div className="flex flex-col gap-1.5">
+                  <Opcao ativo={adsetId === NOVO} onClick={() => setAdsetId(NOVO)} titulo="➕ Conjunto novo pro carro" sub="Você escolhe verba, idade, público e cidade — o resto vem do molde" />
                   {conjuntosDaCampanha.map((c) => (
-                    <Opcao key={c.id} ativo={adsetId === c.id} onClick={() => setAdsetId(c.id)} titulo={c.nome} sub={`${c.ativo ? "No ar" : "Pausado"}${c.orcamentoCents ? ` · ${reais(c.orcamentoCents)}/dia` : ""}`} />
+                    <Opcao key={c.id} ativo={adsetId === c.id} ligado={c.ativo} onClick={() => setAdsetId(c.id)} titulo={c.nome} sub={c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : undefined} />
                   ))}
                 </div>
               </div>
+              {adsetId === NOVO && (
+                <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 grid sm:grid-cols-2 gap-3">
+                  <p className="sm:col-span-2 text-sm font-semibold">Conjunto novo — ajuste se precisar</p>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground-muted">Verba (R$ por dia)</span>
+                    <input className={campo} inputMode="decimal" value={verba} onChange={(e) => setVerba(e.target.value)} />
+                  </label>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground-muted">Idade</span>
+                    <div className="flex items-center gap-2">
+                      <input className={campo} type="number" min={18} max={64} value={idadeMin} onChange={(e) => setIdadeMin(Number(e.target.value))} />
+                      <span className="text-foreground-muted">a</span>
+                      <input className={campo} type="number" min={19} max={65} value={idadeMax} onChange={(e) => setIdadeMax(Number(e.target.value))} />
+                    </div>
+                  </div>
+                  <div className="sm:col-span-2 flex flex-col gap-1">
+                    <span className="text-xs font-medium text-foreground-muted">Público</span>
+                    <div className="flex gap-2">
+                      {(["todos", "homens", "mulheres"] as const).map((g) => (
+                        <button key={g} type="button" onClick={() => setGenero(g)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${genero === g ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>
+                          {g[0].toUpperCase() + g.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
@@ -292,7 +334,7 @@ export function Assistente(props: {
 
           {passo === 3 && (
             <>
-              <Titulo n={4} texto="Fotos ou vídeo" ajuda="Até 10 fotos (2 ou mais vira carrossel) ou um vídeo." />
+              <Titulo n={4} texto="Fotos ou vídeo" ajuda="Arte do feed (1:1) + arte dos stories (9:16): manda as duas juntas que eu encaixo cada uma no lugar. Ou várias fotos (carrossel), ou um vídeo." />
               <div className="flex gap-2 flex-wrap">
                 <button type="button" onClick={() => entrada.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold">
                   <ImagePlus size={16} /> Escolher fotos
@@ -314,7 +356,9 @@ export function Assistente(props: {
                     <div key={f.url} className="relative rounded-lg overflow-hidden border border-border">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={f.url} alt="" className="w-full aspect-square object-cover" />
-                      <span className="absolute top-1 left-1 text-[10px] font-bold bg-black/60 text-white rounded px-1.5">{i + 1}</span>
+                      <span className="absolute top-1 left-1 text-[10px] font-bold bg-black/60 text-white rounded px-1.5">
+                        {feedEStories ? (f === arteFeed ? "FEED 1:1" : f === arteStories ? "STORIES 9:16" : i + 1) : i + 1}
+                      </span>
                       {!f.hash && !f.erro && <Loader2 size={16} className="absolute inset-0 m-auto animate-spin text-white" />}
                       {f.erro && <span className="absolute inset-x-0 bottom-0 text-[10px] bg-red-600 text-white px-1 py-0.5">{f.erro}</span>}
                       <button type="button" onClick={() => setFotos((l) => l.filter((x) => x.url !== f.url))} className="absolute top-1 right-1 p-1 rounded bg-black/60 text-white" aria-label="Tirar">
@@ -323,6 +367,11 @@ export function Assistente(props: {
                     </div>
                   ))}
                 </div>
+              )}
+              {feedEStories && (
+                <p className="text-sm text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                  <Check size={15} /> Feed + Stories: um anúncio só, cada arte no seu posicionamento.
+                </p>
               )}
               {video && (
                 <p className="text-sm flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
@@ -335,7 +384,7 @@ export function Assistente(props: {
 
           {passo === 4 && (
             <>
-              <Titulo n={5} texto="Onde mostrar?" ajuda="A cidade deste carro. O resto (idade, orçamento…) vem do molde." />
+              <Titulo n={5} texto="Onde mostrar?" ajuda="A cidade deste carro (padrão: 80 km em volta da loja)." />
               {conjuntoExistente ? (
                 <p className="rounded-xl border border-border bg-surface-muted p-4 text-sm">
                   O anúncio entra no conjunto <strong>{conjuntoExistente.nome}</strong>, então vale a cidade e o público que ele já tem. Pode continuar.
@@ -362,12 +411,12 @@ export function Assistente(props: {
               <Titulo n={7} texto="Conferir e criar" ajuda="Tudo nasce PAUSADO: confira no Gerenciador e ligue." />
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 <Linha k="Carro" v={nome} />
-                <Linha k="Mídia" v={video ? "Vídeo" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
+                <Linha k="Mídia" v={video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
                 <Linha k="Campanha" v={campanhaEscolhida?.nome ?? "Legacy — Carros"} />
                 <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nome || "o carro"}`} />
                 {!conjuntoExistente && <Linha k="Cidade" v={cidade ? `${cidade.nome} + ${raio} km` : "—"} />}
-                {!conjuntoExistente && <Linha k="Orçamento" v={`${reais(molde.orcamentoCents)}/dia (molde)`} />}
-                {!conjuntoExistente && <Linha k="Público" v={`${molde.idadeMin}–${molde.idadeMax} anos · ${molde.genero === "todos" ? "todos" : molde.genero}`} />}
+                {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
+                {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}
                 <Linha k="Objetivo" v={molde.objetivo === "engajamento" ? "Engajamento (WhatsApp)" : "Leads (WhatsApp)"} />
                 <Linha k="Página" v={config?.paginaNome ?? config?.paginaId ?? "—"} />
                 <Linha k="WhatsApp" v={config?.whatsapp ?? "o da página"} />
@@ -440,6 +489,9 @@ export function Assistente(props: {
           <p className="px-3 pb-2 text-[13px] whitespace-pre-wrap line-clamp-4">{legenda || <span className="text-neutral-400">A legenda aparece aqui…</span>}</p>
           {video ? (
             <video src={video.url} className="w-full aspect-square object-cover bg-black" muted playsInline controls />
+          ) : feedEStories ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={arteFeed!.url} alt="" className="w-full aspect-square object-cover" />
           ) : fotos.length > 0 ? (
             <div className="flex overflow-x-auto snap-x">
               {fotos.map((f) => (
@@ -458,7 +510,7 @@ export function Assistente(props: {
           </div>
         </div>
         {cidade && (
-          <p className="text-xs text-foreground-muted mt-2 flex items-center gap-1"><MapPin size={12} /> {cidade.nome} + {raio} km · {reais(molde.orcamentoCents)}/dia</p>
+          <p className="text-xs text-foreground-muted mt-2 flex items-center gap-1"><MapPin size={12} /> {cidade.nome} + {raio} km · R$ {verba}/dia</p>
         )}
       </aside>
     </div>
@@ -618,11 +670,36 @@ function PassoLoja({ clientId, contas, config, raioPadrao, salvo }: { clientId: 
   );
 }
 
-function Opcao({ ativo, onClick, titulo, sub }: { ativo: boolean; onClick: () => void; titulo: string; sub: string }) {
+function Opcao({ ativo, onClick, titulo, sub, ligado }: { ativo: boolean; onClick: () => void; titulo: string; sub?: string; ligado?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`text-left rounded-xl border px-3 py-2.5 transition-all ${ativo ? "border-accent ring-2 ring-accent/30 bg-accent/5" : "border-border hover:border-accent/50"}`}>
-      <p className="text-sm font-semibold leading-tight">{titulo}</p>
-      <p className="text-xs text-foreground-muted mt-0.5">{sub}</p>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`text-left rounded-xl border px-3.5 py-2.5 flex items-center gap-3 transition-all ${
+        ativo ? "border-accent ring-2 ring-accent/30 bg-accent/5" : "border-border hover:border-accent/50"
+      } ${ligado === false && !ativo ? "opacity-60" : ""}`}
+    >
+      <span className={`w-4 h-4 rounded-full border-2 shrink-0 ${ativo ? "border-accent bg-accent shadow-[inset_0_0_0_2px_white]" : "border-border"}`} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold leading-tight truncate">{titulo}</span>
+        {sub && <span className="block text-xs text-foreground-muted mt-0.5">{sub}</span>}
+      </span>
+      {ligado !== undefined && (
+        <span className={`shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${ligado ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-zinc-500/15 text-foreground-muted"}`}>
+          <span className={`w-2 h-2 rounded-full ${ligado ? "bg-emerald-500" : "bg-zinc-400"}`} />
+          {ligado ? "No ar" : "Desligado"}
+        </span>
+      )}
     </button>
   );
+}
+
+/** Altura ÷ largura da imagem (1 = quadrada; 1,78 = 9:16). */
+function proporcao(url: string): Promise<number> {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => ok(img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1);
+    img.onerror = () => ok(1);
+    img.src = url;
+  });
 }

@@ -54,7 +54,7 @@ export async function salvarMoldeDaAgencia(m: MoldeNaTela): Promise<{ ok: boolea
       idadeMin: iMin,
       idadeMax: iMax,
       genero: ["homens", "mulheres"].includes(m.genero) ? m.genero : "todos",
-      raioKm: RAIOS.includes(Number(m.raioKm)) ? Number(m.raioKm) : 30,
+      raioKm: RAIOS.includes(Number(m.raioKm)) ? Number(m.raioKm) : 80,
       boasVindas: String(m.boasVindas ?? "").trim().slice(0, 300) || null,
       mensagemPronta: String(m.mensagemPronta ?? "").trim().slice(0, 300) || null,
     };
@@ -123,6 +123,8 @@ export async function criarAnuncioNovo(p: {
   raioKm: number | null;
   campanhaId?: string | null;
   adsetId?: string | null;
+  ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null } | null;
+  posicionamento?: { feed: string; stories: string } | null;
 }): Promise<ResultadoPeloMolde> {
   return seguro<ResultadoPeloMolde>(async () => {
     const user = await podeNaLoja(p.clientId);
@@ -137,6 +139,8 @@ export async function criarAnuncioNovo(p: {
       raioKm: p.raioKm,
       campanhaId: p.campanhaId ? String(p.campanhaId) : null,
       adsetId: p.adsetId ? String(p.adsetId) : null,
+      ajustes: p.ajustes ?? null,
+      posicionamento: p.posicionamento?.feed && p.posicionamento?.stories ? { feed: String(p.posicionamento.feed), stories: String(p.posicionamento.stories) } : null,
       pedidoPor: user.name,
       quemId: user.id,
     });

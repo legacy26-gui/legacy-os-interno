@@ -2,7 +2,6 @@ import Link from "next/link";
 import {
   ClipboardList,
   PartyPopper,
-  ExternalLink,
   AlertTriangle,
   Car,
 } from "lucide-react";
@@ -24,6 +23,7 @@ import { BlocoMetaDoDia } from "./bloco-meta";
 import { BlocoDoRobo } from "./bloco-robo";
 import { BlocoRelatorios } from "./bloco-relatorios";
 import { BlocoTarefas } from "./bloco-tarefas";
+import { AbasDoDia } from "./abas-do-dia";
 import { listaDoDia } from "@/lib/tarefas/dados";
 import { descreverRecorrencia, falarDoPrazo } from "@/lib/tarefas/regras";
 import { oQueORoboFez } from "@/lib/meta/o-que-o-robo-fez";
@@ -349,51 +349,21 @@ export default async function MeuDiaPage({
         </nav>
       )}
 
-      {/* Direção (Guilherme e Andrielli): os relatórios que esperam aprovação, antes de tudo. */}
-      {veTodas && paraAprovar.length > 0 && (
-        <Link href="/relatorios/aprovar" className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3 hover:bg-amber-500/15">
-          <span className="text-sm">
-            <strong>{paraAprovar.length} {paraAprovar.length === 1 ? "relatório esperando" : "relatórios esperando"} aprovação</strong>
-            <span className="text-foreground-muted"> — {paraAprovar.slice(0, 4).map((r) => r.client.companyName).join(", ")}{paraAprovar.length > 4 ? "…" : ""}</span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-accent">Aprovar →</span>
-        </Link>
-      )}
-
-      {/* O que não pode passar batido vem antes da lista. */}
+      {/* O que não pode passar batido (verba, saldo) fica fora das abas: aparece sempre que existir. */}
       <BlocoMetaDoDia painel={painelMeta} />
 
-      {/* As tarefas do dia: as mesmas que o robô lembra de manhã e cobra às 17h pelo WhatsApp. */}
-      <BlocoTarefas
-        tarefas={tarefasDoDia}
-        nomeDoDia={ehOMeu ? null : dono.name.split(" ")[0]}
-        podeMexer={ehOMeu || user.role === "ADMIN"}
-        equipe={ehOMeu ? equipeDaTarefa : null}
-      />
-
-      {/* O robô fala no grupo da loja, não com a gente. Sem isto aqui, a
-          única forma de saber o que ele andou desligando seria entrar nos
-          grupos — e ação automática que ninguém revê vira aposta. */}
-      <BlocoDoRobo oQueFez={roboFez} />
-
-      {/* A antiga tela Gestão de Contas, recolhida: só a direção vê. */}
-      {veTodas && ehOMeu && <SaudeDasContas user={user} />}
-
-      {/* Os relatórios aparecem a partir de segunda e ficam até o último ser
-          marcado. Antes de segunda não há o que mandar: a semana ainda está
-          acontecendo. */}
-      <BlocoRelatorios
-        lojas={lojasComConta.map((l) => ({
-          id: l.id,
-          nome: l.companyName,
-          enviado: enviados.has(l.id),
-          temGrupo: !!l.whatsappGrupoId,
-        }))}
-        diaDaSemana={diaDaSemana}
-        zapiLigado={zapiConfigurado()}
-        falhasDoRobo={falhasDoRobo}
-      />
-
+      <AbasDoDia
+        inicial="lojas"
+        abas={[
+          {
+            chave: "lojas",
+            rotulo: "Lojas",
+            emoji: "🏪",
+            pendente: total - feitos,
+            urgente: urgentes.length > 0,
+            resumo: total === 0 ? "sem carteira" : tudoFeito ? "todas conferidas" : `${feitos} de ${total} conferidas${urgentes.length ? ` · ${urgentes.length} urgente${urgentes.length > 1 ? "s" : ""}` : ""}`,
+            conteudo: (
+              <>
       {urgentes.length > 0 && (
         <div className="rounded-xl border border-red-500/60 bg-red-500/10 px-4 py-3">
           <p className="text-sm font-semibold text-red-500 flex items-start gap-2">
@@ -489,15 +459,85 @@ export default async function MeuDiaPage({
           >
             <Car size={14} /> Ver o controle de vendas das suas lojas
           </Link>
-          <Link
-            href="/gestao-contas"
-            className="self-start inline-flex items-center gap-1.5 text-sm text-foreground-muted hover:text-foreground"
-          >
-            <ExternalLink size={14} /> Revisão semanal, relatórios e histórico
-            completo
-          </Link>
         </div>
       )}
+              </>
+            ),
+          },
+          {
+            chave: "tarefas",
+            rotulo: "Tarefas",
+            emoji: "✅",
+            pendente: tarefasDoDia.filter((t) => !t.feita).length,
+            urgente: tarefasDoDia.some((t) => !t.feita && t.atrasada),
+            resumo: tarefasDoDia.filter((t) => !t.feita).length ? `${tarefasDoDia.filter((t) => !t.feita).length} aberta(s)${tarefasDoDia.some((t) => !t.feita && t.atrasada) ? " · atrasada" : ""}` : "nada aberto",
+            conteudo: (
+              <>
+      <BlocoTarefas
+        tarefas={tarefasDoDia}
+        nomeDoDia={ehOMeu ? null : dono.name.split(" ")[0]}
+        podeMexer={ehOMeu || user.role === "ADMIN"}
+        equipe={ehOMeu ? equipeDaTarefa : null}
+      />
+              </>
+            ),
+          },
+          {
+            chave: "relatorios",
+            rotulo: "Relatórios",
+            emoji: "📊",
+            pendente: lojasComConta.filter((l) => !enviados.has(l.id)).length + paraAprovar.length,
+            urgente: diaDaSemana >= 2 && lojasComConta.some((l) => !enviados.has(l.id)),
+            resumo: `${lojasComConta.filter((l) => !enviados.has(l.id)).length} pra mandar${veTodas ? ` · ${paraAprovar.length} pra aprovar` : ""}`,
+            conteudo: (
+              <>
+      {veTodas && paraAprovar.length > 0 && (
+        <Link href="/relatorios/aprovar" className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3 hover:bg-amber-500/15">
+          <span className="text-sm">
+            <strong>{paraAprovar.length} {paraAprovar.length === 1 ? "relatório esperando" : "relatórios esperando"} aprovação</strong>
+            <span className="text-foreground-muted"> — {paraAprovar.slice(0, 4).map((r) => r.client.companyName).join(", ")}{paraAprovar.length > 4 ? "…" : ""}</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-accent">Aprovar →</span>
+        </Link>
+      )}
+      <BlocoRelatorios
+        lojas={lojasComConta.map((l) => ({
+          id: l.id,
+          nome: l.companyName,
+          enviado: enviados.has(l.id),
+          temGrupo: !!l.whatsappGrupoId,
+        }))}
+        diaDaSemana={diaDaSemana}
+        zapiLigado={zapiConfigurado()}
+        falhasDoRobo={falhasDoRobo}
+      />
+              </>
+            ),
+          },
+          {
+            chave: "robo",
+            rotulo: "Robô",
+            emoji: "🤖",
+            resumo: "o que ele fez nos grupos",
+            conteudo: (
+              <>
+      <BlocoDoRobo oQueFez={roboFez} />
+              </>
+            ),
+          },
+          ...(veTodas && ehOMeu
+            ? [
+                {
+                  chave: "saude",
+                  rotulo: "Saúde",
+                  emoji: "🩺",
+                  resumo: "revisões e contas em alerta",
+                  conteudo: <SaudeDasContas user={user} aberta />,
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 }

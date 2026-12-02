@@ -14,7 +14,7 @@ function ScoreBadge({ score, bucket }: { score: number; bucket: AccountHealth["m
 }
 
 
-export async function SaudeDasContas({ user }: { user: Parameters<typeof getAccountsHealth>[0] }) {
+export async function SaudeDasContas({ user, aberta = false }: { user: Parameters<typeof getAccountsHealth>[0]; aberta?: boolean }) {
   const accounts = await getAccountsHealth(user);
   const saudaveis = accounts.filter((a) => a.metrics.bucket === "saudavel");
   const alerta = accounts.filter((a) => a.metrics.bucket === "alerta");
@@ -23,7 +23,7 @@ export async function SaudeDasContas({ user }: { user: Parameters<typeof getAcco
   const semSemanal = accounts.filter((a) => a.metrics.weeklyOverdue);
   const semAlteracao = accounts.filter((a) => a.metrics.changeOverdue);
   return (
-    <details id="saude" className="group rounded-xl border border-border bg-surface">
+    <details id="saude" open={aberta} className="group rounded-xl border border-border bg-surface">
       <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3">
         <span className="font-semibold flex items-center gap-2"><Gauge size={17} className="text-accent" /> Saúde das contas</span>
         <span className="text-xs text-foreground-muted">

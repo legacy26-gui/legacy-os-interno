@@ -105,9 +105,14 @@ export default async function IndicadoresPage({ searchParams }: { searchParams: 
   return (
     <div className="flex flex-col gap-4 max-w-6xl">
       <div>
-        <h1 className="text-xl font-semibold flex items-center gap-2">
-          <BarChart3 size={20} className="text-accent" /> Indicadores da equipe
-        </h1>
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h1 className="text-xl font-semibold flex items-center gap-2">
+            <BarChart3 size={20} className="text-accent" /> Indicadores da equipe
+          </h1>
+          <Link href="/indicadores/gestores" className="inline-flex items-center gap-2 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted">
+            <Trophy size={15} className="text-amber-500" /> Ranking de gestores
+          </Link>
+        </div>
         <p className="text-sm text-foreground-muted mt-0.5">
           Quem fez o quê, de {fmtData(periodo.de)} a {fmtData(ultimoDia)} ({periodo.diasUteis} {periodo.diasUteis === 1 ? "dia útil" : "dias úteis"}). Cada
           função tem o seu placar: gestora se compara com gestora.

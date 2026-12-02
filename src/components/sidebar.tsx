@@ -33,7 +33,8 @@ const TOP_ITEMS: NavLeaf[] = [
   // src/lib/alertas/destinatarios.ts). Quem não é dono de alerta nenhum abre
   // a tela e encontra ela vazia — que é a verdade, não um erro.
   { href: "/alertas", label: "Alertas", icon: BellRing, module: null },
-  { href: "/meu-dia", label: "Meu Dia", icon: ClipboardList, module: "clientes" },
+  { href: "/meu-dia", label: "Meu Dia", icon: ClipboardList, module: "clientes", tambemAtivoEm: ["/gestao-contas", "/relatorios/aprovar"] },
+  { href: "/marcar-venda", label: "Marcar Venda", icon: Car, module: "gestao-contas" },
 ];
 
 // Menu completo (Admin/Gerente), organizado em pastas.
@@ -55,8 +56,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: "Operacional",
     items: [
-      { href: "/gestao-contas", label: "Gestão de Contas", icon: Gauge, module: "gestao-contas" },
-      { href: "/marcar-venda", label: "Marcar Venda", icon: Car, module: "gestao-contas" },
       // Uma aba só pro que analisa as lojas: visão geral, estoque lido do site, ranking e
       // controle de vendas (as abas ficam por dentro — ver abas-da-inteligencia.tsx). O
       // Marcar Venda fica de fora de propósito: é tarefa do dia a dia, a um clique.
@@ -68,21 +67,15 @@ const NAV_GROUPS: NavGroup[] = [
         tambemAtivoEm: ["/ranking-lojas", "/controle-vendas"],
       },
       { href: "/meta-ads", label: "Meta Ads", icon: Megaphone, module: "clientes" },
-      // Só a direção entra (a tela redireciona quem não vê a casa inteira),
-      // e fica junto do Meta Ads porque é sobre os números dele que se
-      // decide o que vai pro grupo do cliente.
-      { href: "/relatorios/aprovar", label: "Aprovar Relatórios", icon: CheckCheck, module: "gestao-contas" },
+      // Aprovar Relatórios saiu do menu: virou aviso no Meu Dia da direção (02/12/2026). A tela continua.
       // Quem fez o quê, por função. Só dono e gerência (a tela redireciona o resto), e por isso
       // não entra no menu mínimo do gestor de tráfego.
       { href: "/indicadores", label: "Indicadores da Equipe", icon: BarChart3, module: "gestao-contas" },
       // Logo abaixo do Meta Ads porque é sobre os números dele que se
       // pergunta, e porque quem abre um costuma querer o outro.
       { href: "/copiloto", label: "Copiloto", icon: Bot, module: "clientes" },
-      { href: "/calendario", label: "Calendário", icon: CalendarClock, module: "calendario" },
       { href: "/gravacoes", label: "Gravações", icon: Video, module: "gravacoes" },
-      // O Studio fica no Operacional e não num grupo próprio: quem usa é a
-      // mesma pessoa que já está aqui quando o carro chega na loja.
-      { href: "/studio", label: "Legacy Studio", icon: Sparkles, module: "studio" },
+      // Legacy Studio e Calendário geral saíram do menu por ora (pedido do Guilherme, 02/12/2026). As telas continuam.
     ],
   },
   {

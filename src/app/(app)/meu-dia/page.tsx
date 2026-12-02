@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess } from "@/lib/dal";
+import { SaudeDasContas } from "@/components/saude-das-contas";
 import { veTodaACarteira } from "@/lib/carteira";
 import {
   estadoDaVenda,
@@ -289,6 +290,10 @@ export default async function MeuDiaPage({
       ? (await prisma.user.findMany({ where: { active: true, id: { not: user.id } }, select: { id: true, name: true }, orderBy: { name: "asc" } })).map((p) => ({ id: p.id, nome: p.name }))
       : null;
 
+  const paraAprovar = veTodas
+    ? await prisma.relatorioParaAprovar.findMany({ where: { estado: "PENDENTE" }, select: { client: { select: { companyName: true } } }, orderBy: { cplCents: "desc" } })
+    : [];
+
   return (
     <div className="flex flex-col gap-4 max-w-3xl">
       <div>
@@ -344,6 +349,17 @@ export default async function MeuDiaPage({
         </nav>
       )}
 
+      {/* Direção (Guilherme e Andrielli): os relatórios que esperam aprovação, antes de tudo. */}
+      {veTodas && paraAprovar.length > 0 && (
+        <Link href="/relatorios/aprovar" className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex items-center justify-between gap-3 hover:bg-amber-500/15">
+          <span className="text-sm">
+            <strong>{paraAprovar.length} {paraAprovar.length === 1 ? "relatório esperando" : "relatórios esperando"} aprovação</strong>
+            <span className="text-foreground-muted"> — {paraAprovar.slice(0, 4).map((r) => r.client.companyName).join(", ")}{paraAprovar.length > 4 ? "…" : ""}</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-accent">Aprovar →</span>
+        </Link>
+      )}
+
       {/* O que não pode passar batido vem antes da lista. */}
       <BlocoMetaDoDia painel={painelMeta} />
 
@@ -359,6 +375,9 @@ export default async function MeuDiaPage({
           única forma de saber o que ele andou desligando seria entrar nos
           grupos — e ação automática que ninguém revê vira aposta. */}
       <BlocoDoRobo oQueFez={roboFez} />
+
+      {/* A antiga tela Gestão de Contas, recolhida: só a direção vê. */}
+      {veTodas && ehOMeu && <SaudeDasContas user={user} />}
 
       {/* Os relatórios aparecem a partir de segunda e ficam até o último ser
           marcado. Antes de segunda não há o que mandar: a semana ainda está

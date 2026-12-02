@@ -28,6 +28,7 @@ const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currenc
 const campo = "w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm";
 const PASSOS = ["Loja", "Onde", "Carro", "Fotos", "Cidade", "Legenda", "Conferir"] as const;
 const NOVO = "__novo";
+const NOVA = "__nova";
 
 export function Assistente(props: {
   clientId: string;
@@ -56,6 +57,8 @@ export function Assistente(props: {
   const [idadeMax, setIdadeMax] = useState(molde.idadeMax);
   const [genero, setGenero] = useState(molde.genero);
   const [adsetId, setAdsetId] = useState(NOVO);
+  const [nomeCampanha, setNomeCampanha] = useState("");
+  const [objetivo, setObjetivo] = useState<"leads" | "engajamento">(molde.objetivo === "engajamento" ? "engajamento" : "leads");
   const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId).sort((a, b) => Number(b.ativo) - Number(a.ativo));
   const conjuntoExistente = adsetId !== NOVO ? props.conjuntos.find((c) => c.id === adsetId) ?? null : null;
   const campanhaEscolhida = props.campanhas.find((c) => c.id === campanhaId) ?? null;
@@ -91,7 +94,7 @@ export function Assistente(props: {
   const temMidia = prontas.length > 0 || !!video;
   const podeAvancar = [
     !!config,
-    campanhaId !== "" && (adsetId !== NOVO || campanhaId !== "" ),
+    campanhaId !== NOVA || nomeCampanha.trim().length >= 3,
     nome.trim().length >= 2,
     temMidia && !subindo,
     !!cidade || !!conjuntoExistente,
@@ -159,7 +162,8 @@ export function Assistente(props: {
       video: video ? { videoId: video.videoId, capaHash: video.capaHash } : null,
       cidade,
       raioKm: raio,
-      campanhaId: campanhaId !== NOVO ? campanhaId : null,
+      campanhaId: campanhaId !== NOVO && campanhaId !== NOVA ? campanhaId : null,
+      campanhaNova: campanhaId === NOVA ? { nome: nomeCampanha.trim(), objetivo } : null,
       adsetId: conjuntoExistente?.id ?? null,
     });
     setCriando(false);
@@ -241,16 +245,32 @@ export function Assistente(props: {
                   {props.campanhas.length === 0 && (
                     <p className="text-sm text-foreground-muted rounded-xl border border-border p-3">Esta conta não tem campanha: no primeiro anúncio eu crio a &quot;Legacy — Carros&quot;, pausada. Ou crie uma campanha nova.</p>
                   )}
-                  <a href={`/meta-ads/${clientId}/campanha-do-zero`} className="rounded-xl border border-dashed border-accent/60 px-3 py-2.5 text-sm font-semibold text-accent hover:bg-accent/5">
-                    ➕ Criar campanha nova <span className="text-xs font-normal text-foreground-muted">— abre a tela de campanha do zero</span>
-                  </a>
+                  <Opcao ativo={campanhaId === NOVA} onClick={() => { setCampanhaId(NOVA); setAdsetId(NOVO); }} titulo="➕ Campanha nova" sub="Criada aqui mesmo, pausada — o carro entra num conjunto novo dela" />
+                  {campanhaId === NOVA && (
+                    <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 grid sm:grid-cols-2 gap-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-foreground-muted">Nome da campanha</span>
+                        <input className={campo} value={nomeCampanha} maxLength={200} placeholder={`[${props.loja}] ${new Date().toLocaleDateString("pt-BR").slice(0, 5)}`} onChange={(e) => setNomeCampanha(e.target.value)} />
+                      </label>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs font-medium text-foreground-muted">Objetivo</span>
+                        <div className="flex gap-2">
+                          {(["leads", "engajamento"] as const).map((o) => (
+                            <button key={o} type="button" onClick={() => setObjetivo(o)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${objetivo === o ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>
+                              {o === "leads" ? "Leads (WhatsApp)" : "Engajamento"}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Conjunto{campanhaEscolhida ? ` em “${campanhaEscolhida.nome}”` : ""}</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Conjunto{campanhaId === NOVA ? " na campanha nova" : campanhaEscolhida ? ` em “${campanhaEscolhida.nome}”` : ""}</span>
                 <div className="flex flex-col gap-1.5">
                   <Opcao ativo={adsetId === NOVO} onClick={() => setAdsetId(NOVO)} titulo="➕ Conjunto novo pro carro" sub="Você escolhe verba, idade, público e cidade — o resto vem do molde" />
-                  {conjuntosDaCampanha.map((c) => (
+                  {campanhaId !== NOVA && conjuntosDaCampanha.map((c) => (
                     <Opcao key={c.id} ativo={adsetId === c.id} ligado={c.ativo} onClick={() => setAdsetId(c.id)} titulo={c.nome} sub={c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : undefined} />
                   ))}
                 </div>
@@ -384,7 +404,7 @@ export function Assistente(props: {
 
           {passo === 4 && (
             <>
-              <Titulo n={5} texto="Onde mostrar?" ajuda="A cidade deste carro (padrão: 80 km em volta da loja)." />
+              <Titulo n={5} texto="Onde mostrar?" ajuda="Cidade (com raio, padrão 80 km), estado inteiro ou o Brasil todo." />
               {conjuntoExistente ? (
                 <p className="rounded-xl border border-border bg-surface-muted p-4 text-sm">
                   O anúncio entra no conjunto <strong>{conjuntoExistente.nome}</strong>, então vale a cidade e o público que ele já tem. Pode continuar.
@@ -412,9 +432,9 @@ export function Assistente(props: {
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 <Linha k="Carro" v={nome} />
                 <Linha k="Mídia" v={video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
-                <Linha k="Campanha" v={campanhaEscolhida?.nome ?? "Legacy — Carros"} />
+                <Linha k="Campanha" v={campanhaId === NOVA ? `Nova: ${nomeCampanha}` : campanhaEscolhida?.nome ?? "Legacy — Carros"} />
                 <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nome || "o carro"}`} />
-                {!conjuntoExistente && <Linha k="Cidade" v={cidade ? `${cidade.nome} + ${raio} km` : "—"} />}
+                {!conjuntoExistente && <Linha k="Onde" v={cidade ? textoDoLocal(cidade, raio) : "—"} />}
                 {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
                 {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}
                 <Linha k="Objetivo" v={molde.objetivo === "engajamento" ? "Engajamento (WhatsApp)" : "Leads (WhatsApp)"} />
@@ -469,7 +489,7 @@ export function Assistente(props: {
         )}
         {passo > 0 && config && (
           <p className="text-xs text-foreground-muted">
-            Loja: {config.paginaNome ?? "página"} · {config.cidade ? `${config.cidade.nome} + ${config.raioKm ?? molde.raioKm} km` : "sem cidade padrão"} ·{" "}
+            Loja: {config.paginaNome ?? "página"} · {config.cidade ? textoDoLocal(config.cidade, config.raioKm ?? molde.raioKm) : "sem cidade padrão"} ·{" "}
             <button type="button" className="underline" onClick={() => setPasso(0)}>mudar</button>
           </p>
         )}
@@ -510,7 +530,7 @@ export function Assistente(props: {
           </div>
         </div>
         {cidade && (
-          <p className="text-xs text-foreground-muted mt-2 flex items-center gap-1"><MapPin size={12} /> {cidade.nome} + {raio} km · R$ {verba}/dia</p>
+          <p className="text-xs text-foreground-muted mt-2 flex items-center gap-1"><MapPin size={12} /> {textoDoLocal(cidade, raio)} · R$ {verba}/dia</p>
         )}
       </aside>
     </div>
@@ -550,15 +570,21 @@ function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; c
     setBuscando(true);
     const r = await procurarLocais(clientId, busca.trim());
     setBuscando(false);
-    setAchadas((r.locais ?? []).filter((l) => l.tipo === "cidade" && l.chave).map((l) => ({ chave: l.chave as string, nome: l.nome, detalhe: l.detalhe })));
+    setAchadas(
+      (r.locais ?? [])
+        .filter((l) => l.chave && l.tipo !== "ponto")
+        .map((l) => ({ chave: l.tipo === "regiao" ? `regiao:${l.chave}` : l.tipo === "pais" ? `pais:${l.chave}` : (l.chave as string), nome: l.nome, detalhe: l.detalhe })),
+    );
   }
+  const ehCidade = !!cidade && !cidade.chave.includes(":");
   return (
     <div className="flex flex-col gap-2">
       {cidade && (
         <div className="flex items-center gap-2 flex-wrap rounded-xl border border-accent/40 bg-accent/5 p-3">
           <MapPin size={16} className="text-accent" />
           <span className="font-semibold">{cidade.nome}</span>
-          <div className="flex gap-1 flex-wrap ml-auto">
+          {!ehCidade && <span className="text-xs text-foreground-muted">{cidade.chave.startsWith("pais:") ? "país inteiro" : "estado inteiro"}</span>}
+          <div className={`gap-1 flex-wrap ml-auto ${ehCidade ? "flex" : "hidden"}`}>
             {RAIOS.map((r) => (
               <button key={r} type="button" onClick={() => mudar(cidade, r)} className={`text-xs px-2.5 py-1 rounded-full border ${raio === r ? "bg-accent text-white border-accent" : "border-border"}`}>
                 +{r} km
@@ -568,7 +594,7 @@ function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; c
         </div>
       )}
       <div className="flex gap-2">
-        <input className={campo} value={busca} placeholder={cidade ? "Trocar a cidade…" : "Digite a cidade…"} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscar(); } }} />
+        <input className={campo} value={busca} placeholder={cidade ? "Trocar: cidade, estado ou Brasil…" : "Cidade, estado ou Brasil…"} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void buscar(); } }} />
         <button type="button" onClick={() => void buscar()} className="px-4 rounded-lg border border-border text-sm font-semibold">{buscando ? <Loader2 size={14} className="animate-spin" /> : "Buscar"}</button>
       </div>
       {achadas.length > 0 && (
@@ -702,4 +728,10 @@ function proporcao(url: string): Promise<number> {
     img.onerror = () => ok(1);
     img.src = url;
   });
+}
+
+function textoDoLocal(l: { chave: string; nome: string }, raio: number): string {
+  if (l.chave.startsWith("pais:")) return `${l.nome} (país inteiro)`;
+  if (l.chave.startsWith("regiao:")) return `${l.nome} (estado inteiro)`;
+  return `${l.nome} + ${raio} km`;
 }

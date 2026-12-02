@@ -55,8 +55,10 @@ export interface PedidoPeloMolde {
   hashes: string[];
   /** Ou vídeo (já subido pra conta) com a capa. */
   video?: { videoId: string; capaHash?: string | null } | null;
-  /** Cidade deste carro (vazio = a padrão da loja). */
+  /** Onde mostrar (vazio = o padrão da loja). A chave é a da Meta pra cidade; "regiao:KEY" pra estado; "pais:BR" pro país. */
   cidade?: { chave: string; nome: string } | null;
+  /** Campanha NOVA, criada aqui mesmo (pausada), em vez de usar uma que existe. */
+  campanhaNova?: { nome: string; objetivo: "leads" | "engajamento" } | null;
   raioKm?: number | null;
   /** Campanha onde entra o conjunto novo (vazio = a campanha "Legacy — Carros" da loja). */
   campanhaId?: string | null;
@@ -111,7 +113,12 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const raio = RAIOS.includes(Number(p.raioKm)) ? Number(p.raioKm) : cfg.raioKm ?? molde.raioKm;
 
   let camp: { ok: true; id: string; criada: boolean } | { ok: false; erro: string };
-  if (p.campanhaId) {
+  if (p.campanhaNova?.nome?.trim()) {
+    const obj: Objetivo = p.campanhaNova.objetivo === "engajamento" ? "engajamento" : "leads";
+    const r = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/campaigns`, camposDaCampanha({ nome: p.campanhaNova.nome.trim(), orcamento: { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, objetivo: obj }));
+    camp = r.ok && r.dados.id ? { ok: true, id: r.dados.id, criada: false } : { ok: false, erro: `A Meta não criou a campanha: ${r.ok ? "sem id" : r.erro}` };
+    if (camp.ok) avisos.push(`Campanha "${p.campanhaNova.nome.trim()}" criada (pausada).`);
+  } else if (p.campanhaId) {
     const existe = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { campaignId: true } });
     camp = existe ? { ok: true, id: p.campanhaId, criada: false } : { ok: false, erro: "Essa campanha não é da conta desta loja." };
   } else camp = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
@@ -128,7 +135,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     idadeMin,
     idadeMax,
     genero,
-    locais: [{ tipo: "cidade", chave: cidade.chave, nome: cidade.nome, detalhe: "Cidade", raioKm: raio }],
+    locais: [localDaChave(cidade, raio)],
   };
   const criarConjunto = (meta: string) =>
     escreverNaGraph<{ id?: string }>(
@@ -254,4 +261,11 @@ export async function criarCriativoPorPosicionamento(
     contextual_multi_ads: JSON.stringify({ enroll_status: "OPT_OUT" }),
   });
   return r.ok && r.dados.id ? { ok: true, id: r.dados.id } : { ok: false, erro: r.ok ? "a Meta não devolveu o id" : r.erro };
+}
+
+/** "regiao:KEY" → estado; "pais:BR" → país; o resto é cidade (com raio). */
+export function localDaChave(l: { chave: string; nome: string }, raio: number) {
+  if (l.chave.startsWith("regiao:")) return { tipo: "regiao" as const, chave: l.chave.slice(7), nome: l.nome, detalhe: "Estado", raioKm: null };
+  if (l.chave.startsWith("pais:")) return { tipo: "pais" as const, chave: l.chave.slice(5), nome: l.nome, detalhe: "País", raioKm: null };
+  return { tipo: "cidade" as const, chave: l.chave, nome: l.nome, detalhe: "Cidade", raioKm: raio };
 }

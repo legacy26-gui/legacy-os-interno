@@ -58,6 +58,8 @@ export async function buscarLocais(termo: string): Promise<{ ok: true; locais: L
   });
   if (!r.ok) return { ok: false, erro: `A busca da Meta falhou: ${r.erro}` };
   const locais: LocalDoPublico[] = [];
+  // O país inteiro: a busca da Meta só devolve cidade/estado (filtrada no Brasil), então o Brasil entra quando a pessoa pede.
+  if (/^(bra[sz]il|pa[ií]s|todo o brasil|brasil inteiro)/i.test(q)) locais.push({ tipo: "pais", chave: "BR", nome: "Brasil", detalhe: "País inteiro", raioKm: null });
   for (const x of r.dados.data ?? []) {
     if (!x.key || !x.name) continue;
     if (x.type === "city") locais.push({ tipo: "cidade", chave: x.key, nome: x.name, detalhe: ["Cidade", x.region].filter(Boolean).join(" · "), raioKm: 17 });

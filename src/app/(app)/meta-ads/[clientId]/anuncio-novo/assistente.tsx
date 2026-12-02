@@ -50,7 +50,9 @@ export function Assistente(props: {
     props.campanhas.find((c) => c.ativa)?.id ?? (props.campanhaDaLoja && props.campanhas.some((c) => c.id === props.campanhaDaLoja) ? props.campanhaDaLoja : props.campanhas[0]?.id ?? NOVO),
   );
   // Ativos primeiro: escolher campanha/conjunto pausado por engano é o erro que esta tela tem que evitar.
-  const campanhasOrdenadas = [...props.campanhas].sort((a, b) => Number(b.ativa) - Number(a.ativa));
+  // Campanha criada aqui nesta sessão: entra na lista pra o próximo carro ir pra ela (e não criar outra).
+  const [criadas, setCriadas] = useState<{ id: string; nome: string; ativa: boolean }[]>([]);
+  const campanhasOrdenadas = [...criadas, ...props.campanhas].sort((a, b) => Number(b.ativa) - Number(a.ativa));
   // Conjunto novo: o que mudar do molde só neste carro.
   const [verba, setVerba] = useState(String(molde.orcamentoCents / 100).replace(".", ","));
   const [idadeMin, setIdadeMin] = useState(molde.idadeMin);
@@ -61,7 +63,7 @@ export function Assistente(props: {
   const [objetivo, setObjetivo] = useState<"leads" | "engajamento">(molde.objetivo === "engajamento" ? "engajamento" : "leads");
   const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId).sort((a, b) => Number(b.ativo) - Number(a.ativo));
   const conjuntoExistente = adsetId !== NOVO ? props.conjuntos.find((c) => c.id === adsetId) ?? null : null;
-  const campanhaEscolhida = props.campanhas.find((c) => c.id === campanhaId) ?? null;
+  const campanhaEscolhida = [...criadas, ...props.campanhas].find((c) => c.id === campanhaId) ?? null;
 
   // Carro
   const inicial = props.estoque.find((c) => c.id === props.carroInicial) ?? null;
@@ -168,6 +170,12 @@ export function Assistente(props: {
     });
     setCriando(false);
     setResultado(r.ok ? { ok: true, link: r.link, avisos: r.avisos } : { ok: false, erro: r.erro });
+    if (r.ok && r.campanhaCriada) {
+      const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false };
+      setCriadas((l) => [nova, ...l]);
+      setCampanhaId(nova.id);
+      setNomeCampanha("");
+    }
   }
 
   function recomecar() {

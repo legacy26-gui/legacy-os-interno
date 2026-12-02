@@ -73,7 +73,7 @@ export interface PedidoPeloMolde {
 }
 
 export type ResultadoPeloMolde =
-  | { ok: true; adId: string; adsetId: string; link: string; avisos: string[] }
+  | { ok: true; adId: string; adsetId: string; link: string; avisos: string[]; campanhaCriada: { id: string; nome: string } | null }
   | { ok: false; erro: string };
 
 /** A campanha da loja onde os carros entram: a guardada, ou cria uma (pausada) no primeiro anúncio. */
@@ -102,6 +102,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const molde = await lerMolde();
   const avisos: string[] = [];
   let adsetId: string;
+  let campanhaCriada: { id: string; nome: string } | null = null;
   if (p.adsetId) {
     // Conjunto que já existe: só confere que é da conta da loja.
     const existe = await prisma.metaAdset.findFirst({ where: { adsetId: p.adsetId, adAccountId: cfg.contaId }, select: { adsetId: true } });
@@ -117,7 +118,10 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     const obj: Objetivo = p.campanhaNova.objetivo === "engajamento" ? "engajamento" : "leads";
     const r = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/campaigns`, camposDaCampanha({ nome: p.campanhaNova.nome.trim(), orcamento: { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, objetivo: obj }));
     camp = r.ok && r.dados.id ? { ok: true, id: r.dados.id, criada: false } : { ok: false, erro: `A Meta não criou a campanha: ${r.ok ? "sem id" : r.erro}` };
-    if (camp.ok) avisos.push(`Campanha "${p.campanhaNova.nome.trim()}" criada (pausada).`);
+    if (camp.ok) {
+      avisos.push(`Campanha "${p.campanhaNova.nome.trim()}" criada (pausada).`);
+      campanhaCriada = { id: camp.id, nome: p.campanhaNova.nome.trim() };
+    }
   } else if (p.campanhaId) {
     const existe = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { campaignId: true } });
     camp = existe ? { ok: true, id: p.campanhaId, criada: false } : { ok: false, erro: "Essa campanha não é da conta desta loja." };
@@ -207,7 +211,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     },
   }).catch(() => null);
 
-  return { ok: true, adId: ad.dados.id, adsetId, link: linkDoGerenciador(conta.metaAccountId, ad.dados.id), avisos };
+  return { ok: true, adId: ad.dados.id, adsetId, link: linkDoGerenciador(conta.metaAccountId, ad.dados.id), avisos, campanhaCriada };
 }
 
 /**

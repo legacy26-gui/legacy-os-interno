@@ -39,7 +39,7 @@ export default async function CampanhaDoZeroPage({ params }: { params: Promise<{
         <p className="text-sm text-amber-600 dark:text-amber-400">Esta loja não tem conta de anúncio ligada. Ligue a conta em Meta Ads → vincular contas.</p>
       ) : dados.carros.length === 0 ? (
         <p className="text-sm text-amber-600 dark:text-amber-400">
-          O estoque desta loja está vazio. Ligue o site da loja em Inteligência Comercial → Estoque e leia o estoque primeiro.
+          O estoque desta loja está vazio — sem problema: crie a campanha nova pelo <a className="underline font-semibold" href={`/meta-ads/${clientId}/anuncio-novo`}>Anúncio novo</a> (escolha “➕ Campanha nova” e suba as fotos que vocês têm).
         </p>
       ) : (
         <FormularioDoZero

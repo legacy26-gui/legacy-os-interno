@@ -12,7 +12,8 @@ import { subirVideo } from "@/lib/meta/video";
 import { criarPeloMolde, lerMolde } from "@/lib/meta/anuncio-pelo-molde";
 import { nomeDeConjunto } from "@/lib/meta/nomes-padrao";
 import { parDeArtes } from "@/lib/meta/artes";
-import { subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
+import { paginasDaConta, subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
+import { nomeDeCampanha } from "@/lib/meta/nomes-padrao";
 import { anunciosDoConjuntoNaMeta, contaDoConjunto, lerBaseDoAnuncio, ORCAMENTO_MAXIMO_CENTS, ORCAMENTO_MINIMO_CENTS, subirFotoDoRascunho, subirRascunho } from "@/lib/meta/rascunho-anuncio";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
 import { achatar, acharCarro } from "./entender-pedido";
@@ -472,12 +473,12 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
         const t = achatar(texto);
         const novoPedido = t.match(/\b(?:novo conjunto|conjunto novo)\b\s*(.*)$/);
         const { item, filtradas } = escolherDaLista(novoPedido ? "" : texto, c.opcoes);
-        const novoEscolhido = item?.id.startsWith("novo:") ? item : novoPedido ? c.opcoes.find((o) => o.id.startsWith("novo:")) ?? null : null;
+        const novoEscolhido = item?.id.startsWith("novo:") ? item : novoPedido ? c.opcoes.find((o) => o.id.startsWith("novo:") && o.id !== "novo:__campanha") ?? c.opcoes.find((o) => o.id === "novo:__campanha") ?? null : null;
         if (novoEscolhido) {
           const nomePedido = novoPedido?.[1]?.trim() ? texto.replace(/^[\s\S]*?(?:novo conjunto|conjunto novo)\s*/i, "").trim() : null;
           await salvar(c, {
             campanhaMolde: novoEscolhido.id.slice(5), nomeConjuntoNovo: nomePedido ? nomeDeConjunto(nomePedido) : null,
-            adsetId: null, adsetNome: null, campanhaNome: novoEscolhido.rotulo.replace(/^➕ Novo conjunto em /, ""), duplicarConjunto: false, baseAdId: null, baseNome: null, base: null, opcoes: [],
+            adsetId: null, adsetNome: null, campanhaNome: novoEscolhido.id === "novo:__campanha" ? "campanha nova" : novoEscolhido.rotulo.replace(/^➕ Novo conjunto em /, ""), duplicarConjunto: false, baseAdId: null, baseNome: null, base: null, opcoes: [],
           }, agora);
           break;
         }
@@ -698,14 +699,15 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
   }
 
   // ── 3*. Loja configurada pro molde da agência: SEMPRE pergunta em qual conjunto (ou um novo) ──
-  const peloMolde = await temMoldeDaAgencia(loja.id);
+  // Loja ainda não configurada: configura sozinho quando é óbvio (uma conta, página sugerida). Assim loja nova (sem campanha
+  // nenhuma) também sobe pelo WhatsApp, em vez de parar em "não tem conjunto".
+  const peloMolde = (await temMoldeDaAgencia(loja.id)) || (await configurarSozinho(loja.id));
   if (peloMolde && !c.adsetId && !c.campanhaMolde) {
     const opcoes = await opcoesComNovo(loja.id);
-    if (opcoes.length === 0) {
-      await apagarTudo(pessoa.id);
-      return `A ${negrito(loja.companyName)} não tem campanha lida da Meta. Crie a campanha no sistema (Meta Ads → Anúncio novo → Campanha nova) e me manda as fotos de novo.`;
-    }
     await salvar(c, { etapa: "conjunto", opcoes }, agora);
+    if (opcoes.length === 1) {
+      return `${aviso}A ${negrito(loja.companyName)} ainda não tem campanha. Responde *1* que eu crio ${negrito(nomeDeCampanha(loja.companyName, false))} com um conjunto pro carro (pelo molde da agência), tudo pausado.`;
+    }
     return (
       `${aviso}Em qual conjunto da ${negrito(loja.companyName)} eu subo? Responde com o número:\n${listaNumerada(opcoes.slice(0, MAX_NA_LISTA + 4))}` +
       `\n\nPra criar um conjunto novo com nome: *novo conjunto SUV* (vira ${negrito("[Conj] [SUV]")}).`
@@ -835,6 +837,18 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
   return aviso + resumo(c, fotos, estoqueUsado, orcamentoMolde, doMolde?.length ?? 0, temVideo);
 }
 
+/** Cria a configuração do Anúncio novo sozinho quando não há dúvida: UMA conta ativa e a página sugerida (ou a única). */
+async function configurarSozinho(clientId: string): Promise<boolean> {
+  const contas = await prisma.metaAdAccount.findMany({ where: { clientId, active: true }, select: { id: true } });
+  if (contas.length !== 1) return false;
+  const r = await paginasDaConta(clientId, contas[0].id).catch(() => null);
+  if (!r?.ok) return false;
+  const pag = r.paginas.filter((p) => p.sugerida).length === 1 ? r.paginas.find((p) => p.sugerida)! : r.paginas.length === 1 ? r.paginas[0] : null;
+  if (!pag) return false;
+  await prisma.anuncioDaLoja.upsert({ where: { clientId }, create: { clientId, contaId: contas[0].id, paginaId: pag.id, paginaNome: pag.nome }, update: {} });
+  return true;
+}
+
 /** A loja tem a configuração do Anúncio novo (conta, página, WhatsApp): o WhatsApp usa o molde da agência, sem duplicar. */
 async function temMoldeDaAgencia(clientId: string): Promise<boolean> {
   return !!(await prisma.anuncioDaLoja.findUnique({ where: { clientId }, select: { id: true } }));
@@ -859,7 +873,7 @@ async function opcoesComNovo(clientId: string): Promise<Opcao[]> {
     .sort((a, b) => Number(ativa(b.status)) - Number(ativa(a.status)))
     .slice(0, 3)
     .map((c) => ({ id: `novo:${c.campaignId}`, rotulo: `➕ Novo conjunto em ${c.name}` }));
-  return [...doConjunto.slice(0, MAX_NA_LISTA), ...novos];
+  return [...doConjunto.slice(0, MAX_NA_LISTA), ...novos, { id: "novo:__campanha", rotulo: "➕ Campanha nova [Leads] (e o conjunto do carro nela)" }];
 }
 
 async function resumoDoMolde(c: Conversa, fotos: number, estoqueUsado: string, temVideo: boolean): Promise<string> {
@@ -1083,7 +1097,8 @@ async function executarPeloMolde(pessoa: Pessoa, c: Conversa, agora: Date, desfa
     cidade: c.localChave && c.localNome ? { chave: c.localChave, nome: c.localNome } : null,
     raioKm: c.localRaioKm,
     adsetId: c.adsetId ?? c.conjuntoCriadoId ?? null,
-    campanhaId: c.adsetId ? null : c.campanhaMolde,
+    campanhaId: c.adsetId || c.campanhaMolde === "__campanha" ? null : c.campanhaMolde,
+    campanhaNova: !c.adsetId && !c.conjuntoCriadoId && c.campanhaMolde === "__campanha" ? { nome: nomeDeCampanha(c.lojaNome ?? "Loja", false), objetivo: "leads" } : null,
     ajustes: c.adsetId ? null : { nomeConjunto: c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome) },
     pedidoPor: `${pessoa.name} (WhatsApp)`,
     quemId: pessoa.id,

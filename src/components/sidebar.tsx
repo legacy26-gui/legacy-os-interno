@@ -27,6 +27,8 @@ type NavGroup = { label: string; items: NavLeaf[] };
 
 // Itens soltos no topo, sempre visíveis (sujeitos à permissão do módulo).
 const TOP_ITEMS: NavLeaf[] = [
+  // O Copiloto é a primeira coisa do menu: a partir de janeiro/2027 o trabalho começa por ele (decisão do Guilherme).
+  { href: "/copiloto", label: "Copiloto", icon: Bot, module: "clientes" },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, module: null },
   // Alertas é de todo mundo e não pede módulo: cada um vê só os seus, e o que
   // entra na lista já passou pelas travas de empresa e de acesso (ver
@@ -71,9 +73,6 @@ const NAV_GROUPS: NavGroup[] = [
       // Quem fez o quê, por função. Só dono e gerência (a tela redireciona o resto), e por isso
       // não entra no menu mínimo do gestor de tráfego.
       { href: "/indicadores", label: "Indicadores da Equipe", icon: BarChart3, module: "gestao-contas" },
-      // Logo abaixo do Meta Ads porque é sobre os números dele que se
-      // pergunta, e porque quem abre um costuma querer o outro.
-      { href: "/copiloto", label: "Copiloto", icon: Bot, module: "clientes" },
       { href: "/gravacoes", label: "Gravações", icon: Video, module: "gravacoes" },
       // Legacy Studio e Calendário geral saíram do menu por ora (pedido do Guilherme, 02/12/2026). As telas continuam.
     ],
@@ -105,6 +104,7 @@ const EXTRA_ITEMS: NavLeaf[] = [
 
 // Menu mínimo do Gestor de Tráfego: só o essencial pra trabalhar no dia a dia.
 const EMPLOYEE_ITEMS: NavLeaf[] = [
+  { href: "/copiloto", label: "Copiloto", icon: Bot, module: "clientes" },
   { href: "/alertas", label: "Alertas", icon: BellRing, module: null },
   { href: "/meu-dia", label: "Meu Dia", icon: ClipboardList, module: "clientes" },
   // Marcar venda entra no menu mínimo: é tarefa do dia a dia de quem cuida de
@@ -120,7 +120,6 @@ const EMPLOYEE_ITEMS: NavLeaf[] = [
   // usaria. "Onde estou perdendo dinheiro" e "qual campanha gasta mais" são
   // perguntas do gestor de tráfego, não da direção — e ele já podia abrir a
   // tela pelo endereço, só não tinha como descobrir que ela existe.
-  { href: "/copiloto", label: "Copiloto", icon: Bot, module: "clientes" },
 ];
 
 function NavLink({ href, label, icon: Icon, active, onClick }: NavLeaf & { active: boolean; onClick: () => void }) {

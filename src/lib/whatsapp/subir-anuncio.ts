@@ -9,6 +9,9 @@ import { CARTEIRA_NO_META, escopoDaCarteira, type PessoaDaCasa } from "@/lib/car
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
 import { acharObjetoDaLoja } from "@/lib/meta/mudar-status";
 import { subirVideo } from "@/lib/meta/video";
+import { criarPeloMolde, lerMolde } from "@/lib/meta/anuncio-pelo-molde";
+import { nomeDeConjunto } from "@/lib/meta/nomes-padrao";
+import { subirFoto as subirFotoNaConta } from "@/lib/meta/campanha-do-zero";
 import { anunciosDoConjuntoNaMeta, contaDoConjunto, lerBaseDoAnuncio, ORCAMENTO_MAXIMO_CENTS, ORCAMENTO_MINIMO_CENTS, subirFotoDoRascunho, subirRascunho } from "@/lib/meta/rascunho-anuncio";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
 import { achatar, acharCarro } from "./entender-pedido";
@@ -81,6 +84,9 @@ interface Conversa {
   localChave: string | null;
   localNome: string | null;
   localRaioKm: number | null;
+  /** Conjunto novo pelo molde da agência: a campanha onde ele nasce. */
+  campanhaMolde: string | null;
+  nomeConjuntoNovo: string | null;
 }
 
 const negrito = (s: string) => `*${s}*`;
@@ -123,6 +129,8 @@ function ler(linha: Awaited<ReturnType<typeof prisma.rascunhoWhatsapp.findUnique
     localChave: linha.localChave,
     localNome: linha.localNome,
     localRaioKm: linha.localRaioKm,
+    campanhaMolde: linha.campanhaMolde,
+    nomeConjuntoNovo: linha.nomeConjuntoNovo,
   };
 }
 
@@ -458,6 +466,25 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
       break;
     }
     case "conjunto": {
+      // Loja configurada pro molde da agência: "3" (um conjunto que existe), "novo conjunto SUV" ou o número do "➕ novo conjunto".
+      if (c.clientId && (await temMoldeDaAgencia(c.clientId))) {
+        const t = achatar(texto);
+        const novoPedido = t.match(/\b(?:novo conjunto|conjunto novo)\b\s*(.*)$/);
+        const { item, filtradas } = escolherDaLista(novoPedido ? "" : texto, c.opcoes);
+        const novoEscolhido = item?.id.startsWith("novo:") ? item : novoPedido ? c.opcoes.find((o) => o.id.startsWith("novo:")) ?? null : null;
+        if (novoEscolhido) {
+          const nomePedido = novoPedido?.[1]?.trim() ? texto.replace(/^[\s\S]*?(?:novo conjunto|conjunto novo)\s*/i, "").trim() : null;
+          await salvar(c, {
+            campanhaMolde: novoEscolhido.id.slice(5), nomeConjuntoNovo: nomePedido ? nomeDeConjunto(nomePedido) : null,
+            adsetId: null, adsetNome: null, campanhaNome: novoEscolhido.rotulo.replace(/^➕ Novo conjunto em /, ""), duplicarConjunto: false, baseAdId: null, baseNome: null, base: null, opcoes: [],
+          }, agora);
+          break;
+        }
+        if (!item) return `Não entendi qual conjunto. Responde com o número, ou *novo conjunto SUV*:\n${listaNumerada(filtradas.slice(0, MAX_NA_LISTA))}\n\nPra desistir, escreve *cancela*.`;
+        const [camp, nome] = item.rotulo.includes(" › ") ? item.rotulo.split(" › ") : [null, item.rotulo];
+        await salvar(c, { adsetId: item.id, adsetNome: nome.replace(/ \((pausado|no ar)\)$/, "").replace(/^🟢 |^⚪ /, ""), campanhaNome: camp, campanhaMolde: null, nomeConjuntoNovo: null, duplicarConjunto: false, baseAdId: null, baseNome: null, base: null, opcoes: [] }, agora);
+        break;
+      }
       // "12. conjunto novo": escolhe o molde E pede o conjunto novo (um carro por conjunto), numa mensagem só.
       const pediuNovo = /\bconjunto novo\b/.test(achatar(texto));
       const soEscolha = texto.replace(/conjunto novo/gi, "").trim();
@@ -491,7 +518,10 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
     }
     case "local": {
       const t = achatar(texto);
-      const padraoLocal = c.clientId ? await prisma.padraoDeRascunho.findUnique({ where: { clientId: c.clientId }, select: { localChave: true, localNome: true, localRaioKm: true } }) : null;
+      const doMolde = c.clientId ? await prisma.anuncioDaLoja.findUnique({ where: { clientId: c.clientId }, select: { cidadeChave: true, cidadeNome: true, raioKm: true } }) : null;
+      const padraoLocal = doMolde?.cidadeChave
+        ? { localChave: doMolde.cidadeChave, localNome: doMolde.cidadeNome, localRaioKm: doMolde.raioKm ?? (await lerMolde()).raioKm }
+        : c.clientId ? await prisma.padraoDeRascunho.findUnique({ where: { clientId: c.clientId }, select: { localChave: true, localNome: true, localRaioKm: true } }) : null;
       if (padraoLocal?.localChave && /^\W*(ok|sim|isso|padrao|pode|essa|esta)\W*$/.test(t)) {
         await salvar(c, { localChave: padraoLocal.localChave, localNome: padraoLocal.localNome, localRaioKm: padraoLocal.localRaioKm ?? 17 }, agora);
         break;
@@ -501,7 +531,7 @@ async function conduzir(pessoa: Pessoa, c: Conversa, texto: string, agora: Date,
         break;
       }
       const km = texto.match(/(\d{1,3})\s*km/i);
-      const raio = km ? RAIOS_DA_CIDADE.reduce((a, b) => (Math.abs(b - Number(km[1])) < Math.abs(a - Number(km[1])) ? b : a)) : 17;
+      const raio = km ? RAIOS_DA_CIDADE.reduce((a, b) => (Math.abs(b - Number(km[1])) < Math.abs(a - Number(km[1])) ? b : a)) : (await lerMolde()).raioKm;
       const cidade = texto.replace(/(\d{1,3})\s*km/i, "").replace(/\b(raio|de|em|cidade)\b/gi, " ").replace(/[,;+]/g, " ").replace(/\s+/g, " ").trim();
       if (cidade.length < 3) return "Me diz a cidade (e o raio, se quiser). Ex.: *Ponta Grossa 30 km*. Ou *mesma* pra manter a do molde.";
       const busca = await buscarLocais(cidade);
@@ -607,7 +637,7 @@ async function comandoDeConfirmacao(pessoa: Pessoa, c: Conversa, texto: string, 
     return null;
   }
   if (t === "conjunto") {
-    await salvar(c, { etapa: "conjunto", adsetId: null, adsetNome: null, campanhaNome: null, baseAdId: null, baseNome: null, base: null, legenda: null }, agora);
+    await salvar(c, { etapa: "conjunto", adsetId: null, adsetNome: null, campanhaNome: null, baseAdId: null, baseNome: null, base: null, legenda: null, campanhaMolde: null, nomeConjuntoNovo: null, conjuntoCriadoId: null }, agora);
     return null;
   }
   if (t === "base" || t === "anuncio base") {
@@ -666,8 +696,23 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
     return `${aviso}Essa loja não está na sua carteira. Me diz de qual loja é o carro.`;
   }
 
+  // ── 3*. Loja configurada pro molde da agência: SEMPRE pergunta em qual conjunto (ou um novo) ──
+  const peloMolde = await temMoldeDaAgencia(loja.id);
+  if (peloMolde && !c.adsetId && !c.campanhaMolde) {
+    const opcoes = await opcoesComNovo(loja.id);
+    if (opcoes.length === 0) {
+      await apagarTudo(pessoa.id);
+      return `A ${negrito(loja.companyName)} não tem campanha lida da Meta. Crie a campanha no sistema (Meta Ads → Anúncio novo → Campanha nova) e me manda as fotos de novo.`;
+    }
+    await salvar(c, { etapa: "conjunto", opcoes }, agora);
+    return (
+      `${aviso}Em qual conjunto da ${negrito(loja.companyName)} eu subo? Responde com o número:\n${listaNumerada(opcoes.slice(0, MAX_NA_LISTA + 4))}` +
+      `\n\nPra criar um conjunto novo com nome: *novo conjunto SUV* (vira ${negrito("[Conj] [SUV]")}).`
+    );
+  }
+
   // ── 3. Conjunto: o "mesmo de sempre" da loja, ou escolhe numa lista ──
-  if (!c.adsetId) {
+  if (!peloMolde && !c.adsetId) {
     const padrao = c.etapa === "conjunto" ? null : await prisma.padraoDeRascunho.findUnique({ where: { clientId: loja.id } });
     if (padrao) {
       const conjuntos = await conjuntosDaLoja(loja.id);
@@ -688,7 +733,7 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
       }
     }
   }
-  if (!c.adsetId) {
+  if (!peloMolde && !c.adsetId) {
     const conjuntos = await conjuntosDaLoja(loja.id);
     if (conjuntos.length === 0) {
       await apagarTudo(pessoa.id);
@@ -703,8 +748,8 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
     );
   }
 
-  // ── 4. Anúncio-base: o primeiro do conjunto que dá pra duplicar ──────
-  if (!c.baseAdId || !c.base) {
+  // ── 4. Anúncio-base: o primeiro do conjunto que dá pra duplicar (não no molde da agência: lá nada é duplicado) ──
+  if (!peloMolde && (!c.baseAdId || !c.base)) {
     const candidatos = await anunciosDoConjunto(loja.id, c.adsetId);
     const motivos: string[] = [];
     // Quando a pessoa pediu pra trocar o anúncio-base, mostra a lista em vez de escolher sozinho.
@@ -737,7 +782,14 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
   }
 
   // ── 4b. Conjunto novo pelo molde: a ÚNICA pergunta é a cidade ─────────
-  if (c.duplicarConjunto && !c.localNome) {
+  if (peloMolde && c.campanhaMolde && !c.localNome) {
+    await salvar(c, { etapa: "local" }, agora);
+    const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: loja.id }, select: { cidadeChave: true, cidadeNome: true, raioKm: true } });
+    const molde = await lerMolde();
+    const sug = cfg?.cidadeChave ? `\nResponde *ok* pra ${negrito(`${cfg.cidadeNome} + ${cfg.raioKm ?? molde.raioKm} km`)} (a cidade padrão da loja), ou manda outra.` : "";
+    return `${aviso}Conjunto novo pelo molde (${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos). Qual a *cidade*? Ex.: ${negrito("Guarapuava 80 km")}.${sug}`;
+  }
+  if (!peloMolde && c.duplicarConjunto && !c.localNome) {
     await salvar(c, { etapa: "local" }, agora);
     const p = await prisma.padraoDeRascunho.findUnique({ where: { clientId: loja.id }, select: { localChave: true, localNome: true, localRaioKm: true } });
     const sugestao = p?.localChave ? `\nResponde *ok* pra usar ${negrito(`${p.localNome} + ${p.localRaioKm ?? 17} km`)} (a cidade padrão da loja), ou manda outra.` : "\nOu responde *mesma* pra manter a localização do molde.";
@@ -765,7 +817,7 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
 
   // ── 6. Legenda: a IA escreve, a pessoa confere ────────────────────────
   if (!c.legenda) {
-    const g = await gerarLegendaDoCarro({ clientId: loja.id, dadosDoCarro: c.carro, legendaDoBase: c.base.legenda });
+    const g = await gerarLegendaDoCarro({ clientId: loja.id, dadosDoCarro: c.carro, legendaDoBase: c.base?.legenda ?? "" });
     if (!g.ok) {
       await salvar(c, { etapa: "legenda" }, agora);
       return `${aviso}${g.erro}\n\nMe manda a legenda do anúncio (pode escrever *legenda: …*).`;
@@ -778,7 +830,52 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
   const dup = c.duplicarConjunto && c.adsetId;
   const [orcamentoMolde, doMolde] = dup ? await Promise.all([orcamentoDoMolde(c.adsetId!), anunciosDoConjuntoNaMeta(c.adsetId!)]) : [null, null];
   const temVideo = (await prisma.rascunhoFoto.count({ where: { userId: pessoa.id, mime: { startsWith: "video/" } } })) > 0;
+  if (peloMolde) return aviso + (await resumoDoMolde(c, fotos, estoqueUsado, temVideo));
   return aviso + resumo(c, fotos, estoqueUsado, orcamentoMolde, doMolde?.length ?? 0, temVideo);
+}
+
+/** A loja tem a configuração do Anúncio novo (conta, página, WhatsApp): o WhatsApp usa o molde da agência, sem duplicar. */
+async function temMoldeDaAgencia(clientId: string): Promise<boolean> {
+  return !!(await prisma.anuncioDaLoja.findUnique({ where: { clientId }, select: { id: true } }));
+}
+
+/** Os conjuntos da conta configurada (no ar primeiro, marcados) + "➕ novo conjunto em <campanha>" pras campanhas no ar. */
+async function opcoesComNovo(clientId: string): Promise<Opcao[]> {
+  const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId }, select: { contaId: true } });
+  if (!cfg) return [];
+  const FORA = ["ARCHIVED", "DELETED"];
+  const [conjuntos, campanhas] = await Promise.all([
+    prisma.metaAdset.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, select: { adsetId: true, name: true, status: true, campaignId: true } }),
+    prisma.metaCampaign.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, select: { campaignId: true, name: true, status: true } }),
+  ]);
+  const ativa = (s: string | null) => s === "ACTIVE";
+  const nomeDaCampanha = new Map(campanhas.map((c) => [c.campaignId, c.name]));
+  const doConjunto = conjuntos
+    .filter((s) => ativa(s.status) || campanhas.some((c) => c.campaignId === s.campaignId && ativa(c.status)))
+    .sort((a, b) => Number(ativa(b.status)) - Number(ativa(a.status)) || a.name.localeCompare(b.name))
+    .map((s) => ({ id: s.adsetId, rotulo: `${ativa(s.status) ? "🟢" : "⚪"} ${s.campaignId ? (nomeDaCampanha.get(s.campaignId) ?? "—") + " › " : ""}${s.name}` }));
+  const novos = campanhas
+    .sort((a, b) => Number(ativa(b.status)) - Number(ativa(a.status)))
+    .slice(0, 3)
+    .map((c) => ({ id: `novo:${c.campaignId}`, rotulo: `➕ Novo conjunto em ${c.name}` }));
+  return [...doConjunto.slice(0, MAX_NA_LISTA), ...novos];
+}
+
+async function resumoDoMolde(c: Conversa, fotos: number, estoqueUsado: string, temVideo: boolean): Promise<string> {
+  const molde = await lerMolde();
+  const linhas = [
+    "📋 *Confere antes de subir* (vai tudo PAUSADO)",
+    `• Loja: ${negrito(c.lojaNome ?? "")}`,
+    c.campanhaMolde
+      ? `• Conjunto: *NOVO* ${negrito(c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome ?? "carro"))} em ${negrito(c.campanhaNome ?? "")} · ${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos`
+      : `• Conjunto: ${negrito(`${c.campanhaNome ? c.campanhaNome + " › " : ""}${c.adsetNome ?? ""}`)}`,
+    c.campanhaMolde ? `• Cidade: ${c.localChave ? negrito(`${c.localNome} + ${c.localRaioKm} km`) : "a padrão da loja"}` : null,
+    temVideo ? "• Mídia: 🎬 vídeo" : `• Fotos: ${fotos} → ${fotos === 1 ? "foto única" : fotos === 2 ? "feed + stories (se uma for quadrada e a outra em pé) ou carrossel" : "carrossel"}`,
+    `• Carro: ${c.carro}${estoqueUsado ? " (do estoque do site)" : ""}`,
+    `• Título: ${c.titulo ?? c.nome}`,
+  ].filter((x): x is string => !!x);
+  const avisos = c.avisosDaLegenda.map((a) => `⚠️ ${a}`).join("\n");
+  return `${linhas.join("\n")}\n\n*Legenda:*\n${c.legenda}\n${avisos ? `\n${avisos}\n` : ""}\nResponde *sim* pra subir pausado, ou troca: *legenda: …*, *título: …*, *carro: …*, *conjunto*, *loja*. Pra desistir, *cancela*.`;
 }
 
 function resumo(c: Conversa, fotos: number, estoqueUsado: string, orcamentoMolde: number | null, anunciosNoMolde: number, temVideo = false): string {
@@ -822,6 +919,7 @@ async function executar(pessoa: Pessoa, c: Conversa, agora: Date): Promise<strin
   const desfazer = () => prisma.rascunhoWhatsapp.updateMany({ where: { userId: pessoa.id, etapa: "enviando" }, data: { etapa: "confirmando", venceEm: new Date(agora.getTime() + VALE_MS) } });
 
   try {
+    if (c.clientId && (await temMoldeDaAgencia(c.clientId))) return await executarPeloMolde(pessoa, c, agora, desfazer);
     if (!c.clientId || !c.adsetId || !c.baseAdId || !c.base || !c.legenda || !c.nome) {
       await desfazer();
       return "Faltou alguma coisa no resumo. Manda *conjunto* ou *base* pra refazer.";
@@ -918,4 +1016,89 @@ async function executar(pessoa: Pessoa, c: Conversa, agora: Date): Promise<strin
     await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-estourou", e instanceof Error ? e.message : String(e));
     return "Deu um erro aqui e eu não terminei de subir. Responde *sim* pra tentar de novo, ou *cancela*.";
   }
+}
+
+/** O "sim" no molde da agência: sobe as mídias na conta da loja e cria (conjunto novo +) anúncio, tudo PAUSADO. */
+async function executarPeloMolde(pessoa: Pessoa, c: Conversa, agora: Date, desfazer: () => Promise<unknown>): Promise<string> {
+  if (!c.clientId || (!c.adsetId && !c.campanhaMolde) || !c.legenda || !c.nome) {
+    await desfazer();
+    return "Faltou alguma coisa no resumo. Manda *conjunto* pra escolher de novo.";
+  }
+  const loja = await prisma.client.findFirst({ where: { id: c.clientId, ...CARTEIRA_NO_META, ...escopoDaCarteira(pessoa) }, select: { id: true } });
+  if (!loja) {
+    await apagarTudo(pessoa.id);
+    return "Essa loja não está mais na sua carteira. Não subi nada.";
+  }
+  const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: c.clientId }, select: { contaId: true } });
+  const conta = cfg ? await prisma.metaAdAccount.findFirst({ where: { id: cfg.contaId, active: true }, select: { metaAccountId: true } }) : null;
+  if (!conta) {
+    await desfazer();
+    return "A conta de anúncio da loja não está configurada. Configure no sistema (Meta Ads → Anúncio novo, passo 1).";
+  }
+  const midias = await prisma.rascunhoFoto.findMany({ where: { userId: pessoa.id }, orderBy: { criadoEm: "asc" }, select: { bytes: true, mime: true } });
+  if (midias.length === 0) {
+    await desfazer();
+    return "Não tenho mais as fotos. Manda de novo.";
+  }
+  const doVideo = midias.find((m) => m.mime.startsWith("video/")) ?? null;
+  let video: { videoId: string } | null = null;
+  const fotos: { hash: string; prop: number }[] = [];
+  if (doVideo) {
+    const v = await subirVideo(conta.metaAccountId, new Uint8Array(doVideo.bytes), `${c.nome}.mp4`);
+    if (!v.ok) {
+      await desfazer();
+      return `Não consegui enviar o vídeo pra Meta: ${v.erro}\n\nResponde *sim* pra tentar de novo, ou *cancela*.`;
+    }
+    video = { videoId: v.videoId };
+  } else {
+    const sharp = (await import("sharp")).default;
+    for (let i = 0; i < midias.length; i++) {
+      const bytes = Buffer.from(midias[i].bytes);
+      const meta = await sharp(bytes).metadata().catch(() => null);
+      const hash = await subirFotoNaConta(conta.metaAccountId, bytes, `${c.nome} ${i + 1}`);
+      if (!hash) {
+        await desfazer();
+        return `A Meta não aceitou a foto ${i + 1}.\n\nResponde *sim* pra tentar de novo, ou *cancela*.`;
+      }
+      fotos.push({ hash, prop: meta?.width ? (meta.height ?? meta.width) / meta.width : 1 });
+    }
+  }
+  // Duas artes, uma quadrada e uma em pé: feed + stories num anúncio só.
+  const feed = fotos.length === 2 ? fotos.find((f) => f.prop < 1.3) : undefined;
+  const stories = fotos.length === 2 ? fotos.find((f) => f.prop >= 1.5) : undefined;
+  const pos = feed && stories && feed !== stories ? { feed: feed.hash, stories: stories.hash } : null;
+
+  const r = await criarPeloMolde({
+    clientId: c.clientId,
+    carro: c.nome,
+    titulo: c.titulo,
+    legenda: c.legenda,
+    hashes: pos ? [] : fotos.map((f) => f.hash),
+    posicionamento: pos,
+    video,
+    cidade: c.localChave && c.localNome ? { chave: c.localChave, nome: c.localNome } : null,
+    raioKm: c.localRaioKm,
+    adsetId: c.adsetId ?? c.conjuntoCriadoId ?? null,
+    campanhaId: c.adsetId ? null : c.campanhaMolde,
+    ajustes: c.adsetId ? null : { nomeConjunto: c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome) },
+    pedidoPor: `${pessoa.name} (WhatsApp)`,
+    quemId: pessoa.id,
+  });
+  if (!r.ok) {
+    await desfazer();
+    if (r.adsetCriado) await prisma.rascunhoWhatsapp.updateMany({ where: { userId: pessoa.id }, data: { conjuntoCriadoId: r.adsetCriado } });
+    await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-recusado", r.erro ?? "");
+    return `Não consegui criar o anúncio: ${r.erro}\n\nResponde *sim* pra tentar de novo, ou *conjunto* pra trocar, ou *cancela*.`;
+  }
+  await apagarTudo(pessoa.id);
+  await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-criou", `molde · ${video ? "vídeo" : pos ? "feed+stories" : `${fotos.length} foto(s)`}`);
+  const avisos = r.avisos.map((a) => `⚠️ ${a}`).join("\n");
+  return (
+    `✅ Subi ${negrito(c.nome)} na ${negrito(c.lojaNome ?? "")} — PAUSADO (${video ? "vídeo" : pos ? "feed + stories" : fotos.length === 1 ? "foto única" : "carrossel"})` +
+    (c.campanhaMolde && !c.adsetId ? `, num conjunto NOVO ${negrito(c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome))}` : "") +
+    `.\nNão está no ar e não gasta nada. Confere e publica no Gerenciador:\n${r.link}` +
+    (avisos ? `\n\n${avisos}` : "") +
+    `\n\nPróximo carro? Manda as fotos ou o vídeo que eu pergunto o conjunto de novo.`
+  );
+  void agora;
 }

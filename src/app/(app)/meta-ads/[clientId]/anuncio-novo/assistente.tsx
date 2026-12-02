@@ -7,6 +7,7 @@ import { listarNumeros, listarPaginas } from "@/lib/actions/campanha-do-zero";
 import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 import { gerarLegenda } from "@/lib/actions/rascunho";
 import { quadroDoVideo, subirVideoPelaTela } from "@/lib/video-no-navegador";
+import { nomeDeCampanha, nomeDeConjunto } from "@/lib/meta/nomes-padrao";
 
 // Passo a passo do anúncio novo pelo molde da agência: Loja (uma vez) → Carro → Fotos/vídeo → Cidade → Legenda → Conferir.
 // A prévia do lado mostra o anúncio como ele vai aparecer no feed.
@@ -103,7 +104,7 @@ export function Assistente(props: {
   const [gerandoLote, setGerandoLote] = useState(false);
   // Os conjuntos do lote (SUV, Sedan, Hatch…): cada carro escolhe o seu. Vazio = um conjunto por carro.
   const [grupos, setGrupos] = useState<GrupoDoLote[]>([]);
-  const novoGrupo = (nome = ""): GrupoDoLote => ({ chave: Math.random().toString(36).slice(2), nome, verba: String(molde.orcamentoCents / 100).replace(".", ","), idadeMin: molde.idadeMin, idadeMax: molde.idadeMax, genero: molde.genero });
+  const novoGrupo = (nome = ""): GrupoDoLote => ({ chave: Math.random().toString(36).slice(2), nome: nome ? nomeDeConjunto(nome) : "", verba: String(molde.orcamentoCents / 100).replace(".", ","), idadeMin: molde.idadeMin, idadeMax: molde.idadeMax, genero: molde.genero });
   const mudarGrupo = (chave: string, m: Partial<GrupoDoLote>) => setGrupos((l) => l.map((g) => (g.chave === chave ? { ...g, ...m } : g)));
   const mudarCarro = (id: string, m: Partial<CarroDoLote> | ((c: CarroDoLote) => Partial<CarroDoLote>)) =>
     setLote((l) => l.map((c) => (c.id === id ? { ...c, ...(typeof m === "function" ? m(c) : m) } : c)));
@@ -441,7 +442,7 @@ export function Assistente(props: {
                   {props.campanhas.length === 0 && (
                     <p className="text-sm text-foreground-muted rounded-xl border border-border p-3">Esta conta não tem campanha: no primeiro anúncio eu crio a &quot;Legacy — Carros&quot;, pausada. Ou crie uma campanha nova.</p>
                   )}
-                  <Opcao ativo={campanhaId === NOVA} onClick={() => { setCampanhaId(NOVA); setAdsetId(NOVO); }} titulo="➕ Campanha nova" sub="Criada aqui mesmo, pausada — o carro entra num conjunto novo dela" />
+                  <Opcao ativo={campanhaId === NOVA} onClick={() => { setCampanhaId(NOVA); setAdsetId(NOVO); if (!nomeCampanha.trim()) setNomeCampanha(nomeDeCampanha(props.loja, orcNaCampanha)); }} titulo="➕ Campanha nova" sub="Criada aqui mesmo, pausada — o carro entra num conjunto novo dela" />
                   {campanhaId === NOVA && (
                     <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 grid sm:grid-cols-2 gap-3">
                       <label className="flex flex-col gap-1">
@@ -461,8 +462,8 @@ export function Assistente(props: {
                       <div className="sm:col-span-2 flex flex-col gap-1">
                         <span className="text-xs font-medium text-foreground-muted">Orçamento</span>
                         <div className="flex gap-2 flex-wrap items-center">
-                          <button type="button" onClick={() => setOrcNaCampanha(false)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${!orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>No conjunto</button>
-                          <button type="button" onClick={() => setOrcNaCampanha(true)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>Na campanha (CBO)</button>
+                          <button type="button" onClick={() => { setOrcNaCampanha(false); setNomeCampanha((n) => n.replace("[CBO]", "[ABO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${!orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>No conjunto</button>
+                          <button type="button" onClick={() => { setOrcNaCampanha(true); setNomeCampanha((n) => n.replace("[ABO]", "[CBO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>Na campanha (CBO)</button>
                           {orcNaCampanha && (
                             <label className="flex items-center gap-2 text-sm">R$ <input className={`${campo} w-24`} inputMode="decimal" value={verbaCampanha} onChange={(e) => setVerbaCampanha(e.target.value)} /> por dia</label>
                           )}
@@ -486,7 +487,7 @@ export function Assistente(props: {
                   <p className="sm:col-span-2 text-sm font-semibold">Conjunto novo — ajuste se precisar</p>
                   <label className="sm:col-span-2 flex flex-col gap-1">
                     <span className="text-xs font-medium text-foreground-muted">Nome do conjunto</span>
-                    <input className={campo} value={nomeConjunto} maxLength={200} placeholder={nome.trim() ? `${nome.trim()} (o nome do carro, se deixar vazio)` : "Vazio = o nome do carro"} onChange={(e) => setNomeConjunto(e.target.value)} />
+                    <input className={campo} value={nomeConjunto} maxLength={200} placeholder={nomeDeConjunto(nome.trim() || "Carro")} onChange={(e) => setNomeConjunto(e.target.value)} />
                   </label>
                   {cbo ? (
                     <p className="text-sm text-foreground-muted self-center">Verba: na campanha{campanhaEscolhida?.cboCents ? ` (${reais(campanhaEscolhida.cboCents)}/dia)` : orcNaCampanha ? ` (R$ ${verbaCampanha}/dia)` : ""}</p>
@@ -534,7 +535,7 @@ export function Assistente(props: {
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <p className="text-sm font-semibold">Conjuntos {grupos.length === 0 && <span className="font-normal text-foreground-muted">— nenhum: cada carro ganha o seu (nome do carro)</span>}</p>
                     <div className="flex gap-1.5 flex-wrap">
-                      {["SUV", "Sedan", "Hatch", "Picape"].filter((n) => !grupos.some((g) => g.nome === n)).map((n) => (
+                      {["SUV", "Sedan", "Hatch", "Picape"].filter((n) => !grupos.some((g) => g.nome === nomeDeConjunto(n))).map((n) => (
                         <button key={n} type="button" onClick={() => setGrupos((l) => [...l, novoGrupo(n)])} className="text-xs px-2.5 py-1 rounded-full border border-border bg-surface hover:border-accent">+ {n}</button>
                       ))}
                       <button type="button" onClick={() => setGrupos((l) => [...l, novoGrupo()])} className="text-xs px-2.5 py-1 rounded-full border border-dashed border-accent/60 text-accent">+ Outro</button>

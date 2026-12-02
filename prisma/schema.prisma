@@ -2263,6 +2263,9 @@ model RascunhoWhatsapp {
   orcamentoCents   Int?
   /// O conjunto que uma tentativa anterior já criou (e o anúncio falhou depois): a próxima sobe nele.
   // Conjunto novo pelo molde da loja: a cidade pedida (chave da Meta) e o raio. localNome "mesma" = fica a do molde.
+  // Conjunto novo pelo molde da AGÊNCIA (sem duplicar): a campanha onde ele nasce e o nome pedido ("novo conjunto SUV").
+  campanhaMolde    String?
+  nomeConjuntoNovo String?
   localChave  String?
   localNome   String?
   localRaioKm Int?

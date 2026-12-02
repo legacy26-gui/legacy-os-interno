@@ -15,6 +15,8 @@ import {
 import { esperarVideo, specDeVideo } from "./video";
 import type { EdicaoDoPublico, GeneroDoPublico } from "./publico-puro";
 import { linkDoGerenciador } from "./rascunho-anuncio";
+import { nomeDeConjunto } from "./nomes-padrao";
+export { nomeDeCampanha, nomeDeConjunto } from "./nomes-padrao";
 
 // ANÚNCIO NOVO PELO MOLDE DA AGÊNCIA — sem duplicar nada que já existe na Meta.
 //
@@ -148,7 +150,8 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const idadeMax = Number(aj.idadeMax) > idadeMin && Number(aj.idadeMax) <= 65 ? Number(aj.idadeMax) : Math.max(molde.idadeMax, idadeMin + 1);
   const orcCents = Number(aj.orcamentoCents) >= 600 && Number(aj.orcamentoCents) <= 100_000 ? Math.round(Number(aj.orcamentoCents)) : molde.orcamentoCents;
   const genero = (["todos", "homens", "mulheres"].includes(String(aj.genero)) ? aj.genero : molde.genero) as GeneroDoPublico;
-  const nomeDoConjunto = (aj.nomeConjunto ?? "").trim().slice(0, 200) || carro;
+  // Padrão da casa: "[Conj] [Carro ou categoria]".
+  const nomeDoConjunto = (aj.nomeConjunto ?? "").trim().slice(0, 200) || nomeDeConjunto(carro);
   const publico: EdicaoDoPublico = {
     idadeMin,
     idadeMax,
@@ -335,3 +338,4 @@ export function tituloDaLegenda(legenda: string): string {
   const linha = legenda.split("\n").map((l) => l.replace(/[^\p{L}\p{N} .,/+\-()%$]/gu, "").replace(/\s+/g, " ").trim()).find((l) => l.length >= 3) ?? "";
   return linha.length <= 60 ? linha : "";
 }
+

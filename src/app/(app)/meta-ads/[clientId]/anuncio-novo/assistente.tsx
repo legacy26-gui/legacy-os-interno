@@ -121,6 +121,58 @@ export function Assistente(props: {
       mudarCarro(id, (c) => ({ fotos: c.fotos.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)) }));
     }
   }
+  // ── Banco de fotos: sobe tudo de uma vez e depois diz pra qual carro vai cada uma ──
+  const [banco, setBanco] = useState<Midia[]>([]);
+  async function subirNoBanco(lista: FileList | null) {
+    if (!lista) return;
+    for (const arquivo of Array.from(lista).slice(0, 60)) {
+      const url = URL.createObjectURL(arquivo);
+      const prop = await proporcao(url);
+      setBanco((b) => [...b, { url, hash: null, nome: arquivo.name, prop }]);
+      const fd = new FormData();
+      fd.set("clientId", clientId);
+      fd.set("foto", arquivo);
+      const r = await subirFotoDaLoja(fd);
+      setBanco((b) => b.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)));
+    }
+  }
+  function mandarPraCarro(f: Midia, carroId: string) {
+    setBanco((b) => b.filter((x) => x.url !== f.url));
+    mudarCarro(carroId, (c) => ({ fotos: [...c.fotos, f] }));
+  }
+  /** Pelo nome do arquivo: "s10 feed.jpg" vai pro carro "S10"; o que não casar com nenhum fica no banco. */
+  function encaixarPeloNome() {
+    for (const f of banco) {
+      const raiz = raizDoArquivo(f.nome);
+      if (!raiz) continue;
+      const alvo = lote.find((c) => {
+        const n = achatarTexto(c.nome);
+        return n && (n.includes(raiz) || raiz.includes(n));
+      });
+      if (alvo) mandarPraCarro(f, alvo.id);
+    }
+  }
+  /** Um carro por grupo de arquivos com o mesmo nome ("s10 feed" + "s10 stories" → carro "S10"). */
+  function montarCarrosPelosArquivos() {
+    const grupos = new Map<string, Midia[]>();
+    for (const f of banco) {
+      const raiz = raizDoArquivo(f.nome) || f.nome;
+      grupos.set(raiz, [...(grupos.get(raiz) ?? []), f]);
+    }
+    const novos: CarroDoLote[] = [];
+    for (const [raiz, fotosDoGrupo] of grupos) {
+      const existente = lote.find((c) => achatarTexto(c.nome) === raiz);
+      if (existente) {
+        mudarCarro(existente.id, (c) => ({ fotos: [...c.fotos, ...fotosDoGrupo] }));
+        continue;
+      }
+      novos.push({ ...novoCarro(raiz.replace(/\b\w/g, (l) => l.toUpperCase())), fotos: fotosDoGrupo });
+    }
+    // Carro vazio (sem nome nem foto) sai: ele só estava esperando as fotos.
+    setLote((l) => [...l.filter((c) => c.nome.trim() || c.fotos.length), ...novos]);
+    setBanco([]);
+  }
+
   async function legendasDoLote() {
     setGerandoLote(true);
     for (const c of lote) {
@@ -524,9 +576,9 @@ export function Assistente(props: {
                             <input type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void fotosDoCarro(c.id, e.target.files)} />
                           </label>
                           {c.fotos.map((f) => (
-                            <div key={f.url} className="relative w-14 h-14 rounded-lg overflow-hidden border border-border">
+                            <div key={f.url} className="relative w-24 h-24 rounded-lg overflow-hidden border border-border bg-black/80">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={f.url} alt="" className="w-full h-full object-cover" />
+                              <img src={f.url} alt="" className="w-full h-full object-contain" />
                               {!f.hash && !f.erro && <Loader2 size={14} className="absolute inset-0 m-auto animate-spin text-white" />}
                               {f.erro && <span className="absolute inset-0 bg-red-600/80 text-white text-[9px] p-0.5">erro</span>}
                               {a.feedEStories && <span className="absolute bottom-0 inset-x-0 text-[8px] font-bold bg-black/60 text-white text-center">{f === a.feed ? "FEED" : f === a.stories ? "STORIES" : ""}</span>}
@@ -541,6 +593,52 @@ export function Assistente(props: {
                   <button type="button" onClick={() => setLote((l) => [...l, novoCarro()])} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-dashed border-accent/60 text-accent text-sm font-semibold hover:bg-accent/5">
                     ➕ Adicionar carro
                   </button>
+
+                  {/* Banco de fotos: separado, embaixo, com as artes grandes pra ver qual é qual. */}
+                  <div className="mt-4 pt-4 border-t-2 border-dashed border-border flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-3 flex-wrap">
+                      <div>
+                        <p className="font-semibold flex items-center gap-2"><ImagePlus size={17} className="text-accent" /> Banco de fotos</p>
+                        <p className="text-xs text-foreground-muted">Sobe todas as artes de uma vez e escolhe pra qual carro vai cada uma. Dica: com o nome do carro no arquivo (&quot;s10 feed.jpg&quot;, &quot;s10 stories.jpg&quot;) eu encaixo sozinho.</p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold cursor-pointer">
+                        <ImagePlus size={16} /> Subir várias
+                        <input type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void subirNoBanco(e.target.files)} />
+                      </label>
+                    </div>
+                    {banco.length > 0 && (
+                      <>
+                        <div className="flex gap-2 flex-wrap">
+                          <button type="button" onClick={encaixarPeloNome} className="px-3 py-2 rounded-lg border border-border text-sm font-medium hover:bg-surface-muted">✨ Encaixar nos carros pelo nome do arquivo</button>
+                          <button type="button" onClick={montarCarrosPelosArquivos} className="px-3 py-2 rounded-lg border border-border text-sm font-medium hover:bg-surface-muted">➕ Criar um carro pra cada nome de arquivo</button>
+                          <span className="text-xs text-foreground-muted self-center">{banco.length} {banco.length === 1 ? "foto" : "fotos"} esperando</span>
+                        </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                          {banco.map((f) => (
+                            <div key={f.url} className="rounded-xl border border-border overflow-hidden bg-surface flex flex-col">
+                              <div className="relative bg-black/80 flex items-center justify-center h-56">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={f.url} alt="" className="max-h-56 w-full object-contain" />
+                                <span className="absolute top-1.5 left-1.5 text-[10px] font-bold bg-black/70 text-white rounded px-1.5 py-0.5">{f.prop >= 1.5 ? "STORIES 9:16" : f.prop < 1.3 ? "FEED 1:1" : "FOTO"}</span>
+                                {!f.hash && !f.erro && <Loader2 size={20} className="absolute inset-0 m-auto animate-spin text-white" />}
+                                {f.erro && <span className="absolute inset-x-0 bottom-0 text-[11px] bg-red-600 text-white px-1.5 py-1">{f.erro}</span>}
+                              </div>
+                              <div className="p-2 flex flex-col gap-1.5">
+                                <p className="text-[11px] text-foreground-muted truncate" title={f.nome}>{f.nome}</p>
+                                <div className="flex gap-1.5">
+                                  <select className={`${campo} !py-1.5 text-xs`} value="" disabled={!f.hash} onChange={(e) => e.target.value && mandarPraCarro(f, e.target.value)}>
+                                    <option value="">Vai pra qual carro?</option>
+                                    {lote.map((c, i) => <option key={c.id} value={c.id}>{i + 1}. {c.nome || "(sem nome)"}</option>)}
+                                  </select>
+                                  <button type="button" onClick={() => setBanco((b) => b.filter((x) => x.url !== f.url))} className="p-2 text-foreground-muted hover:text-red-500" aria-label="Tirar"><Trash2 size={14} /></button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 </div>
               )}
               {!varios && props.estoque.length > 0 && (
@@ -1051,4 +1149,14 @@ interface GrupoDoLote {
   genero: string;
   /** Já criado na Meta (neste lote): os próximos carros do grupo entram nele. */
   adsetId?: string;
+}
+
+const achatarTexto = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+/** "S10_Feed_1x1.jpg" → "s10"; "Polo TSI stories 9x16.png" → "polo tsi". */
+function raizDoArquivo(nome: string): string {
+  return achatarTexto(nome.replace(/\.[a-z0-9]+$/i, ""))
+    .replace(/\b(feed|story|stories|storie|reels?|quadrad[ao]|vertical|1x1|9x16|4x5|arte|final|copia|copy|img|image|foto|post)\b/g, " ")
+    .replace(/\b\d{1,2}\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }

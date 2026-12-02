@@ -217,7 +217,14 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
       return `${aviso}Em qual conta de anúncio da ${negrito(p.lojaNome ?? "")}?\n${listaNumerada(p.esperando.opcoes)}`;
     }
   }
-  // Página
+  // Página: a que já está configurada no sistema pra esta loja (Anúncio novo, passo 1) vale primeiro — igual à tela.
+  if (!p.paginaId) {
+    const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { contaId: true, paginaId: true, paginaNome: true } });
+    if (cfg && cfg.contaId === p.contaId) {
+      p.paginaId = cfg.paginaId;
+      p.paginaNome = cfg.paginaNome ?? `página ${cfg.paginaId}`;
+    }
+  }
   if (!p.paginaId) {
     const r = await paginasDaConta(p.clientId, p.contaId);
     const sugerida = r.ok ? r.paginas.find((x) => x.sugerida) : null;
@@ -347,6 +354,24 @@ export async function tratarCampanhaDoZero(
     }
     p.esperando = null;
     return { resposta: await avancar(pessoa, p, agora) };
+  }
+  // "página é a mega carros multimarcas": acha pelo NOME na lista que foi mostrada.
+  if (p.esperando?.tipo === "pagina" && /\bp[aá]gina\b/i.test(texto) && !/\d{5,}/.test(texto)) {
+    const pedido = texto.replace(/\bp[aá]gina\b|\b(é|e|a|o|da|do|de)\b/gi, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+    const nota = (nome: string) => {
+      const n = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      return pedido.filter((w) => n.includes(w)).length;
+    };
+    const melhor = [...p.esperando.opcoes].sort((a, b) => nota(b.nome) - nota(a.nome))[0];
+    if (melhor && nota(melhor.nome) > 0) {
+      Object.assign(p, { paginaId: melhor.id, paginaNome: melhor.nome, esperando: null });
+      return { resposta: await avancar(pessoa, p, agora) };
+    }
+    return {
+      resposta:
+        `Essa página não aparece entre as que o sistema enxerga nesta conta. Configure a página da loja uma vez no sistema ` +
+        `(Meta Ads → loja → Anúncio novo → passo 1) e manda o pedido de novo, ou manda o ID: ${negrito("página 1234567890")}.`,
+    };
   }
   const pg = texto.match(/\bp[aá]gina\s*:?\s*(\d{5,25})\b/i);
   if (pg) {

@@ -76,6 +76,7 @@ interface CorpoDaZapi {
   /** Foto. Só é usada no PRIVADO, e só de quem é da casa: é o começo de "subir anúncio pelo WhatsApp". */
   image?: { imageUrl?: unknown; caption?: unknown; mimeType?: unknown };
   video?: { videoUrl?: unknown; caption?: unknown; mimeType?: unknown };
+  document?: { documentUrl?: unknown; caption?: unknown; mimeType?: unknown; fileName?: unknown };
   /** Quando a mensagem foi enviada (ms). A Z-API escreve assim mesmo, com dois "m". */
   momment?: unknown;
   /** Alguns formatos da Z-API mandam os marcados aqui em cima. */
@@ -164,9 +165,16 @@ export async function POST(
   // se tivesse sido digitado (ver atender-audio-privado.ts).
   const eAudioDeGrupo = !!de && !texto?.trim() && !!audioUrl && corpo.isGroup === true;
   const eAudioPrivado = !!de && !texto?.trim() && !!audioUrl && corpo.isGroup !== true;
-  const imagemUrl = typeof corpo.image?.imageUrl === "string" ? corpo.image.imageUrl : null;
+  // Mandado como DOCUMENTO (sem a compressão do WhatsApp): vídeo vira vídeo, imagem vira foto.
+  const doc = corpo.document;
+  const docUrl = typeof doc?.documentUrl === "string" ? doc.documentUrl : null;
+  const docTipo = `${typeof doc?.mimeType === "string" ? doc.mimeType : ""} ${typeof doc?.fileName === "string" ? doc.fileName : ""}`.toLowerCase();
+  const docEVideo = !!docUrl && /video\/|\.(mp4|mov|m4v)\b/.test(docTipo);
+  const docEImagem = !!docUrl && /image\/(jpe?g|png)|\.(jpe?g|png)\b/.test(docTipo);
+  const legendaDoDoc = typeof doc?.caption === "string" ? doc.caption : null;
+  const imagemUrl = typeof corpo.image?.imageUrl === "string" ? corpo.image.imageUrl : docEImagem ? docUrl : null;
   const eFotoPrivada = !!de && !texto?.trim() && !!imagemUrl && corpo.isGroup !== true;
-  const videoUrl = typeof corpo.video?.videoUrl === "string" ? corpo.video.videoUrl : null;
+  const videoUrl = typeof corpo.video?.videoUrl === "string" ? corpo.video.videoUrl : docEVideo ? docUrl : null;
   const eVideoPrivado = !!de && !texto?.trim() && !!videoUrl && corpo.isGroup !== true;
   if (!de || (!texto?.trim() && !eAudioDeGrupo && !eAudioPrivado && !eFotoPrivada && !eVideoPrivado)) {
     return NextResponse.json({ ok: true, ignorado: "sem texto" });
@@ -199,7 +207,7 @@ export async function POST(
         await receberFotoNoPrivado({
           telefone: de,
           imageUrl: imagemUrl,
-          legenda: typeof corpo.image?.caption === "string" ? corpo.image.caption : null,
+          legenda: typeof corpo.image?.caption === "string" ? corpo.image.caption : legendaDoDoc,
           messageId: idDaMensagem,
           momento: typeof corpo.momment === "number" ? corpo.momment : null,
         });
@@ -216,7 +224,7 @@ export async function POST(
         await receberVideoNoPrivado({
           telefone: de,
           videoUrl,
-          legenda: typeof corpo.video?.caption === "string" ? corpo.video.caption : null,
+          legenda: typeof corpo.video?.caption === "string" ? corpo.video.caption : legendaDoDoc,
           messageId: idDaMensagem,
           momento: typeof corpo.momment === "number" ? corpo.momment : null,
         });

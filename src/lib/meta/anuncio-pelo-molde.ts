@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { escreverNaGraph, escritaLiberada } from "./escrever-na-graph";
+import { escreverNaGraph, escritaLiberada, lerComTokenDeEscrita } from "./escrever-na-graph";
 import {
   BOTAO_DO_WHATSAPP,
   camposDaCampanha,
@@ -58,7 +58,7 @@ export interface PedidoPeloMolde {
   /** Onde mostrar (vazio = o padrão da loja). A chave é a da Meta pra cidade; "regiao:KEY" pra estado; "pais:BR" pro país. */
   cidade?: { chave: string; nome: string } | null;
   /** Campanha NOVA, criada aqui mesmo (pausada), em vez de usar uma que existe. */
-  campanhaNova?: { nome: string; objetivo: "leads" | "engajamento" } | null;
+  campanhaNova?: { nome: string; objetivo: "leads" | "engajamento"; /** Orçamento na CAMPANHA (CBO), em centavos por dia. Vazio = no conjunto. */ orcamentoCampanhaCents?: number | null } | null;
   raioKm?: number | null;
   /** Campanha onde entra o conjunto novo (vazio = a campanha "Legacy — Carros" da loja). */
   campanhaId?: string | null;
@@ -74,7 +74,7 @@ export interface PedidoPeloMolde {
 
 export type ResultadoPeloMolde =
   | { ok: true; adId: string; adsetId: string; link: string; avisos: string[]; campanhaCriada: { id: string; nome: string } | null }
-  | { ok: false; erro: string };
+  | { ok: false; erro: string; adsetCriado?: string | null };
 
 /** A campanha da loja onde os carros entram: a guardada, ou cria uma (pausada) no primeiro anúncio. */
 async function campanhaDaLoja(clientId: string, contaMeta: string, molde: Molde): Promise<{ ok: true; id: string; criada: boolean } | { ok: false; erro: string }> {
@@ -114,9 +114,12 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const raio = RAIOS.includes(Number(p.raioKm)) ? Number(p.raioKm) : cfg.raioKm ?? molde.raioKm;
 
   let camp: { ok: true; id: string; criada: boolean } | { ok: false; erro: string };
+  const cboNova = Number(p.campanhaNova?.orcamentoCampanhaCents) >= 600 ? Math.round(Number(p.campanhaNova!.orcamentoCampanhaCents)) : null;
+  // Orçamento na campanha (CBO): o conjunto não pode ter verba própria, senão a Meta recusa.
+  let campanhaComOrcamento = !!cboNova;
   if (p.campanhaNova?.nome?.trim()) {
     const obj: Objetivo = p.campanhaNova.objetivo === "engajamento" ? "engajamento" : "leads";
-    const r = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/campaigns`, camposDaCampanha({ nome: p.campanhaNova.nome.trim(), orcamento: { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, objetivo: obj }));
+    const r = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/campaigns`, camposDaCampanha({ nome: p.campanhaNova.nome.trim(), orcamento: cboNova ? { onde: "campanha", centavosPorDia: cboNova } : { onde: "conjunto", centavosPorDia: molde.orcamentoCents }, objetivo: obj }));
     camp = r.ok && r.dados.id ? { ok: true, id: r.dados.id, criada: false } : { ok: false, erro: `A Meta não criou a campanha: ${r.ok ? "sem id" : r.erro}` };
     if (camp.ok) {
       avisos.push(`Campanha "${p.campanhaNova.nome.trim()}" criada (pausada).`);
@@ -124,13 +127,15 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
       // Entra no cadastro já: o próximo carro do lote (ou "Próximo carro") vai pra ela antes da próxima leitura da Meta.
       await prisma.metaCampaign.upsert({
         where: { adAccountId_campaignId: { adAccountId: cfg.contaId, campaignId: camp.id } },
-        create: { adAccountId: cfg.contaId, campaignId: camp.id, name: p.campanhaNova.nome.trim(), status: "PAUSED", effectiveStatus: "PAUSED" },
-        update: {},
+        create: { adAccountId: cfg.contaId, campaignId: camp.id, name: p.campanhaNova.nome.trim(), status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: cboNova },
+        update: { name: p.campanhaNova.nome.trim(), dailyBudgetCents: cboNova },
       }).catch(() => null);
     }
   } else if (p.campanhaId) {
     const existe = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { campaignId: true } });
     camp = existe ? { ok: true, id: p.campanhaId, criada: false } : { ok: false, erro: "Essa campanha não é da conta desta loja." };
+    const orc = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true } });
+    campanhaComOrcamento = !!(orc?.dailyBudgetCents || orc?.lifetimeBudgetCents);
   } else camp = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
   if (!camp.ok) return camp;
   if (camp.criada) avisos.push("Criei a campanha \"Legacy — Carros\" desta loja (pausada): os próximos carros entram nela.");
@@ -151,7 +156,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   const criarConjunto = (meta: string) =>
     escreverNaGraph<{ id?: string }>(
       `${conta.metaAccountId}/adsets`,
-      camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
+      camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
     );
   let conj = await criarConjunto("CONVERSATIONS");
   if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
@@ -159,37 +164,40 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
     await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
     const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
-    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
+    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
   }
   if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
   adsetId = conj.dados.id;
   // Entra no cadastro já: o próximo carro do MESMO conjunto (lote) vai pra ele antes da próxima leitura da Meta.
   await prisma.metaAdset.upsert({
     where: { adAccountId_adsetId: { adAccountId: cfg.contaId, adsetId } },
-    create: { adAccountId: cfg.contaId, adsetId, campaignId: camp.ok ? camp.id : null, name: nomeDoConjunto, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: orcCents },
+    create: { adAccountId: cfg.contaId, adsetId, campaignId: camp.ok ? camp.id : null, name: nomeDoConjunto, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: campanhaComOrcamento ? null : orcCents },
     update: {},
   }).catch(() => null);
   }
 
   // 2. O criativo (foto/carrossel ou vídeo) com a conversa do WhatsApp; sem ela se a Meta recusar.
+  // A conta do Instagram da página: sem ela a Meta recusa o anúncio nos posicionamentos do Instagram
+  // ("Selecione uma conta do Instagram ou uma Página do Facebook para representar sua empresa no Instagram").
+  const instagramId = await instagramDaPagina(cfg.paginaId, conta.metaAccountId);
   const conversa = modeloDeConversa(molde.boasVindas ?? "", mensagemProntaDoCarro(molde.mensagemPronta ?? "", carro));
   let spec: (c: boolean) => Record<string, unknown>;
   if (p.video?.videoId) {
     const v = await esperarVideo(p.video.videoId, p.video.capaHash ? 20_000 : 60_000);
-    if (v.erro) return { ok: false, erro: `${v.erro} ${p.adsetId ? "" : `(o conjunto "${carro}" ficou criado, pausado — apague no Gerenciador ou tente de novo)`}` };
+    if (v.erro) return { ok: false, erro: `${v.erro} ${p.adsetId ? "" : `(o conjunto ficou criado, pausado: tentando de novo, o anúncio entra nele)`}`, adsetCriado: p.adsetId ? null : adsetId };
     const capa = { hash: p.video.capaHash ?? null, url: p.video.capaHash ? null : v.capa };
-    spec = (c) => specDeVideo({ paginaId: cfg.paginaId, videoId: p.video!.videoId, capa, legenda, titulo: carro, botao: BOTAO_DO_WHATSAPP, conversa: c ? conversa : null });
+    spec = (c) => specDeVideo({ paginaId: cfg.paginaId, instagramId, videoId: p.video!.videoId, capa, legenda, titulo: carro, botao: BOTAO_DO_WHATSAPP, conversa: c ? conversa : null });
   } else if (p.posicionamento) {
     const pos = p.posicionamento;
-    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, legenda, titulo: carro, hashes: [pos.feed], conversa: c ? conversa : null });
+    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, hashes: [pos.feed], conversa: c ? conversa : null });
   } else {
-    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, legenda, titulo: carro, hashes: p.hashes, conversa: c ? conversa : null });
+    spec = (c) => specDoCriativo({ paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, hashes: p.hashes, conversa: c ? conversa : null });
   }
   let criativo: { ok: true; id: string } | { ok: false; erro: string } = { ok: false, erro: "" };
   if (p.posicionamento) {
     // Feed 1:1 + Stories 9:16 no MESMO anúncio: personalização por posicionamento (asset_feed_spec com regras).
     criativo = await criarCriativoPorPosicionamento(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, {
-      paginaId: cfg.paginaId, legenda, titulo: carro, feed: p.posicionamento.feed, stories: p.posicionamento.stories,
+      paginaId: cfg.paginaId, instagramId, legenda, titulo: carro, feed: p.posicionamento.feed, stories: p.posicionamento.stories,
     });
     if (!criativo.ok) avisos.push(`A Meta não aceitou as duas artes separadas por posicionamento (${criativo.erro.slice(0, 140)}): subi só a arte do feed — troque a dos stories no Gerenciador.`);
   }
@@ -198,7 +206,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     criativo = await criarCriativo(conta.metaAccountId, `${carro} — ${new Date().toISOString().slice(0, 10)}`, spec(false));
     if (criativo.ok) avisos.push("A Meta não aceitou a mensagem pronta do WhatsApp: ponha no Gerenciador.");
   }
-  if (!criativo.ok) return { ok: false, erro: `Criativo: ${criativo.erro} ${p.adsetId ? "" : `(o conjunto "${carro}" ficou criado, pausado e vazio)`}` };
+  if (!criativo.ok) return { ok: false, erro: `Criativo: ${criativo.erro} ${p.adsetId ? "" : `(o conjunto ficou criado, pausado: tentando de novo, o anúncio entra nele)`}`, adsetCriado: p.adsetId ? null : adsetId };
 
   // 3. O anúncio, pausado.
   const ad = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/ads`, {
@@ -207,7 +215,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     creative: JSON.stringify({ creative_id: criativo.id }),
     status: "PAUSED",
   });
-  if (!ad.ok || !ad.dados.id) return { ok: false, erro: `Anúncio: ${ad.ok ? "sem id" : ad.erro} ${p.adsetId ? "" : `(o conjunto "${carro}" ficou criado, pausado e vazio)`}` };
+  if (!ad.ok || !ad.dados.id) return { ok: false, erro: `Anúncio: ${ad.ok ? "sem id" : ad.erro} ${p.adsetId ? "" : `(o conjunto ficou criado, pausado: tentando de novo, o anúncio entra nele)`}`, adsetCriado: p.adsetId ? null : adsetId };
 
   await prisma.metaAcao.create({
     data: {
@@ -235,7 +243,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
 export async function criarCriativoPorPosicionamento(
   contaMeta: string,
   nome: string,
-  p: { paginaId: string; legenda: string; titulo: string; feed: string; stories: string },
+  p: { paginaId: string; instagramId?: string | null; legenda: string; titulo: string; feed: string; stories: string },
 ): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
   const LINK = "https://api.whatsapp.com/send";
   const asset = {
@@ -273,7 +281,7 @@ export async function criarCriativoPorPosicionamento(
   };
   const r = await escreverNaGraph<{ id?: string }>(`${contaMeta}/adcreatives`, {
     name: nome.slice(0, 200),
-    object_story_spec: JSON.stringify({ page_id: p.paginaId }),
+    object_story_spec: JSON.stringify({ page_id: p.paginaId, ...(p.instagramId ? { instagram_user_id: p.instagramId } : {}) }),
     asset_feed_spec: JSON.stringify(asset),
     contextual_multi_ads: JSON.stringify({ enroll_status: "OPT_OUT" }),
   });
@@ -285,4 +293,24 @@ export function localDaChave(l: { chave: string; nome: string }, raio: number) {
   if (l.chave.startsWith("regiao:")) return { tipo: "regiao" as const, chave: l.chave.slice(7), nome: l.nome, detalhe: "Estado", raioKm: null };
   if (l.chave.startsWith("pais:")) return { tipo: "pais" as const, chave: l.chave.slice(5), nome: l.nome, detalhe: "País", raioKm: null };
   return { tipo: "cidade" as const, chave: l.chave, nome: l.nome, detalhe: "Cidade", raioKm: raio };
+}
+
+/**
+ * A conta do Instagram que representa a página: a ligada à página (instagram_business_account), ou a que a conta de anúncio
+ * enxerga. null = não achou (o anúncio sai só com a página, e a Meta pode recusar os posicionamentos do Instagram).
+ */
+export async function instagramDaPagina(paginaId: string, contaMeta: string): Promise<string | null> {
+  const pag = await lerComTokenDeEscrita<{ instagram_business_account?: { id?: string }; connected_instagram_account?: { id?: string } }>(paginaId, {
+    fields: "instagram_business_account,connected_instagram_account",
+  });
+  if (pag.ok) {
+    const id = pag.dados.instagram_business_account?.id ?? pag.dados.connected_instagram_account?.id;
+    if (id) return id;
+  }
+  for (const rota of ["instagram_accounts", "connected_instagram_accounts"]) {
+    const r = await lerComTokenDeEscrita<{ data?: { id?: string }[] }>(`${contaMeta}/${rota}`, { fields: "id", limit: "5" });
+    const id = r.ok ? r.dados.data?.[0]?.id : null;
+    if (id) return id;
+  }
+  return null;
 }

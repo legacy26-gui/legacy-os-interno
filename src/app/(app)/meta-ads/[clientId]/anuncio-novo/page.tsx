@@ -33,7 +33,7 @@ export default async function AnuncioNovoPage({ params, searchParams }: { params
   const FORA = ["ARCHIVED", "DELETED"];
   const [campanhas, conjuntos] = cfg
     ? await Promise.all([
-        prisma.metaCampaign.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, orderBy: { name: "asc" }, select: { campaignId: true, name: true, status: true } }),
+        prisma.metaCampaign.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, orderBy: { name: "asc" }, select: { campaignId: true, name: true, status: true, dailyBudgetCents: true, lifetimeBudgetCents: true } }),
         prisma.metaAdset.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, orderBy: { name: "asc" }, select: { adsetId: true, campaignId: true, name: true, status: true, dailyBudgetCents: true } }),
       ])
     : [[], []];
@@ -86,7 +86,7 @@ export default async function AnuncioNovoPage({ params, searchParams }: { params
           }}
           estoque={estoque.map((c) => ({ id: c.id, titulo: c.titulo, ano: c.anoModelo, km: c.km, cor: c.cor, precoCents: c.precoCents, foto: c.foto }))}
           carroInicial={carro ?? null}
-          campanhas={campanhas.map((c) => ({ id: c.campaignId, nome: c.name, ativa: c.status === "ACTIVE" }))}
+          campanhas={campanhas.map((c) => ({ id: c.campaignId, nome: c.name, ativa: c.status === "ACTIVE", cboCents: c.dailyBudgetCents ?? c.lifetimeBudgetCents ?? null }))}
           conjuntos={conjuntos.map((c) => ({ id: c.adsetId, campanhaId: c.campaignId, nome: c.name, ativo: c.status === "ACTIVE", orcamentoCents: c.dailyBudgetCents }))}
           campanhaDaLoja={cfg?.campanhaId ?? null}
         />

@@ -40,7 +40,7 @@ export function Assistente(props: {
   molde: { objetivo: string; orcamentoCents: number; idadeMin: number; idadeMax: number; genero: string; raioKm: number };
   estoque: Carro[];
   carroInicial: string | null;
-  campanhas: { id: string; nome: string; ativa: boolean }[];
+  campanhas: { id: string; nome: string; ativa: boolean; cboCents?: number | null }[];
   conjuntos: { id: string; campanhaId: string | null; nome: string; ativo: boolean; orcamentoCents: number | null }[];
   campanhaDaLoja: string | null;
 }) {
@@ -53,7 +53,7 @@ export function Assistente(props: {
   );
   // Ativos primeiro: escolher campanha/conjunto pausado por engano é o erro que esta tela tem que evitar.
   // Campanha criada aqui nesta sessão: entra na lista pra o próximo carro ir pra ela (e não criar outra).
-  const [criadas, setCriadas] = useState<{ id: string; nome: string; ativa: boolean }[]>([]);
+  const [criadas, setCriadas] = useState<{ id: string; nome: string; ativa: boolean; cboCents?: number | null }[]>([]);
   const campanhasOrdenadas = [...criadas, ...props.campanhas].sort((a, b) => Number(b.ativa) - Number(a.ativa));
   // Conjunto novo: o que mudar do molde só neste carro.
   const [verba, setVerba] = useState(String(molde.orcamentoCents / 100).replace(".", ","));
@@ -61,12 +61,18 @@ export function Assistente(props: {
   const [idadeMax, setIdadeMax] = useState(molde.idadeMax);
   const [genero, setGenero] = useState(molde.genero);
   const [nomeConjunto, setNomeConjunto] = useState("");
+  const [adsetFalhoUm, setAdsetFalhoUm] = useState<string | null>(null);
   const [adsetId, setAdsetId] = useState(NOVO);
   const [nomeCampanha, setNomeCampanha] = useState("");
+  // Orçamento da campanha nova: no conjunto (cada um com a sua verba) ou na campanha (CBO, a Meta divide).
+  const [orcNaCampanha, setOrcNaCampanha] = useState(false);
+  const [verbaCampanha, setVerbaCampanha] = useState("50");
   const [objetivo, setObjetivo] = useState<"leads" | "engajamento">(molde.objetivo === "engajamento" ? "engajamento" : "leads");
   const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId).sort((a, b) => Number(b.ativo) - Number(a.ativo));
   const conjuntoExistente = adsetId !== NOVO ? props.conjuntos.find((c) => c.id === adsetId) ?? null : null;
-  const campanhaEscolhida = [...criadas, ...props.campanhas].find((c) => c.id === campanhaId) ?? null;
+  const campanhaEscolhida = [...criadas, ...props.campanhas].find((c) => c.id === campanhaId) as { id: string; nome: string; ativa: boolean; cboCents?: number | null } | undefined ?? null;
+  // Verba na campanha: os conjuntos não têm verba própria.
+  const cbo = campanhaId === NOVA ? orcNaCampanha : !!campanhaEscolhida?.cboCents;
 
   // Carro
   const inicial = props.estoque.find((c) => c.id === props.carroInicial) ?? null;
@@ -145,7 +151,7 @@ export function Assistente(props: {
         cidade,
         raioKm: raio,
         campanhaId: primeira ? null : campanhaDoLote,
-        campanhaNova: primeira ? { nome: nomeCampanha.trim(), objetivo } : null,
+        campanhaNova: primeira ? { nome: nomeCampanha.trim(), objetivo, orcamentoCampanhaCents: orcNaCampanha ? reaisEmCentavos(verbaCampanha) : null } : null,
         adsetId: destino(c).adsetId,
       });
       if (r.ok) {
@@ -157,12 +163,17 @@ export function Assistente(props: {
         if (r.campanhaCriada) {
           campanhaDoLote = r.campanhaCriada.id;
           primeira = false;
-          const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false };
+          const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false, cboCents: orcNaCampanha ? reaisEmCentavos(verbaCampanha) : null };
           setCriadas((l) => [nova, ...l]);
           setCampanhaId(nova.id);
         }
       } else {
-        mudarCarro(c.id, { estado: "erro", msg: r.erro });
+        const criadoNaFalha = (r as { adsetCriado?: string | null }).adsetCriado ?? null;
+        mudarCarro(c.id, { estado: "erro", msg: r.erro, adsetFalho: criadoNaFalha ?? c.adsetFalho });
+        if (criadoNaFalha && grupos.some((g) => g.chave === c.grupo) && !criadosNoLote.has(c.grupo)) {
+          criadosNoLote.set(c.grupo, criadoNaFalha);
+          mudarGrupo(c.grupo, { adsetId: criadoNaFalha });
+        }
         // A campanha nova não saiu: os outros carros também não teriam onde entrar.
         if (primeira) break;
       }
@@ -172,6 +183,7 @@ export function Assistente(props: {
     // Pra onde vai cada carro: conjunto que já existe, conjunto do lote (criado no 1º carro dele) ou um próprio.
     function destino(c: CarroDoLote) {
       if (conjuntoExistente) return { adsetId: conjuntoExistente.id, ajustes: null };
+      if (c.adsetFalho) return { adsetId: c.adsetFalho, ajustes: null };
       if (c.grupo.startsWith("existe:")) return { adsetId: c.grupo.slice(7), ajustes: null };
       const g = grupos.find((x) => x.chave === c.grupo);
       if (g) {
@@ -263,13 +275,16 @@ export function Assistente(props: {
       cidade,
       raioKm: raio,
       campanhaId: campanhaId !== NOVO && campanhaId !== NOVA ? campanhaId : null,
-      campanhaNova: campanhaId === NOVA ? { nome: nomeCampanha.trim(), objetivo } : null,
-      adsetId: conjuntoExistente?.id ?? null,
+      campanhaNova: campanhaId === NOVA ? { nome: nomeCampanha.trim(), objetivo, orcamentoCampanhaCents: orcNaCampanha ? reaisEmCentavos(verbaCampanha) : null } : null,
+      adsetId: conjuntoExistente?.id ?? adsetFalhoUm ?? null,
     });
     setCriando(false);
     setResultado(r.ok ? { ok: true, link: r.link, avisos: r.avisos } : { ok: false, erro: r.erro });
+    const falho = !r.ok ? (r as { adsetCriado?: string | null }).adsetCriado ?? null : null;
+    if (falho) setAdsetFalhoUm(falho);
+    if (r.ok) setAdsetFalhoUm(null);
     if (r.ok && r.campanhaCriada) {
-      const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false };
+      const nova = { id: r.campanhaCriada.id, nome: r.campanhaCriada.nome, ativa: false, cboCents: orcNaCampanha ? reaisEmCentavos(verbaCampanha) : null };
       setCriadas((l) => [nova, ...l]);
       setCampanhaId(nova.id);
       setNomeCampanha("");
@@ -368,6 +383,16 @@ export function Assistente(props: {
                           ))}
                         </div>
                       </div>
+                      <div className="sm:col-span-2 flex flex-col gap-1">
+                        <span className="text-xs font-medium text-foreground-muted">Orçamento</span>
+                        <div className="flex gap-2 flex-wrap items-center">
+                          <button type="button" onClick={() => setOrcNaCampanha(false)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${!orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>No conjunto</button>
+                          <button type="button" onClick={() => setOrcNaCampanha(true)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>Na campanha (CBO)</button>
+                          {orcNaCampanha && (
+                            <label className="flex items-center gap-2 text-sm">R$ <input className={`${campo} w-24`} inputMode="decimal" value={verbaCampanha} onChange={(e) => setVerbaCampanha(e.target.value)} /> por dia</label>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -388,10 +413,14 @@ export function Assistente(props: {
                     <span className="text-xs font-medium text-foreground-muted">Nome do conjunto</span>
                     <input className={campo} value={nomeConjunto} maxLength={200} placeholder={nome.trim() ? `${nome.trim()} (o nome do carro, se deixar vazio)` : "Vazio = o nome do carro"} onChange={(e) => setNomeConjunto(e.target.value)} />
                   </label>
+                  {cbo ? (
+                    <p className="text-sm text-foreground-muted self-center">Verba: na campanha{campanhaEscolhida?.cboCents ? ` (${reais(campanhaEscolhida.cboCents)}/dia)` : orcNaCampanha ? ` (R$ ${verbaCampanha}/dia)` : ""}</p>
+                  ) : (
                   <label className="flex flex-col gap-1">
                     <span className="text-xs font-medium text-foreground-muted">Verba (R$ por dia)</span>
                     <input className={campo} inputMode="decimal" value={verba} onChange={(e) => setVerba(e.target.value)} />
                   </label>
+                  )}
                   <div className="flex flex-col gap-1">
                     <span className="text-xs font-medium text-foreground-muted">Idade</span>
                     <div className="flex items-center gap-2">
@@ -440,8 +469,8 @@ export function Assistente(props: {
                     <div key={g.chave} className="rounded-lg border border-border bg-surface p-2.5 flex flex-wrap gap-2 items-end">
                       <label className="flex flex-col gap-0.5 flex-1 min-w-[160px]"><span className="text-[11px] text-foreground-muted">Nome</span>
                         <input className={campo} value={g.nome} placeholder="Nome do conjunto" onChange={(e) => mudarGrupo(g.chave, { nome: e.target.value })} /></label>
-                      <label className="flex flex-col gap-0.5 w-24"><span className="text-[11px] text-foreground-muted">R$/dia</span>
-                        <input className={campo} inputMode="decimal" value={g.verba} onChange={(e) => mudarGrupo(g.chave, { verba: e.target.value })} /></label>
+                      {!cbo && <label className="flex flex-col gap-0.5 w-24"><span className="text-[11px] text-foreground-muted">R$/dia</span>
+                        <input className={campo} inputMode="decimal" value={g.verba} onChange={(e) => mudarGrupo(g.chave, { verba: e.target.value })} /></label>}
                       <div className="flex flex-col gap-0.5"><span className="text-[11px] text-foreground-muted">Idade</span>
                         <div className="flex items-center gap-1">
                           <input className={`${campo} w-16`} type="number" value={g.idadeMin} onChange={(e) => mudarGrupo(g.chave, { idadeMin: Number(e.target.value) })} />
@@ -663,7 +692,7 @@ export function Assistente(props: {
                 <Linha k="Campanha" v={campanhaId === NOVA ? `Nova: ${nomeCampanha}` : campanhaEscolhida?.nome ?? "Legacy — Carros"} />
                 <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : varios ? (grupos.length ? grupos.map((g) => g.nome).join(", ") + (lote.some((c) => c.grupo === POR_CARRO) ? " + próprios" : "") : "Um novo por carro (nome do carro)") : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
                 {!conjuntoExistente && <Linha k="Onde" v={cidade ? textoDoLocal(cidade, raio) : "—"} />}
-                {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
+                {!conjuntoExistente && <Linha k="Verba" v={cbo ? `Na campanha${orcNaCampanha && campanhaId === NOVA ? ` (R$ ${verbaCampanha}/dia)` : ""}` : varios && grupos.length ? "a de cada conjunto" : `R$ ${verba}/dia por conjunto`} />}
                 {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}
                 <Linha k="Objetivo" v={molde.objetivo === "engajamento" ? "Engajamento (WhatsApp)" : "Leads (WhatsApp)"} />
                 <Linha k="Página" v={config?.paginaNome ?? config?.paginaId ?? "—"} />
@@ -997,6 +1026,8 @@ interface CarroDoLote {
   fotos: Midia[];
   legenda: string;
   estado: "pendente" | "criando" | "ok" | "erro";
+  /** O conjunto que ficou criado numa tentativa que falhou depois: a próxima entra nele. */
+  adsetFalho?: string | null;
   /** POR_CARRO, a chave de um grupo do lote, ou "existe:<id>" (conjunto que já existe). */
   grupo: string;
   msg?: string;

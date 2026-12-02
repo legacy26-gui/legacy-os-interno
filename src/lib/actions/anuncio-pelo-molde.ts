@@ -125,7 +125,7 @@ export async function criarAnuncioNovo(p: {
   adsetId?: string | null;
   ajustes?: { orcamentoCents?: number | null; idadeMin?: number | null; idadeMax?: number | null; genero?: string | null; nomeConjunto?: string | null } | null;
   posicionamento?: { feed: string; stories: string } | null;
-  campanhaNova?: { nome: string; objetivo: "leads" | "engajamento" } | null;
+  campanhaNova?: { nome: string; objetivo: "leads" | "engajamento"; orcamentoCampanhaCents?: number | null } | null;
 }): Promise<ResultadoPeloMolde> {
   return seguro<ResultadoPeloMolde>(async () => {
     const user = await podeNaLoja(p.clientId);
@@ -141,7 +141,7 @@ export async function criarAnuncioNovo(p: {
       campanhaId: p.campanhaId ? String(p.campanhaId) : null,
       adsetId: p.adsetId ? String(p.adsetId) : null,
       ajustes: p.ajustes ?? null,
-      campanhaNova: p.campanhaNova?.nome ? { nome: String(p.campanhaNova.nome).slice(0, 200), objetivo: p.campanhaNova.objetivo === "engajamento" ? "engajamento" : "leads" } : null,
+      campanhaNova: p.campanhaNova?.nome ? { nome: String(p.campanhaNova.nome).slice(0, 200), objetivo: p.campanhaNova.objetivo === "engajamento" ? "engajamento" : "leads", orcamentoCampanhaCents: Number(p.campanhaNova.orcamentoCampanhaCents) || null } : null,
       posicionamento: p.posicionamento?.feed && p.posicionamento?.stories ? { feed: String(p.posicionamento.feed), stories: String(p.posicionamento.stories) } : null,
       pedidoPor: user.name,
       quemId: user.id,

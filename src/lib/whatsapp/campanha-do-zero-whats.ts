@@ -202,6 +202,17 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
     await salvar(pessoa.id, "montando", p, agora);
     return `${aviso}🚀 Campanha do zero. De qual loja? Responde com o número:\n${listaNumerada(p.esperando.opcoes)}`;
   }
+  // Loja configurada no sistema (Anúncio novo, passo 1): a conta E a página de lá valem direto — o que a tela usa, o robô usa.
+  if (!p.contaId || !p.paginaId) {
+    const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { contaId: true, paginaId: true, paginaNome: true } });
+    const conta = cfg ? await prisma.metaAdAccount.findFirst({ where: { id: cfg.contaId, clientId: p.clientId, active: true }, select: { id: true, metaAccountId: true } }) : null;
+    if (cfg && conta) {
+      p.contaId = conta.id;
+      p.contaMeta = conta.metaAccountId;
+      p.paginaId = cfg.paginaId;
+      p.paginaNome = cfg.paginaNome ?? `página ${cfg.paginaId}`;
+    }
+  }
   // Conta
   if (!p.contaId) {
     const contas = await prisma.metaAdAccount.findMany({ where: { clientId: p.clientId, active: true }, select: { id: true, metaAccountId: true, name: true } });
@@ -243,8 +254,11 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
       const opcoes = r.ok ? r.paginas.slice(0, 20).map((x) => ({ id: x.id, nome: x.nome })) : [];
       p.esperando = { tipo: "pagina", opcoes };
       await salvar(pessoa.id, "montando", p, agora);
+      const nomesVistos = opcoes.map((o) => o.nome).join(", ");
       return (
-        `${aviso}Qual a página do Facebook da ${negrito(p.lojaNome ?? "")}? ` +
+        `${aviso}Não achei nenhuma página com o nome da ${negrito(p.lojaNome ?? "")} entre as ${opcoes.length} que o acesso do sistema enxerga nesta conta${opcoes.length ? ` (${nomesVistos.slice(0, 200)})` : ""}. ` +
+        `Se a página está liberada, configure ela uma vez no sistema: Meta Ads → ${p.lojaNome ?? "loja"} → Anúncio novo → passo 1 (aí eu uso direto).\n\n` +
+        `Qual a página do Facebook da ${negrito(p.lojaNome ?? "")}? ` +
         (opcoes.length ? `Responde com o número:\n${listaNumerada(opcoes)}\n\nOu ` : `${r.ok ? "" : `(${r.erro}) `}`) +
         `manda o ID: ${negrito("página 1234567890")}.`
       );

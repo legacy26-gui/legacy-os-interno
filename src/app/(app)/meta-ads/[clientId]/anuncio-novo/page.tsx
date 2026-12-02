@@ -30,6 +30,13 @@ export default async function AnuncioNovoPage({ params, searchParams }: { params
     }),
   ]);
   const contaMeta = cfg ? contas.find((c) => c.id === cfg.contaId)?.metaAccountId ?? null : null;
+  const FORA = ["ARCHIVED", "DELETED"];
+  const [campanhas, conjuntos] = cfg
+    ? await Promise.all([
+        prisma.metaCampaign.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, orderBy: { name: "asc" }, select: { campaignId: true, name: true, status: true } }),
+        prisma.metaAdset.findMany({ where: { adAccountId: cfg.contaId, NOT: { status: { in: FORA } } }, orderBy: { name: "asc" }, select: { adsetId: true, campaignId: true, name: true, status: true, dailyBudgetCents: true } }),
+      ])
+    : [[], []];
 
   return (
     <div className="flex flex-col gap-5">
@@ -79,6 +86,9 @@ export default async function AnuncioNovoPage({ params, searchParams }: { params
           }}
           estoque={estoque.map((c) => ({ id: c.id, titulo: c.titulo, ano: c.anoModelo, km: c.km, cor: c.cor, precoCents: c.precoCents, foto: c.foto }))}
           carroInicial={carro ?? null}
+          campanhas={campanhas.map((c) => ({ id: c.campaignId, nome: c.name, ativa: c.status === "ACTIVE" }))}
+          conjuntos={conjuntos.map((c) => ({ id: c.adsetId, campanhaId: c.campaignId, nome: c.name, ativo: c.status === "ACTIVE", orcamentoCents: c.dailyBudgetCents }))}
+          campanhaDaLoja={cfg?.campanhaId ?? null}
         />
       )}
     </div>

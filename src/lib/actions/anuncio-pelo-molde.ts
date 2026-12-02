@@ -121,6 +121,8 @@ export async function criarAnuncioNovo(p: {
   video: { videoId: string; capaHash?: string | null } | null;
   cidade: { chave: string; nome: string } | null;
   raioKm: number | null;
+  campanhaId?: string | null;
+  adsetId?: string | null;
 }): Promise<ResultadoPeloMolde> {
   return seguro<ResultadoPeloMolde>(async () => {
     const user = await podeNaLoja(p.clientId);
@@ -133,6 +135,8 @@ export async function criarAnuncioNovo(p: {
       video: p.video?.videoId ? { videoId: String(p.video.videoId), capaHash: p.video.capaHash ? String(p.video.capaHash) : null } : null,
       cidade: p.cidade?.chave ? { chave: String(p.cidade.chave), nome: String(p.cidade.nome ?? "") } : null,
       raioKm: p.raioKm,
+      campanhaId: p.campanhaId ? String(p.campanhaId) : null,
+      adsetId: p.adsetId ? String(p.adsetId) : null,
       pedidoPor: user.name,
       quemId: user.id,
     });

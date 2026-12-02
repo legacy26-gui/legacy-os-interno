@@ -26,7 +26,8 @@ interface Midia { url: string; hash: string | null; erro?: string; nome: string 
 const RAIOS = [17, 25, 30, 40, 50, 65, 80];
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const campo = "w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm";
-const PASSOS = ["Loja", "Carro", "Fotos", "Cidade", "Legenda", "Conferir"] as const;
+const PASSOS = ["Loja", "Onde", "Carro", "Fotos", "Cidade", "Legenda", "Conferir"] as const;
+const NOVO = "__novo";
 
 export function Assistente(props: {
   clientId: string;
@@ -36,10 +37,21 @@ export function Assistente(props: {
   molde: { objetivo: string; orcamentoCents: number; idadeMin: number; idadeMax: number; genero: string; raioKm: number };
   estoque: Carro[];
   carroInicial: string | null;
+  campanhas: { id: string; nome: string; ativa: boolean }[];
+  conjuntos: { id: string; campanhaId: string | null; nome: string; ativo: boolean; orcamentoCents: number | null }[];
+  campanhaDaLoja: string | null;
 }) {
   const { clientId, molde } = props;
   const [config, setConfig] = useState<Config | null>(props.config);
   const [passo, setPasso] = useState(props.config ? 1 : 0);
+  // Onde: campanha (existente, ou a "Legacy — Carros" que nasce sozinha) e conjunto (existente, ou NOVO pelo molde).
+  const [campanhaId, setCampanhaId] = useState(
+    props.campanhaDaLoja && props.campanhas.some((c) => c.id === props.campanhaDaLoja) ? props.campanhaDaLoja : props.campanhas.find((c) => c.ativa)?.id ?? (props.campanhas[0]?.id ?? NOVO),
+  );
+  const [adsetId, setAdsetId] = useState(NOVO);
+  const conjuntosDaCampanha = props.conjuntos.filter((c) => c.campanhaId === campanhaId);
+  const conjuntoExistente = adsetId !== NOVO ? props.conjuntos.find((c) => c.id === adsetId) ?? null : null;
+  const campanhaEscolhida = props.campanhas.find((c) => c.id === campanhaId) ?? null;
 
   // Carro
   const inicial = props.estoque.find((c) => c.id === props.carroInicial) ?? null;
@@ -68,9 +80,10 @@ export function Assistente(props: {
   const temMidia = prontas.length > 0 || !!video;
   const podeAvancar = [
     !!config,
+    campanhaId !== "" && (adsetId !== NOVO || campanhaId !== "" ),
     nome.trim().length >= 2,
     temMidia && !subindo,
-    !!cidade,
+    !!cidade || !!conjuntoExistente,
     legenda.trim().length >= 10,
     true,
   ][passo];
@@ -132,6 +145,8 @@ export function Assistente(props: {
       video: video ? { videoId: video.videoId, capaHash: video.capaHash } : null,
       cidade,
       raioKm: raio,
+      campanhaId: campanhaId !== NOVO ? campanhaId : null,
+      adsetId: conjuntoExistente?.id ?? null,
     });
     setCriando(false);
     setResultado(r.ok ? { ok: true, link: r.link, avisos: r.avisos } : { ok: false, erro: r.erro });
@@ -146,7 +161,7 @@ export function Assistente(props: {
     setLegenda("");
     setResultado(null);
     setCidade(config?.cidade ?? null);
-    setPasso(1);
+    setPasso(2);
   }
 
   const carrosFiltrados = useMemo(() => {
@@ -202,7 +217,35 @@ export function Assistente(props: {
 
           {passo === 1 && (
             <>
-              <Titulo n={2} texto="Qual carro?" ajuda="Escolha do estoque do site ou escreva o nome." />
+              <Titulo n={2} texto="Onde o anúncio vai?" ajuda="Escolha a campanha e se o carro ganha um conjunto novo (pelo molde) ou entra num conjunto que já existe." />
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-foreground-muted">Campanha</span>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {props.campanhas.map((c) => (
+                    <Opcao key={c.id} ativo={campanhaId === c.id} onClick={() => { setCampanhaId(c.id); setAdsetId(NOVO); }} titulo={c.nome} sub={c.ativa ? "No ar" : "Pausada"} />
+                  ))}
+                  <Opcao ativo={campanhaId === NOVO} onClick={() => { setCampanhaId(NOVO); setAdsetId(NOVO); }} titulo={props.campanhaDaLoja ? "Legacy — Carros" : "Campanha da Legacy (nasce sozinha)"} sub="Criada pausada no primeiro anúncio" />
+                  <a href={`/meta-ads/${clientId}/campanha-do-zero`} className="rounded-xl border border-dashed border-accent/60 px-3 py-2.5 text-sm font-semibold text-accent hover:bg-accent/5 flex flex-col justify-center">
+                    ➕ Criar campanha nova
+                    <span className="text-xs font-normal text-foreground-muted">Abre a tela de campanha do zero</span>
+                  </a>
+                </div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-foreground-muted">Conjunto</span>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <Opcao ativo={adsetId === NOVO} onClick={() => setAdsetId(NOVO)} titulo="➕ Conjunto novo pro carro" sub={`Pelo molde: ${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos — você escolhe a cidade`} />
+                  {conjuntosDaCampanha.map((c) => (
+                    <Opcao key={c.id} ativo={adsetId === c.id} onClick={() => setAdsetId(c.id)} titulo={c.nome} sub={`${c.ativo ? "No ar" : "Pausado"}${c.orcamentoCents ? ` · ${reais(c.orcamentoCents)}/dia` : ""}`} />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {passo === 2 && (
+            <>
+              <Titulo n={3} texto="Qual carro?" ajuda="Escolha do estoque do site ou escreva o nome." />
               {props.estoque.length > 0 && (
                 <>
                   <div className="relative">
@@ -247,9 +290,9 @@ export function Assistente(props: {
             </>
           )}
 
-          {passo === 2 && (
+          {passo === 3 && (
             <>
-              <Titulo n={3} texto="Fotos ou vídeo" ajuda="Até 10 fotos (2 ou mais vira carrossel) ou um vídeo." />
+              <Titulo n={4} texto="Fotos ou vídeo" ajuda="Até 10 fotos (2 ou mais vira carrossel) ou um vídeo." />
               <div className="flex gap-2 flex-wrap">
                 <button type="button" onClick={() => entrada.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold">
                   <ImagePlus size={16} /> Escolher fotos
@@ -290,16 +333,22 @@ export function Assistente(props: {
             </>
           )}
 
-          {passo === 3 && (
+          {passo === 4 && (
             <>
-              <Titulo n={4} texto="Onde mostrar?" ajuda="A cidade deste carro. O resto (idade, orçamento…) vem do molde." />
-              <EscolherCidade clientId={clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} />
+              <Titulo n={5} texto="Onde mostrar?" ajuda="A cidade deste carro. O resto (idade, orçamento…) vem do molde." />
+              {conjuntoExistente ? (
+                <p className="rounded-xl border border-border bg-surface-muted p-4 text-sm">
+                  O anúncio entra no conjunto <strong>{conjuntoExistente.nome}</strong>, então vale a cidade e o público que ele já tem. Pode continuar.
+                </p>
+              ) : (
+                <EscolherCidade clientId={clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} />
+              )}
             </>
           )}
 
-          {passo === 4 && (
+          {passo === 5 && (
             <>
-              <Titulo n={5} texto="Legenda" ajuda="A IA escreve com os dados do carro; você ajusta." />
+              <Titulo n={6} texto="Legenda" ajuda="A IA escreve com os dados do carro; você ajusta." />
               <button type="button" onClick={() => void escreverLegenda()} disabled={gerando} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
                 {gerando ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {legenda ? "Escrever de novo" : "Escrever com a IA"}
               </button>
@@ -308,15 +357,17 @@ export function Assistente(props: {
             </>
           )}
 
-          {passo === 5 && (
+          {passo === 6 && (
             <>
-              <Titulo n={6} texto="Conferir e criar" ajuda="Tudo nasce PAUSADO: confira no Gerenciador e ligue." />
+              <Titulo n={7} texto="Conferir e criar" ajuda="Tudo nasce PAUSADO: confira no Gerenciador e ligue." />
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                 <Linha k="Carro" v={nome} />
                 <Linha k="Mídia" v={video ? "Vídeo" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
-                <Linha k="Cidade" v={cidade ? `${cidade.nome} + ${raio} km` : "—"} />
-                <Linha k="Orçamento" v={`${reais(molde.orcamentoCents)}/dia (molde)`} />
-                <Linha k="Público" v={`${molde.idadeMin}–${molde.idadeMax} anos · ${molde.genero === "todos" ? "todos" : molde.genero}`} />
+                <Linha k="Campanha" v={campanhaEscolhida?.nome ?? "Legacy — Carros"} />
+                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : `Novo: ${nome || "o carro"}`} />
+                {!conjuntoExistente && <Linha k="Cidade" v={cidade ? `${cidade.nome} + ${raio} km` : "—"} />}
+                {!conjuntoExistente && <Linha k="Orçamento" v={`${reais(molde.orcamentoCents)}/dia (molde)`} />}
+                {!conjuntoExistente && <Linha k="Público" v={`${molde.idadeMin}–${molde.idadeMax} anos · ${molde.genero === "todos" ? "todos" : molde.genero}`} />}
                 <Linha k="Objetivo" v={molde.objetivo === "engajamento" ? "Engajamento (WhatsApp)" : "Leads (WhatsApp)"} />
                 <Linha k="Página" v={config?.paginaNome ?? config?.paginaId ?? "—"} />
                 <Linha k="WhatsApp" v={config?.whatsapp ?? "o da página"} />
@@ -352,11 +403,11 @@ export function Assistente(props: {
             <button type="button" onClick={() => setPasso((p) => Math.max(1, p - 1))} disabled={passo === 1} className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg border border-border text-sm font-semibold disabled:opacity-40">
               <ChevronLeft size={16} /> Voltar
             </button>
-            {passo < 5 && (
+            {passo < 6 && (
               <button
                 type="button"
                 onClick={() => {
-                  if (passo === 3 && !legenda && !gerando) void escreverLegenda();
+                  if (passo === 4 && !legenda && !gerando) void escreverLegenda();
                   setPasso((p) => p + 1);
                 }}
                 disabled={!podeAvancar}
@@ -564,5 +615,14 @@ function PassoLoja({ clientId, contas, config, raioPadrao, salvo }: { clientId: 
         {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar e continuar
       </button>
     </>
+  );
+}
+
+function Opcao({ ativo, onClick, titulo, sub }: { ativo: boolean; onClick: () => void; titulo: string; sub: string }) {
+  return (
+    <button type="button" onClick={onClick} className={`text-left rounded-xl border px-3 py-2.5 transition-all ${ativo ? "border-accent ring-2 ring-accent/30 bg-accent/5" : "border-border hover:border-accent/50"}`}>
+      <p className="text-sm font-semibold leading-tight">{titulo}</p>
+      <p className="text-xs text-foreground-muted mt-0.5">{sub}</p>
+    </button>
   );
 }

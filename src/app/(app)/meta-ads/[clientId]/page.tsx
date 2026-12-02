@@ -6,6 +6,7 @@ import { Rocket, Sparkles,
   ChevronRight,
   ArrowLeft,
   FilePlus2,
+  ChevronDown,
 } from "lucide-react";
 import { Voltar } from "@/components/voltar";
 import { Frescor } from "@/components/frescor";
@@ -290,51 +291,46 @@ export default async function LojaNoMetaAdsPage({
 
   return (
     <div className="flex flex-col gap-5 max-w-6xl">
-      <div>
+      <div className="flex flex-col gap-3">
         <Voltar href="/meta-ads">Todas as lojas</Voltar>
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold flex items-center gap-2">
-              <Megaphone size={20} className="text-accent" />{" "}
-              {cliente.companyName}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold flex items-center gap-2">
+              <Megaphone size={22} className="text-accent shrink-0" /> <span className="truncate">{cliente.companyName}</span>
             </h1>
-            <p className="text-sm text-foreground-muted mt-0.5">
-              {cliente.manager?.name
-                ? `Gestor: ${cliente.manager.name.split(" ")[0]}`
-                : "Sem gestor"}
-            </p>
-            {/* Aqui a idade importa ainda mais que na lista: esta é a tela
-                que fica aberta enquanto o gestor está no telefone com a loja,
-                e é dela que sai a frase "o saldo seu está em tanto". */}
-            <div className="mt-1.5">
-              <Frescor
-                quando={lidaMaisVelha ? lidaMaisVelha.toISOString() : null}
-              />
+            {/* Aqui a idade importa ainda mais que na lista: esta é a tela que fica aberta enquanto o gestor está no
+                telefone com a loja, e é dela que sai a frase "o saldo seu está em tanto". */}
+            <div className="flex items-center gap-3 flex-wrap text-sm text-foreground-muted mt-1">
+              <span>{cliente.manager?.name ? `Gestor: ${cliente.manager.name.split(" ")[0]}` : "Sem gestor"}</span>
+              <span className="text-border">•</span>
+              <Frescor quando={lidaMaisVelha ? lidaMaisVelha.toISOString() : null} />
             </div>
           </div>
-          <div className="flex flex-col items-start sm:items-end gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {/* O estoque do site, numa bolha: escolhe o carro e anuncia agora. */}
-              <EstoqueBalao clientId={cliente.id} loja={cliente.companyName} />
-              <Link
-                href={`/meta-ads/${cliente.id}/campanha-do-zero`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted"
-              >
-                <Rocket size={14} /> Campanha do zero
-              </Link>
-              <Link
-                href={`/meta-ads/${cliente.id}/subir-anuncio`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted"
-              >
-                <FilePlus2 size={14} /> Duplicar anúncio
-              </Link>
-              <Link
-                href={`/meta-ads/${cliente.id}/anuncio-novo`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent text-white rounded-lg text-sm font-semibold"
-              >
-                <Sparkles size={14} /> Anúncio novo
-              </Link>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* O estoque do site, numa bolha: escolhe o carro e anuncia agora. */}
+            <EstoqueBalao clientId={cliente.id} loja={cliente.companyName} />
+            <details className="relative group">
+              <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted bg-surface">
+                <FilePlus2 size={14} /> Criar <ChevronDown size={14} className="transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="absolute right-0 mt-1.5 z-30 w-64 rounded-xl border border-border bg-surface shadow-lg p-1.5 flex flex-col">
+                <Link href={`/meta-ads/${cliente.id}/campanha-do-zero`} className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 hover:bg-surface-muted">
+                  <Rocket size={16} className="text-accent mt-0.5" />
+                  <span><span className="block text-sm font-medium">Campanha do zero</span><span className="block text-xs text-foreground-muted">Campanha, conjuntos e anúncios novos</span></span>
+                </Link>
+                <Link href={`/meta-ads/${cliente.id}/subir-anuncio`} className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 hover:bg-surface-muted">
+                  <FilePlus2 size={16} className="text-accent mt-0.5" />
+                  <span><span className="block text-sm font-medium">Duplicar anúncio</span><span className="block text-xs text-foreground-muted">Copia um anúncio que já roda e troca o carro</span></span>
+                </Link>
+              </div>
+            </details>
+            <Link
+              href={`/meta-ads/${cliente.id}/anuncio-novo`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-accent text-white rounded-lg text-sm font-semibold shadow-sm hover:opacity-90"
+            >
+              <Sparkles size={15} /> Anúncio novo
+            </Link>
+            <div className="basis-full lg:basis-auto flex lg:justify-end">
           <AcoesDaLoja
             clientId={cliente.id}
             contas={contas.map((c) => ({
@@ -345,7 +341,17 @@ export default async function LojaNoMetaAdsPage({
             }))}
             podeConfigurar={podeConfigurar}
           />
+            </div>
           </div>
+        </div>
+        <div>
+          <SeletorDePeriodo
+            caminho={`/meta-ads/${cliente.id}`}
+            manter={manter}
+            atalhoAtivo={periodo.chave}
+            deAtual={periodo.de && !periodo.chave ? textoDaData(periodo.de) : ""}
+            ateAtual={periodo.ate && !periodo.chave ? textoDaData(periodo.ate) : ""}
+          />
         </div>
       </div>
 
@@ -377,13 +383,6 @@ export default async function LojaNoMetaAdsPage({
         </div>
       )}
 
-      <SeletorDePeriodo
-        caminho={`/meta-ads/${cliente.id}`}
-        manter={manter}
-        atalhoAtivo={periodo.chave}
-        deAtual={periodo.de && !periodo.chave ? textoDaData(periodo.de) : ""}
-        ateAtual={periodo.ate && !periodo.chave ? textoDaData(periodo.ate) : ""}
-      />
 
       {contas.some((c) => c.lastSyncError) && (
         <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 px-4 py-3 flex flex-col gap-1">
@@ -404,9 +403,9 @@ export default async function LojaNoMetaAdsPage({
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         <div
-          className={`rounded-xl border px-4 py-3 ${
+          className={`rounded-xl border px-3.5 py-2.5 ${
             veredito.tom === "sem-saldo"
               ? "border-red-500 bg-red-500/10"
               : veredito.tom === "acabando"
@@ -473,7 +472,7 @@ export default async function LojaNoMetaAdsPage({
           fraco={!jaBuscou}
         />
         <Resumo
-          titulo="Custo por resultado"
+          titulo="Custo/result."
           valor={jaBuscou && cplTotal !== null ? reais(cplTotal) : "—"}
           fraco={!jaBuscou || cplTotal === null}
         />
@@ -756,8 +755,8 @@ function Tabela({
 
   return (
     <div className="rounded-2xl border border-border bg-surface overflow-hidden">
-      <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">
+      <div className="px-4 py-2.5 border-b border-border flex items-center justify-between gap-3 bg-surface-muted/40">
+        <p className="text-sm font-semibold">
           {itens.length} {rotulo.toLowerCase()}
           {itens.length === 1 ? "" : "s"}
         </p>
@@ -767,7 +766,7 @@ function Tabela({
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-foreground-muted text-xs uppercase tracking-wide">
+            <tr className="border-b border-border text-left text-foreground-muted text-[11px] uppercase tracking-wide bg-surface-muted/30">
               <th className="px-2 py-2.5 font-medium w-10">
                 <CaixaDeTodos />
               </th>
@@ -839,7 +838,7 @@ function Tabela({
               {temFilho && <th className="px-3 py-2.5 w-8" />}
             </tr>
           </thead>
-          <tbody className="divide-y-2 divide-border">
+          <tbody className="divide-y divide-border">
             {itens.map((i) => {
               const destino =
                 nivel === "campanha"
@@ -861,10 +860,10 @@ function Tabela({
                   key={i.id}
                   className="hover:bg-surface-muted transition-colors"
                 >
-                  <td className="px-2 py-4 align-top">
+                  <td className="px-2 py-3 align-top">
                     <CaixaDeSelecao id={i.id} nome={i.nome} />
                   </td>
-                  <td className="px-3 py-4 align-top">
+                  <td className="px-3 py-3 align-top">
                     <ChaveDeStatus
                       ligado={ligado}
                       nome={i.nome}
@@ -1207,12 +1206,12 @@ function Resumo({
   fraco?: boolean;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <p className="text-xs uppercase text-foreground-muted tracking-wide font-medium">
+    <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5">
+      <p className="text-[11px] uppercase text-foreground-muted tracking-wide font-medium">
         {titulo}
       </p>
       <p
-        className={`text-xl font-semibold mt-1 tabular-nums ${fraco ? "text-foreground-muted" : ""}`}
+        className={`text-lg font-semibold mt-0.5 tabular-nums ${fraco ? "text-foreground-muted" : ""}`}
       >
         {valor}
       </p>

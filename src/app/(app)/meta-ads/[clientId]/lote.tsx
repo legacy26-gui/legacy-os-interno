@@ -9,7 +9,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
-import { AlertTriangle, Archive, Pencil, Power, Trash2 } from "lucide-react";
+import { AlertTriangle, Archive, Power, Trash2 } from "lucide-react";
 import { acaoEmLoteNaMeta } from "@/lib/actions/meta-ads";
 
 // Selecionar vários e agir de uma vez — no desenho do Gerenciador.
@@ -194,11 +194,14 @@ export function BarraDeAcoes({
   }
 
   const botao =
-    "inline-flex items-center gap-1.5 px-3 min-h-10 rounded-lg border border-border text-sm font-medium " +
+    "inline-flex items-center gap-1.5 px-3 min-h-9 rounded-lg border border-border bg-surface text-sm font-medium " +
     "enabled:hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed";
 
+  // Sem nada marcado, a barra some (só ocupava espaço com botões apagados). Marcou: aparece destacada, como no Gerenciador.
+  if (nada && !erro && !ok) return null;
+
   return (
-    <div className="px-5 py-2.5 border-b border-border flex flex-col gap-2">
+    <div className="px-4 py-2 border-b border-accent/30 bg-accent/5 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -227,17 +230,6 @@ export function BarraDeAcoes({
           </button>
         )}
 
-        {/* "Editar" desabilitado e sem função ainda: está aqui porque o
-            Gerenciador tem, e porque some a dúvida de "cadê o editar?". No
-            dia em que editar em lote existir, ele acende sozinho. */}
-        <button
-          type="button"
-          disabled
-          title="Editar vários de uma vez ainda não existe"
-          className={botao}
-        >
-          <Pencil size={14} /> Editar
-        </button>
 
         <span className="ml-auto text-sm text-foreground-muted">
           {nada ? (
@@ -395,7 +387,7 @@ export function AbasDoNivel({
                 ? "Abre só o que está dentro do item que você marcou"
                 : undefined
             }
-            className={`px-5 py-3 rounded-t-xl text-sm font-semibold border border-b-0 -mb-px transition-colors ${
+            className={`px-4 py-2.5 rounded-t-xl text-sm font-semibold border border-b-0 -mb-px transition-colors ${
               acesa
                 ? "bg-surface text-accent border-border"
                 : "bg-transparent text-foreground-muted border-transparent hover:bg-surface-muted"

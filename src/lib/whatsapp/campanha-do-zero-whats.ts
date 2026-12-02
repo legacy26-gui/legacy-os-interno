@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { CARTEIRA_NO_META, escopoDaCarteira, type PessoaDaCasa } from "@/lib/carteira";
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
-import { criarAnuncioDeVideoDoCarro, criarAnuncioDoCarro, criarEstrutura, paginasDaConta } from "@/lib/meta/campanha-do-zero";
+import { criarAnuncioDeVideoDoCarro, criarAnuncioDoCarro, criarEstrutura, paginaPeloLink, paginasDaConta } from "@/lib/meta/campanha-do-zero";
 import { paginaPeloNome } from "@/lib/meta/nomes-padrao";
 import { buscarLocais } from "@/lib/meta/publico-do-conjunto";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
@@ -257,7 +257,7 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
       const nomesVistos = opcoes.map((o) => o.nome).join(", ");
       return (
         `${aviso}Não achei nenhuma página com o nome da ${negrito(p.lojaNome ?? "")} entre as ${opcoes.length} que o acesso do sistema enxerga nesta conta${opcoes.length ? ` (${nomesVistos.slice(0, 200)})` : ""}. ` +
-        `Se a página está liberada, configure ela uma vez no sistema: Meta Ads → ${p.lojaNome ?? "loja"} → Anúncio novo → passo 1 (aí eu uso direto).\n\n` +
+        `${r.ok && r.aviso ? `(${r.aviso}) ` : ""}Se você sabe qual é, *manda o link da página do Facebook* (facebook.com/…) que eu confiro e guardo.\n\n` +
         `Qual a página do Facebook da ${negrito(p.lojaNome ?? "")}? ` +
         (opcoes.length ? `Responde com o número:\n${listaNumerada(opcoes)}\n\nOu ` : `${r.ok ? "" : `(${r.erro}) `}`) +
         `manda o ID: ${negrito("página 1234567890")}.`
@@ -409,6 +409,27 @@ export async function tratarCampanhaDoZero(
     p.esperando = null;
     return { resposta: await avancar(pessoa, p, agora) };
   }
+  // Link do Facebook / @nome / ID da página: confere na Meta e guarda na loja — tudo pelo WhatsApp, sem entrar no sistema.
+  if ((p.esperando?.tipo === "pagina" || p.esperando?.tipo === "confirma-pagina") && /facebook\.com\/|@[a-z0-9.]{3,}|\b\d{8,25}\b/i.test(texto)) {
+    const r = await paginaPeloLink(texto);
+    if (!r.ok) {
+      return {
+        resposta:
+          `Não consegui abrir essa página pelo acesso do sistema (Meta: ${r.erro.slice(0, 200)}). ` +
+          `Isso quer dizer que o usuário do sistema da Legacy ainda não tem essa página: no Gerenciador de Negócios, Usuários do sistema → Atribuir ativos → Páginas.`,
+      };
+    }
+    Object.assign(p, { paginaId: r.id, paginaNome: r.nome, esperando: null });
+    if (p.clientId && p.contaId) {
+      await prisma.anuncioDaLoja.upsert({
+        where: { clientId: p.clientId },
+        create: { clientId: p.clientId, contaId: p.contaId, paginaId: r.id, paginaNome: r.nome },
+        update: { paginaId: r.id, paginaNome: r.nome },
+      }).catch(() => null);
+    }
+    return { resposta: `✅ Página ${negrito(r.nome)} guardada na ${negrito(p.lojaNome ?? "loja")} — da próxima vez nem pergunto.\n\n${await avancar(pessoa, p, agora)}` };
+  }
+
   // "página é a mega carros multimarcas": acha pelo NOME na lista que foi mostrada.
   if (p.esperando?.tipo === "pagina" && /\bp[aá]gina\b/i.test(texto) && !/\d{5,}/.test(texto)) {
     const pedido = texto.replace(/\bp[aá]gina\b|\b(é|e|a|o|da|do|de)\b/gi, " ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3);

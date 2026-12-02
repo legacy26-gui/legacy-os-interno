@@ -188,7 +188,7 @@ type Lista = { data?: { id?: string; name?: string }[] };
 const daLista = (d: Lista | undefined): Pagina[] => (d?.data ?? []).filter((p) => p.id).map((p) => ({ id: String(p.id), nome: String(p.name ?? `Página ${p.id}`) }));
 
 /** Lê com os dois tokens (leitura e escrita): um pode enxergar o que o outro não enxerga. */
-async function lerComOsDois<T>(caminho: string, params: Record<string, string>): Promise<{ dados: T[]; erros: string[] }> {
+export async function lerComOsDois<T>(caminho: string, params: Record<string, string>): Promise<{ dados: T[]; erros: string[] }> {
   const dados: T[] = [];
   const erros: string[] = [];
   for (const r of [await buscarNaGraph<T>(caminho, params), await lerComTokenDeEscrita<T>(caminho, params)]) {
@@ -692,4 +692,22 @@ export async function criarAnuncioDeVideoDoCarro(p: {
   if (!ad.ok || !ad.dados.id) return { ok: false, erro: `Anúncio de vídeo: ${ad.ok ? "a Meta não devolveu o id" : ad.erro}. O criativo ficou solto na conta e não gasta nada.` };
   if (!processado.pronto) avisos.push("A Meta ainda está processando o vídeo: o anúncio aparece no Gerenciador, a prévia pode demorar uns minutos.");
   return { ok: true, adId: ad.dados.id, fotos: 0, avisos };
+}
+
+/**
+ * A página que a pessoa mandou no WhatsApp (link do Facebook, @nome ou ID), conferida na Meta com os dois acessos.
+ * `erro` traz o que a Meta disse — é ele que explica página "liberada" que o sistema não enxerga.
+ */
+export async function paginaPeloLink(texto: string): Promise<{ ok: true; id: string; nome: string } | { ok: false; erro: string }> {
+  const t = texto.trim();
+  const m =
+    t.match(/facebook\.com\/profile\.php\?id=(\d+)/i) ??
+    t.match(/facebook\.com\/(?:pg\/)?([A-Za-z0-9.\-]{3,80})/i) ??
+    t.match(/\b(\d{8,25})\b/) ??
+    t.match(/@([A-Za-z0-9.\-]{3,80})/);
+  if (!m) return { ok: false, erro: "não achei link nem ID de página na mensagem" };
+  const r = await lerComOsDois<{ id?: string; name?: string }>(m[1], { fields: "id,name" });
+  const achada = r.dados.find((d) => d.id);
+  if (achada?.id) return { ok: true, id: String(achada.id), nome: String(achada.name ?? m[1]) };
+  return { ok: false, erro: r.erros[0] ?? "a Meta não devolveu a página" };
 }

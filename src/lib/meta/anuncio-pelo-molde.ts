@@ -163,6 +163,12 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
   }
   if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
   adsetId = conj.dados.id;
+  // Entra no cadastro já: o próximo carro do MESMO conjunto (lote) vai pra ele antes da próxima leitura da Meta.
+  await prisma.metaAdset.upsert({
+    where: { adAccountId_adsetId: { adAccountId: cfg.contaId, adsetId } },
+    create: { adAccountId: cfg.contaId, adsetId, campaignId: camp.ok ? camp.id : null, name: nomeDoConjunto, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: orcCents },
+    update: {},
+  }).catch(() => null);
   }
 
   // 2. O criativo (foto/carrossel ou vídeo) com a conversa do WhatsApp; sem ela se a Meta recusar.

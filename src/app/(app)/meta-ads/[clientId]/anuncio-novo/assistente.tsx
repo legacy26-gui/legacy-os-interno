@@ -29,6 +29,8 @@ const campo = "w-full px-3 py-2.5 rounded-lg border border-border bg-background 
 const PASSOS = ["Loja", "Onde", "Carro", "Fotos", "Cidade", "Legenda", "Conferir"] as const;
 const NOVO = "__novo";
 const NOVA = "__nova";
+const POR_CARRO = "__porcarro";
+const reaisEmCentavos = (v: string) => Math.round(Number(v.replace(/\./g, "").replace(",", ".")) * 100);
 
 export function Assistente(props: {
   clientId: string;
@@ -93,9 +95,13 @@ export function Assistente(props: {
   const [varios, setVarios] = useState(false);
   const [lote, setLote] = useState<CarroDoLote[]>([]);
   const [gerandoLote, setGerandoLote] = useState(false);
+  // Os conjuntos do lote (SUV, Sedan, Hatch…): cada carro escolhe o seu. Vazio = um conjunto por carro.
+  const [grupos, setGrupos] = useState<GrupoDoLote[]>([]);
+  const novoGrupo = (nome = ""): GrupoDoLote => ({ chave: Math.random().toString(36).slice(2), nome, verba: String(molde.orcamentoCents / 100).replace(".", ","), idadeMin: molde.idadeMin, idadeMax: molde.idadeMax, genero: molde.genero });
+  const mudarGrupo = (chave: string, m: Partial<GrupoDoLote>) => setGrupos((l) => l.map((g) => (g.chave === chave ? { ...g, ...m } : g)));
   const mudarCarro = (id: string, m: Partial<CarroDoLote> | ((c: CarroDoLote) => Partial<CarroDoLote>)) =>
     setLote((l) => l.map((c) => (c.id === id ? { ...c, ...(typeof m === "function" ? m(c) : m) } : c)));
-  const novoCarro = (nome = "", dados = ""): CarroDoLote => ({ id: Math.random().toString(36).slice(2), nome, dados, fotos: [], legenda: "", estado: "pendente" });
+  const novoCarro = (nome = "", dados = ""): CarroDoLote => ({ id: Math.random().toString(36).slice(2), nome, dados, fotos: [], legenda: "", estado: "pendente", grupo: POR_CARRO });
   async function fotosDoCarro(id: string, lista: FileList | null) {
     if (!lista) return;
     for (const arquivo of Array.from(lista).slice(0, 10)) {
@@ -122,6 +128,8 @@ export function Assistente(props: {
     setCriando(true);
     let campanhaDoLote: string | null = campanhaId !== NOVO && campanhaId !== NOVA ? campanhaId : null;
     let primeira = campanhaId === NOVA;
+    // Conjunto já criado neste lote (chave do grupo → id na Meta): os outros carros do grupo entram nele.
+    const criadosNoLote = new Map<string, string>(grupos.filter((g) => g.adsetId).map((g) => [g.chave, g.adsetId as string]));
     for (const c of lote) {
       if (c.estado === "ok") continue;
       mudarCarro(c.id, { estado: "criando", msg: undefined });
@@ -132,16 +140,20 @@ export function Assistente(props: {
         legenda: c.legenda,
         hashes: a.feedEStories ? [] : a.prontas.map((f) => f.hash as string),
         posicionamento: a.feedEStories ? { feed: a.feed!.hash as string, stories: a.stories!.hash as string } : null,
-        ajustes: conjuntoExistente ? null : { orcamentoCents: Math.round(Number(verba.replace(/\./g, "").replace(",", ".")) * 100), idadeMin, idadeMax, genero, nomeConjunto: null },
+        ajustes: destino(c).ajustes,
         video: null,
         cidade,
         raioKm: raio,
         campanhaId: primeira ? null : campanhaDoLote,
         campanhaNova: primeira ? { nome: nomeCampanha.trim(), objetivo } : null,
-        adsetId: conjuntoExistente?.id ?? null,
+        adsetId: destino(c).adsetId,
       });
       if (r.ok) {
         mudarCarro(c.id, { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined });
+        if (grupos.some((g) => g.chave === c.grupo) && !criadosNoLote.has(c.grupo)) {
+          criadosNoLote.set(c.grupo, r.adsetId);
+          mudarGrupo(c.grupo, { adsetId: r.adsetId });
+        }
         if (r.campanhaCriada) {
           campanhaDoLote = r.campanhaCriada.id;
           primeira = false;
@@ -156,6 +168,19 @@ export function Assistente(props: {
       }
     }
     setCriando(false);
+
+    // Pra onde vai cada carro: conjunto que já existe, conjunto do lote (criado no 1º carro dele) ou um próprio.
+    function destino(c: CarroDoLote) {
+      if (conjuntoExistente) return { adsetId: conjuntoExistente.id, ajustes: null };
+      if (c.grupo.startsWith("existe:")) return { adsetId: c.grupo.slice(7), ajustes: null };
+      const g = grupos.find((x) => x.chave === c.grupo);
+      if (g) {
+        const ja = criadosNoLote.get(g.chave);
+        if (ja) return { adsetId: ja, ajustes: null };
+        return { adsetId: null, ajustes: { orcamentoCents: reaisEmCentavos(g.verba), idadeMin: g.idadeMin, idadeMax: g.idadeMax, genero: g.genero, nomeConjunto: g.nome.trim() || null } };
+      }
+      return { adsetId: null, ajustes: { orcamentoCents: reaisEmCentavos(verba), idadeMin, idadeMax, genero, nomeConjunto: null } };
+    }
   }
   const loteOk = lote.length > 0 && lote.every((c) => c.nome.trim().length >= 2 && artesDe(c.fotos).prontas.length > 0 && c.fotos.every((f) => f.hash || f.erro));
   const loteComLegenda = lote.length > 0 && lote.every((c) => c.legenda.trim().length >= 10);
@@ -400,6 +425,42 @@ export function Assistente(props: {
                   </button>
                 ))}
               </div>
+              {varios && !conjuntoExistente && (
+                <div className="rounded-xl border border-accent/30 bg-accent/5 p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <p className="text-sm font-semibold">Conjuntos {grupos.length === 0 && <span className="font-normal text-foreground-muted">— nenhum: cada carro ganha o seu (nome do carro)</span>}</p>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {["SUV", "Sedan", "Hatch", "Picape"].filter((n) => !grupos.some((g) => g.nome === n)).map((n) => (
+                        <button key={n} type="button" onClick={() => setGrupos((l) => [...l, novoGrupo(n)])} className="text-xs px-2.5 py-1 rounded-full border border-border bg-surface hover:border-accent">+ {n}</button>
+                      ))}
+                      <button type="button" onClick={() => setGrupos((l) => [...l, novoGrupo()])} className="text-xs px-2.5 py-1 rounded-full border border-dashed border-accent/60 text-accent">+ Outro</button>
+                    </div>
+                  </div>
+                  {grupos.map((g) => (
+                    <div key={g.chave} className="rounded-lg border border-border bg-surface p-2.5 flex flex-wrap gap-2 items-end">
+                      <label className="flex flex-col gap-0.5 flex-1 min-w-[160px]"><span className="text-[11px] text-foreground-muted">Nome</span>
+                        <input className={campo} value={g.nome} placeholder="Nome do conjunto" onChange={(e) => mudarGrupo(g.chave, { nome: e.target.value })} /></label>
+                      <label className="flex flex-col gap-0.5 w-24"><span className="text-[11px] text-foreground-muted">R$/dia</span>
+                        <input className={campo} inputMode="decimal" value={g.verba} onChange={(e) => mudarGrupo(g.chave, { verba: e.target.value })} /></label>
+                      <div className="flex flex-col gap-0.5"><span className="text-[11px] text-foreground-muted">Idade</span>
+                        <div className="flex items-center gap-1">
+                          <input className={`${campo} w-16`} type="number" value={g.idadeMin} onChange={(e) => mudarGrupo(g.chave, { idadeMin: Number(e.target.value) })} />
+                          <span className="text-foreground-muted text-xs">a</span>
+                          <input className={`${campo} w-16`} type="number" value={g.idadeMax} onChange={(e) => mudarGrupo(g.chave, { idadeMax: Number(e.target.value) })} />
+                        </div>
+                      </div>
+                      <label className="flex flex-col gap-0.5 w-32"><span className="text-[11px] text-foreground-muted">Público</span>
+                      <select className={campo} value={g.genero} onChange={(e) => mudarGrupo(g.chave, { genero: e.target.value })}>
+                        <option value="todos">Todos</option>
+                        <option value="homens">Homens</option>
+                        <option value="mulheres">Mulheres</option>
+                      </select></label>
+                      <button type="button" onClick={() => { setGrupos((l) => l.filter((x) => x.chave !== g.chave)); setLote((l) => l.map((c) => (c.grupo === g.chave ? { ...c, grupo: POR_CARRO } : c))); }} className="p-2 text-foreground-muted hover:text-red-500 justify-self-end" aria-label="Tirar conjunto"><Trash2 size={15} /></button>
+                    </div>
+                  ))}
+                  {grupos.length > 0 && <p className="text-xs text-foreground-muted">Verba (R$/dia) · idade · público. Escolha em cada carro abaixo em qual conjunto ele entra.</p>}
+                </div>
+              )}
               {varios && (
                 <div className="flex flex-col gap-3">
                   {lote.map((c, i) => {
@@ -417,6 +478,16 @@ export function Assistente(props: {
                           )}
                           <button type="button" onClick={() => setLote((l) => l.filter((x) => x.id !== c.id))} className="p-2 rounded-lg text-foreground-muted hover:text-red-500" aria-label="Tirar carro"><Trash2 size={15} /></button>
                         </div>
+                        {!conjuntoExistente && (
+                          <label className="flex items-center gap-2 text-xs font-medium text-foreground-muted">
+                            Conjunto:
+                            <select className={`${campo} flex-1`} value={c.grupo} onChange={(e) => mudarCarro(c.id, { grupo: e.target.value })}>
+                              <option value={POR_CARRO}>Próprio (nome do carro)</option>
+                              {grupos.map((g) => <option key={g.chave} value={g.chave}>{g.nome || "(sem nome)"}</option>)}
+                              {campanhaId !== NOVA && conjuntosDaCampanha.map((x) => <option key={x.id} value={`existe:${x.id}`}>Já existe: {x.nome}{x.ativo ? "" : " (desligado)"}</option>)}
+                            </select>
+                          </label>
+                        )}
                         <input className={campo} value={c.dados} placeholder="Detalhes pra legenda (ano, km, preço…) — opcional" onChange={(e) => mudarCarro(c.id, { dados: e.target.value })} />
                         <div className="flex items-center gap-2 flex-wrap">
                           <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-semibold cursor-pointer hover:bg-surface-muted">
@@ -590,7 +661,7 @@ export function Assistente(props: {
                 <Linha k={varios ? "Carros" : "Carro"} v={varios ? `${lote.length} carros, um conjunto cada` : nome} />
                 <Linha k="Mídia" v={varios ? "por carro" : video ? "Vídeo" : feedEStories ? "Feed 1:1 + Stories 9:16" : prontas.length === 1 ? "1 foto" : `${prontas.length} fotos (carrossel)`} />
                 <Linha k="Campanha" v={campanhaId === NOVA ? `Nova: ${nomeCampanha}` : campanhaEscolhida?.nome ?? "Legacy — Carros"} />
-                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : varios ? "Um novo por carro (nome do carro)" : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
+                <Linha k="Conjunto" v={conjuntoExistente ? conjuntoExistente.nome : varios ? (grupos.length ? grupos.map((g) => g.nome).join(", ") + (lote.some((c) => c.grupo === POR_CARRO) ? " + próprios" : "") : "Um novo por carro (nome do carro)") : `Novo: ${nomeConjunto.trim() || nome || "o carro"}`} />
                 {!conjuntoExistente && <Linha k="Onde" v={cidade ? textoDoLocal(cidade, raio) : "—"} />}
                 {!conjuntoExistente && <Linha k="Verba" v={`R$ ${verba}/dia`} />}
                 {!conjuntoExistente && <Linha k="Público" v={`${idadeMin}–${idadeMax} anos · ${genero}`} />}
@@ -605,6 +676,7 @@ export function Assistente(props: {
                       <span className="w-5 shrink-0 text-foreground-muted">{i + 1}.</span>
                       <span className="flex-1 min-w-0">
                         <span className="font-medium">{c.nome}</span>
+                        <span className="text-xs text-foreground-muted"> → {c.grupo.startsWith("existe:") ? conjuntosDaCampanha.find((x) => `existe:${x.id}` === c.grupo)?.nome ?? "conjunto existente" : grupos.find((g) => g.chave === c.grupo)?.nome || (conjuntoExistente ? conjuntoExistente.nome : "conjunto próprio")}</span>
                         {c.msg && <span className={`block text-xs ${c.estado === "erro" ? "text-red-500" : "text-amber-600 dark:text-amber-400"}`}>{c.msg}</span>}
                       </span>
                       {c.estado === "criando" && <Loader2 size={16} className="animate-spin text-accent" />}
@@ -925,6 +997,8 @@ interface CarroDoLote {
   fotos: Midia[];
   legenda: string;
   estado: "pendente" | "criando" | "ok" | "erro";
+  /** POR_CARRO, a chave de um grupo do lote, ou "existe:<id>" (conjunto que já existe). */
+  grupo: string;
   msg?: string;
   link?: string;
 }
@@ -935,4 +1009,15 @@ function artesDe(fotos: Midia[]) {
   const feed = prontas.length === 2 ? prontas.find((f) => f.prop < 1.3) ?? null : null;
   const stories = prontas.length === 2 ? prontas.find((f) => f.prop >= 1.5) ?? null : null;
   return { prontas, feed, stories, feedEStories: !!(feed && stories && feed !== stories) };
+}
+
+interface GrupoDoLote {
+  chave: string;
+  nome: string;
+  verba: string;
+  idadeMin: number;
+  idadeMax: number;
+  genero: string;
+  /** Já criado na Meta (neste lote): os próximos carros do grupo entram nele. */
+  adsetId?: string;
 }

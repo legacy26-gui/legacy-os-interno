@@ -491,7 +491,19 @@ export function Assistente(props: {
                   )}
                 </div>
               </div>
+              {/* Um carro ou vários: com vários, os conjuntos (SUV, Sedan…) são montados no passo seguinte, então aqui não se repete. */}
               <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Quantos carros?</span>
+                <div className="flex gap-2">
+                  {([false, true] as const).map((v) => (
+                    <button key={String(v)} type="button" onClick={() => { setVarios(v); setAdsetId(NOVO); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-white border-accent" : "border-border"}`}>
+                      {v ? "Vários carros" : "Um carro"}
+                    </button>
+                  ))}
+                </div>
+                {varios && <p className="text-xs text-foreground-muted">Os conjuntos (verba, idade, público) você monta no próximo passo, junto com os carros.</p>}
+              </div>
+              {!varios && <div className="flex flex-col gap-1.5">
                 <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Conjunto{campanhaId === NOVA ? " na campanha nova" : campanhaEscolhida ? ` em “${campanhaEscolhida.nome}”` : ""}</span>
                 <div className="flex flex-col gap-1.5">
                   <Opcao ativo={adsetId === NOVO} onClick={() => setAdsetId(NOVO)} titulo="➕ Conjunto novo pro carro" sub="Você escolhe verba, idade, público e cidade — o resto vem do molde" />
@@ -499,8 +511,8 @@ export function Assistente(props: {
                     <Opcao key={c.id} ativo={adsetId === c.id} ligado={c.ativo} onClick={() => setAdsetId(c.id)} titulo={c.nome} sub={c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : undefined} />
                   ))}
                 </div>
-              </div>
-              {adsetId === NOVO && (
+              </div>}
+              {!varios && adsetId === NOVO && (
                 <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 grid sm:grid-cols-2 gap-3">
                   <p className="sm:col-span-2 text-sm font-semibold">Conjunto novo — ajuste se precisar</p>
                   <label className="sm:col-span-2 flex flex-col gap-1">

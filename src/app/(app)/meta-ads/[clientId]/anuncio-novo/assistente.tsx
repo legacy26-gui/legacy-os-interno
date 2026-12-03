@@ -1069,7 +1069,7 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
       setPaginas(r.paginas.map((p) => ({ id: p.id, nome: p.nome })));
       // A página com o nome da loja vem marcada (de 50 páginas, só uma é "Mega Multimarcas").
       const sug = paginaPeloNome(loja, r.paginas) ?? r.paginas.find((p) => p.sugerida) ?? (r.paginas.length === 1 ? r.paginas[0] : null);
-      if (!paginaPeloNome(loja, r.paginas)) setAcesso(await acessoDoSistemaNaMeta());
+      if (!paginaPeloNome(loja, r.paginas)) setAcesso(`${await acessoDoSistemaNaMeta()}${r.aviso ? ` — ${r.aviso}` : ""}`);
       if (sug && !paginaId) void escolherPagina(id, sug.id);
     } else setErro(r.erro);
   }

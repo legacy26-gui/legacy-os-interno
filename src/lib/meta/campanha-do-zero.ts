@@ -257,12 +257,15 @@ export async function paginasDaConta(
   const bms = [...new Set([...dono.dados.map((d) => d.business?.id), ...negocios.dados.flatMap((d) => daLista(d).map((x) => x.id))].filter((x): x is string => !!x))].slice(0, 10);
   for (const bm of bms) {
     for (const lado of ["owned_pages", "client_pages"]) {
-      const r = await lerComOsDois<Lista>(`${bm}/${lado}`, { fields: "id,name", limit: "200" });
-      for (const d of r.dados) por(portfolio, daLista(d));
+      const r = await todasAsPaginas(`${bm}/${lado}`);
+      por(portfolio, r.paginas);
+      erros.push(...r.erros.map((e) => `${lado}: ${e}`));
     }
   }
-  const minhas = await lerComOsDois<Lista>("me/accounts", { fields: "id,name", limit: "200" });
-  for (const d of minhas.dados) por(portfolio, daLista(d));
+  // As páginas atribuídas ao usuário do sistema (todas as folhas da lista: com 100+ páginas a 1ª folha não basta).
+  const minhas = await todasAsPaginas("me/accounts");
+  por(portfolio, minhas.paginas);
+  erros.push(...minhas.erros.map((e) => `páginas do usuário do sistema: ${e}`));
 
   // Os nomes das páginas dos anúncios (as que o portfólio não trouxe).
   const semNome = dosAnuncios.filter((id) => !portfolio.has(id) && !sugeridas.has(id));
@@ -308,7 +311,10 @@ export async function paginasDaConta(
       erro: `Não achei página nenhuma: a conta não lista página liberada, não tem anúncio, e o acesso do sistema não enxerga páginas no portfólio. Cole o ID da página abaixo, ou ligue a página à conta no Gerenciador de Negócios.${motivo ? ` (Meta: ${motivo})` : ""}`,
     };
   }
-  if (sugeridas.size === 0) return { ok: true, paginas, aviso: "Não sei qual é a página desta loja: escolha na lista do portfólio." };
+  if (sugeridas.size === 0) {
+    const motivo = [...new Set(erros)].slice(0, 2).join(" · ");
+    return { ok: true, paginas, aviso: `Não sei qual é a página desta loja: escolha na lista do portfólio.${motivo ? ` (A Meta recusou parte da busca: ${motivo})` : ""}` };
+  }
   if (promo.dados.every((d) => daLista(d).length === 0)) return { ok: true, paginas, aviso: "A Meta não lista a página como liberada pra esta conta. Se der erro ao criar, ligue a página à conta no Gerenciador de Negócios." };
   return { ok: true, paginas };
 }
@@ -717,4 +723,24 @@ export async function quemSouNaMeta(): Promise<string> {
   const [l, e] = await Promise.all([buscarNaGraph<{ id?: string; name?: string }>("me", { fields: "id,name" }), lerComTokenDeEscrita<{ id?: string; name?: string }>("me", { fields: "id,name" })]);
   const fmt = (r: typeof l) => (r.ok && r.dados.id ? `${r.dados.name ?? "?"} (${r.dados.id})` : `erro: ${r.ok ? "sem id" : r.erro.slice(0, 80)}`);
   return `leitura = ${fmt(l)} · escrita = ${fmt(e)}`;
+}
+
+/** Uma lista de páginas da Meta inteira (segue as folhas), com os dois acessos. */
+async function todasAsPaginas(caminho: string): Promise<{ paginas: Pagina[]; erros: string[] }> {
+  const paginas: Pagina[] = [];
+  const erros: string[] = [];
+  for (const ler of [buscarNaGraph, lerComTokenDeEscrita] as const) {
+    let depois: string | undefined;
+    for (let folha = 0; folha < 10; folha++) {
+      const r = await ler<Lista & { paging?: { cursors?: { after?: string }; next?: string } }>(caminho, { fields: "id,name", limit: "100", ...(depois ? { after: depois } : {}) });
+      if (!r.ok) {
+        erros.push(r.erro.slice(0, 160));
+        break;
+      }
+      paginas.push(...daLista(r.dados));
+      depois = r.dados.paging?.next ? r.dados.paging?.cursors?.after : undefined;
+      if (!depois) break;
+    }
+  }
+  return { paginas, erros };
 }

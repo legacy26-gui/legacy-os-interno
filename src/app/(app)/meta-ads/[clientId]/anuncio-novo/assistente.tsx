@@ -271,6 +271,17 @@ export function Assistente(props: {
       return { adsetId: null, ajustes: { orcamentoCents: reaisEmCentavos(verba), idadeMin, idadeMax, genero, nomeConjunto: null } };
     }
   }
+  // Por que o "Continuar" não libera, dito em palavras (antes o botão só ficava apagado).
+  const faltaNoLote = (() => {
+    if (lote.length === 0) return "Adicione pelo menos um carro.";
+    const semNome = lote.map((c, i) => (c.nome.trim().length < 2 ? i + 1 : 0)).filter(Boolean);
+    const semFoto = lote.map((c, i) => (artesDe(c.fotos).prontas.length === 0 ? i + 1 : 0)).filter(Boolean);
+    const subindo = lote.some((c) => c.fotos.some((f) => !f.hash && !f.erro));
+    if (semNome.length) return `Falta o nome do carro ${semNome.join(", ")}.`;
+    if (semFoto.length) return `Falta foto no carro ${semFoto.join(", ")} — ponha a foto, mande pelo banco de fotos, ou tire o carro (lixeira).`;
+    if (subindo) return "Esperando as fotos terminarem de subir…";
+    return null;
+  })();
   const loteOk = lote.length > 0 && lote.every((c) => c.nome.trim().length >= 2 && artesDe(c.fotos).prontas.length > 0 && c.fotos.every((f) => f.hash || f.erro));
   const loteComLegenda = lote.length > 0 && lote.every((c) => c.legenda.trim().length >= 10);
   const loteFeito = lote.length > 0 && lote.every((c) => c.estado === "ok");
@@ -907,6 +918,8 @@ export function Assistente(props: {
               <ChevronLeft size={16} /> Voltar
             </button>
             {passo < 6 && (
+              <div className="flex items-center gap-3">
+              {!podeAvancar && passo === 2 && varios && faltaNoLote && <span className="text-xs text-amber-600 dark:text-amber-400 text-right max-w-xs">{faltaNoLote}</span>}
               <button
                 type="button"
                 onClick={() => {
@@ -919,6 +932,7 @@ export function Assistente(props: {
               >
                 Continuar <ChevronRight size={16} />
               </button>
+              </div>
             )}
           </div>
         )}

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, ImagePlus, Loader2, MapPin, MessageCircle, Search, Sparkles, Trash2, TriangleAlert, Video } from "lucide-react";
-import { criarAnuncioNovo, salvarConfigDaLoja, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
+import { acessoDoSistemaNaMeta, criarAnuncioNovo, salvarConfigDaLoja, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
 import { listarNumeros, listarPaginas } from "@/lib/actions/campanha-do-zero";
 import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 import { gerarLegenda } from "@/lib/actions/rascunho";
@@ -1056,6 +1056,7 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [acesso, setAcesso] = useState<string | null>(null);
 
   async function carregarPaginas(id: string) {
     setContaId(id);
@@ -1068,6 +1069,7 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
       setPaginas(r.paginas.map((p) => ({ id: p.id, nome: p.nome })));
       // A página com o nome da loja vem marcada (de 50 páginas, só uma é "Mega Multimarcas").
       const sug = paginaPeloNome(loja, r.paginas) ?? r.paginas.find((p) => p.sugerida) ?? (r.paginas.length === 1 ? r.paginas[0] : null);
+      if (!paginaPeloNome(loja, r.paginas)) setAcesso(await acessoDoSistemaNaMeta());
       if (sug && !paginaId) void escolherPagina(id, sug.id);
     } else setErro(r.erro);
   }
@@ -1110,6 +1112,11 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
             {paginas?.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
           </select>
         </label>
+      )}
+      {acesso && (
+        <p className="text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+          Não achei página com o nome da loja. O sistema entra na Meta como: <strong>{acesso}</strong>. A página precisa estar atribuída a ESSE usuário no Gerenciador de Negócios.
+        </p>
       )}
       {numeros.length > 0 && (
         <label className="flex flex-col gap-1">

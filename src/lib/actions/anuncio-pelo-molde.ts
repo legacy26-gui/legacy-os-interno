@@ -152,3 +152,10 @@ export async function criarAnuncioNovo(p: {
     return r;
   });
 }
+
+/** Com qual usuário o sistema entra na Meta (pra explicar página liberada que não aparece). */
+export async function acessoDoSistemaNaMeta(): Promise<string> {
+  await requireModuleAccess("clientes");
+  const { quemSouNaMeta } = await import("@/lib/meta/campanha-do-zero");
+  return quemSouNaMeta();
+}

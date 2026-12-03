@@ -711,3 +711,10 @@ export async function paginaPeloLink(texto: string): Promise<{ ok: true; id: str
   if (achada?.id) return { ok: true, id: String(achada.id), nome: String(achada.name ?? m[1]) };
   return { ok: false, erro: r.erros[0] ?? "a Meta não devolveu a página" };
 }
+
+/** Com qual usuário o sistema entra na Meta (leitura e escrita): é o que explica página "liberada" que não aparece. */
+export async function quemSouNaMeta(): Promise<string> {
+  const [l, e] = await Promise.all([buscarNaGraph<{ id?: string; name?: string }>("me", { fields: "id,name" }), lerComTokenDeEscrita<{ id?: string; name?: string }>("me", { fields: "id,name" })]);
+  const fmt = (r: typeof l) => (r.ok && r.dados.id ? `${r.dados.name ?? "?"} (${r.dados.id})` : `erro: ${r.ok ? "sem id" : r.erro.slice(0, 80)}`);
+  return `leitura = ${fmt(l)} · escrita = ${fmt(e)}`;
+}

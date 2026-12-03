@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { CARTEIRA_NO_META, escopoDaCarteira, type PessoaDaCasa } from "@/lib/carteira";
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
-import { criarAnuncioDeVideoDoCarro, criarAnuncioDoCarro, criarEstrutura, paginaPeloLink, paginasDaConta } from "@/lib/meta/campanha-do-zero";
+import { criarAnuncioDeVideoDoCarro, criarAnuncioDoCarro, criarEstrutura, paginaPeloLink, paginasDaConta, quemSouNaMeta } from "@/lib/meta/campanha-do-zero";
 import { paginaPeloNome } from "@/lib/meta/nomes-padrao";
 import { buscarLocais } from "@/lib/meta/publico-do-conjunto";
 import { gerarLegendaDoCarro } from "@/lib/meta/legenda-do-rascunho";
@@ -257,7 +257,7 @@ async function avancar(pessoa: Pessoa, p: Pedido, agora: Date, aviso = ""): Prom
       const nomesVistos = opcoes.map((o) => o.nome).join(", ");
       return (
         `${aviso}Não achei nenhuma página com o nome da ${negrito(p.lojaNome ?? "")} entre as ${opcoes.length} que o acesso do sistema enxerga nesta conta${opcoes.length ? ` (${nomesVistos.slice(0, 200)})` : ""}. ` +
-        `${r.ok && r.aviso ? `(${r.aviso}) ` : ""}Se você sabe qual é, *manda o link da página do Facebook* (facebook.com/…) que eu confiro e guardo.\n\n` +
+        `${r.ok && r.aviso ? `(${r.aviso}) ` : ""}O sistema entra na Meta como: ${await quemSouNaMeta()}.\n\nSe você sabe qual é, *manda o link da página do Facebook* (facebook.com/…) que eu confiro e guardo.\n\n` +
         `Qual a página do Facebook da ${negrito(p.lojaNome ?? "")}? ` +
         (opcoes.length ? `Responde com o número:\n${listaNumerada(opcoes)}\n\nOu ` : `${r.ok ? "" : `(${r.erro}) `}`) +
         `manda o ID: ${negrito("página 1234567890")}.`
@@ -415,7 +415,7 @@ export async function tratarCampanhaDoZero(
     if (!r.ok) {
       return {
         resposta:
-          `Não consegui abrir essa página pelo acesso do sistema (Meta: ${r.erro.slice(0, 200)}). ` +
+          `Não consegui abrir essa página pelo acesso do sistema (Meta: ${r.erro.slice(0, 200)}).\nO sistema entra na Meta como: ${await quemSouNaMeta()}.\n` +
           `Isso quer dizer que o usuário do sistema da Legacy ainda não tem essa página: no Gerenciador de Negócios, Usuários do sistema → Atribuir ativos → Páginas.`,
       };
     }

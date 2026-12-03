@@ -159,3 +159,14 @@ export async function acessoDoSistemaNaMeta(): Promise<string> {
   const { quemSouNaMeta } = await import("@/lib/meta/campanha-do-zero");
   return quemSouNaMeta();
 }
+
+/** A página pelo ID ou link do Facebook (quando ela não aparece na lista): confere na Meta e devolve id + nome. */
+export async function paginaPorId(clientId: string, texto: string): Promise<{ ok: boolean; erro?: string; id?: string; nome?: string }> {
+  return seguro(async () => {
+    if (!(await podeNaLoja(clientId))) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    const { paginaPeloLink, quemSouNaMeta } = await import("@/lib/meta/campanha-do-zero");
+    const r = await paginaPeloLink(String(texto ?? ""));
+    if (r.ok) return { ok: true, id: r.id, nome: r.nome };
+    return { ok: false, erro: `A Meta não abriu essa página pelo acesso do sistema (${r.erro.slice(0, 160)}). Acesso usado: ${await quemSouNaMeta()}.` };
+  });
+}

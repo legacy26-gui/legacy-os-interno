@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, ExternalLink, ImagePlus, Loader2, MapPin, MessageCircle, Search, Sparkles, Trash2, TriangleAlert, Video } from "lucide-react";
-import { acessoDoSistemaNaMeta, criarAnuncioNovo, salvarConfigDaLoja, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
+import { acessoDoSistemaNaMeta, criarAnuncioNovo, paginaPorId, salvarConfigDaLoja, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
 import { listarNumeros, listarPaginas } from "@/lib/actions/campanha-do-zero";
 import { procurarLocais } from "@/lib/actions/publico-do-conjunto";
 import { gerarLegenda } from "@/lib/actions/rascunho";
@@ -1071,6 +1071,22 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [acesso, setAcesso] = useState<string | null>(null);
+  const [idDaPagina, setIdDaPagina] = useState("");
+  const [buscandoId, setBuscandoId] = useState(false);
+  const [erroId, setErroId] = useState<string | null>(null);
+  async function puxarPeloId() {
+    if (!idDaPagina.trim()) return;
+    setBuscandoId(true);
+    setErroId(null);
+    const r = await paginaPorId(clientId, idDaPagina.trim());
+    setBuscandoId(false);
+    if (!r.ok || !r.id) return setErroId(r.erro ?? "Não achei essa página.");
+    const nova = { id: r.id, nome: r.nome ?? r.id };
+    setPaginas((l) => [nova, ...(l ?? []).filter((p) => p.id !== nova.id)]);
+    setAcesso(null);
+    setIdDaPagina("");
+    await escolherPagina(contaId, nova.id);
+  }
 
   async function carregarPaginas(id: string) {
     setContaId(id);
@@ -1126,6 +1142,18 @@ function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clie
             {paginas?.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
           </select>
         </label>
+      )}
+      {contaId && (
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-foreground-muted">Não está na lista? Puxe pelo ID ou link da página</span>
+          <div className="flex gap-2">
+            <input className={campo} value={idDaPagina} placeholder="103606989051218 ou facebook.com/…" onChange={(e) => setIdDaPagina(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void puxarPeloId(); } }} />
+            <button type="button" onClick={() => void puxarPeloId()} disabled={buscandoId || !idDaPagina.trim()} className="px-4 rounded-lg border border-border text-sm font-semibold disabled:opacity-50">
+              {buscandoId ? <Loader2 size={14} className="animate-spin" /> : "Puxar"}
+            </button>
+          </div>
+          {erroId && <p className="text-xs text-red-500">{erroId}</p>}
+        </div>
       )}
       {acesso && (
         <p className="text-xs rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2">

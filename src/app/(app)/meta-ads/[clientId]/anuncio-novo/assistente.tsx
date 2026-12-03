@@ -119,7 +119,7 @@ export function Assistente(props: {
       const fd = new FormData();
       fd.set("clientId", clientId);
       fd.set("foto", arquivo);
-      const r = await subirFotoDaLoja(fd);
+      const r = await subirComPrazo(fd);
       mudarCarro(id, (c) => ({ fotos: c.fotos.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)) }));
     }
   }
@@ -134,7 +134,7 @@ export function Assistente(props: {
       const fd = new FormData();
       fd.set("clientId", clientId);
       fd.set("foto", arquivo);
-      const r = await subirFotoDaLoja(fd);
+      const r = await subirComPrazo(fd);
       setBanco((b) => b.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)));
     }
   }
@@ -317,7 +317,7 @@ export function Assistente(props: {
       const fd = new FormData();
       fd.set("clientId", clientId);
       fd.set("foto", arquivo);
-      const r = await subirFotoDaLoja(fd);
+      const r = await subirComPrazo(fd);
       setFotos((f) => f.map((x) => (x.url === url ? { ...x, hash: r.hash ?? null, erro: r.ok ? undefined : r.erro } : x)));
     }
     setSubindo(null);
@@ -1241,4 +1241,19 @@ function raizDoArquivo(nome: string): string {
     .replace(/\b\d{1,2}\b/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Sobe uma foto com prazo: se a chamada cair (tempo esgotado, rede, a Meta segurando), devolve o erro em vez de deixar
+ * a foto "carregando" pra sempre.
+ */
+async function subirComPrazo(fd: FormData): Promise<{ ok: boolean; erro?: string; hash?: string }> {
+  try {
+    return await Promise.race([
+      subirFotoDaLoja(fd),
+      new Promise<{ ok: boolean; erro: string }>((ok) => setTimeout(() => ok({ ok: false, erro: "Demorou demais — tira e manda de novo" }), 90_000)),
+    ]);
+  } catch {
+    return { ok: false, erro: "Não subiu (conexão caiu) — tira e manda de novo" };
+  }
 }

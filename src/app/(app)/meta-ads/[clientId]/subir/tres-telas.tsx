@@ -230,7 +230,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
       const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
       const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
       muda(f.chave, { estado: "subindo", msg: undefined, nome });
-      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: nome, legenda: (f.legenda ?? legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
       muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);

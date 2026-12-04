@@ -9,7 +9,7 @@ import {
   UserCog, CalendarClock, LifeBuoy, Settings,
   Gauge, ClipboardList, BookOpen, ChevronDown, Menu, X, FileBarChart, BarChart3, Waves, ClipboardPen,
   Trophy, Video, Car, Lightbulb, BellRing, TrendingUp, Megaphone, Sparkles,
-  PanelLeftClose, PanelLeftOpen, CheckCheck,
+  PanelLeftClose, PanelLeftOpen, CheckCheck, HeartHandshake,
 } from "lucide-react";
 import type { Empresa, Role } from "@/generated/prisma/enums";
 import { canAccessModule, ehIgor, moduleServesEmpresa, type ModuleKey } from "@/lib/permissions";
@@ -37,6 +37,7 @@ const TOP_ITEMS: NavLeaf[] = [
   { href: "/alertas", label: "Alertas", icon: BellRing, module: null },
   { href: "/meu-dia", label: "Meu Dia", icon: ClipboardList, module: "clientes", tambemAtivoEm: ["/gestao-contas", "/relatorios/aprovar"] },
   { href: "/marcar-venda", label: "Marcar Venda", icon: Car, module: "gestao-contas" },
+  { href: "/relacionamento", label: "Relacionamento", icon: HeartHandshake, module: "relacionamento" },
 ];
 
 // Menu completo (Admin/Gerente), organizado em pastas.
@@ -100,6 +101,7 @@ const NAV_GROUPS: NavGroup[] = [
 const EXTRA_ITEMS: NavLeaf[] = [
   { href: "/formularios", label: "Formulários", icon: ClipboardPen, module: "formularios" },
   { href: "/gravacoes", label: "Gravações", icon: Video, module: "gravacoes" },
+  { href: "/relacionamento", label: "Relacionamento", icon: HeartHandshake, module: "relacionamento" },
 ];
 
 // Menu mínimo do Gestor de Tráfego: só o essencial pra trabalhar no dia a dia.

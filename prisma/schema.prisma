@@ -82,6 +82,8 @@ model User {
   tarefasQueCriou      Tarefa[]               @relation("TarefaCriadaPor")
   visitasRegistradas   VisitaDaLoja[]         @relation("QuemVisitou")
 
+  relResponsavel RelRegistro[] @relation("RelResponsavel")
+  relCriados     RelRegistro[] @relation("RelCriador")
   @@map("users")
 }
 
@@ -738,6 +740,11 @@ model Client {
   vendasAguardando      VendaAguardandoDados[]
 
   anuncioDaLoja AnuncioDaLoja?
+  relRegistros    RelRegistro[]
+  /// Relacionamento: o proprietário e as datas do calendário de encantamento.
+  donoNome        String?
+  donoAniversario DateTime? @db.Date
+  lojaAniversario DateTime? @db.Date
   @@map("clients")
   estoqueDaLoja EstoqueDaLoja?
   estoqueCarros EstoqueCarro[]
@@ -2520,4 +2527,37 @@ model AnuncioDaLoja {
   atualizadoEm DateTime @default(now()) @updatedAt
 
   @@map("anuncio_da_loja")
+}
+
+/// LEGACY RELATIONSHIP: tudo o que o relacionamento registra, num lugar só. O `tipo` diz o que é:
+/// visita · ligacao · reuniao · retorno · compromisso (agenda) · intervencao (problema) · oportunidade · indicacao · acao.
+/// O que é próprio de cada tipo (pessoas da visita, plano de solução, dados da loja indicada…) vai em `dados`.
+model RelRegistro {
+  id            String    @id @default(cuid())
+  tipo          String
+  clientId      String?
+  client        Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  titulo        String
+  descricao     String?   @db.Text
+  /// aberto · andamento · resolvido · cancelado (agenda: aberto = agendado, resolvido = feito)
+  status        String    @default("aberto")
+  /// alta · media · baixa
+  prioridade    String    @default("media")
+  /// Quando vai acontecer (agenda) ou o prazo (intervenção, oportunidade).
+  quando        DateTime?
+  feitoEm       DateTime?
+  responsavelId String?
+  responsavel   User?     @relation("RelResponsavel", fields: [responsavelId], references: [id], onDelete: SetNull)
+  dados         Json?
+  /// sistema · whatsapp
+  origem        String    @default("sistema")
+  criadoPorId   String?
+  criadoPor     User?     @relation("RelCriador", fields: [criadoPorId], references: [id], onDelete: SetNull)
+  criadoEm      DateTime  @default(now())
+  atualizadoEm  DateTime  @default(now()) @updatedAt
+
+  @@index([tipo, status])
+  @@index([clientId, criadoEm])
+  @@index([quando])
+  @@map("rel_registros")
 }

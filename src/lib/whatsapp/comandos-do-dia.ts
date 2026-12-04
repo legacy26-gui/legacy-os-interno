@@ -15,6 +15,7 @@ import { acharLojaNoTexto, type AcaoDeComercial, type LojaDaPessoa } from "./pau
 import { anotar } from "./trilha";
 import { avisarGestorDaEntrega } from "@/lib/gravacoes-aviso";
 import { registrarVisita as gravarVisita } from "@/lib/visitas-registro";
+import { qualFraseRel, corpoDaFrase, satisfacaoDaFrase, lerIndicacao, type FraseRel } from "@/lib/relacionamento/frases";
 
 // Registrar o dia a dia pelo WhatsApp, no privado do robô: "visitei a Vilela", "anota na Vilela: …", "gravei na Vilela, 3
 // carros", "entreguei", "mandei o relatório da Vilela", "acessos do cliente X completos" e, só pro dono, "reunião com a
@@ -52,6 +53,7 @@ export interface ComandoRespondido {
     | "relatorio"
     | "etapa"
     | "pergunta"
+    | "relacionamento"
     | "sem-acesso"
     | "comercial-pediu-confirmacao";
   resposta: string;
@@ -796,6 +798,66 @@ export async function executarComercial(
   };
 }
 
+// ─────────────────────────── Legacy Relationship ───────────────────────────
+
+async function registrarNoRelacionamento(pessoa: PessoaDoComando, tipo: FraseRel, texto: string, agora: Date): Promise<ComandoRespondido | null> {
+  const corpo = corpoDaFrase(texto);
+  const titulo = (corpo || texto).split("\n")[0].slice(0, 120);
+  const base = { responsavelId: pessoa.id, criadoPorId: pessoa.id, origem: "whatsapp" };
+  const pronto = (resposta: string): ComandoRespondido => ({ tipo: "relacionamento", pendente: null, resposta });
+
+  if (tipo === "indicacao") {
+    const ind = lerIndicacao(texto);
+    const por = ind.indicadaPor ? (await acharLoja(pessoa, ind.indicadaPor, false, "")) : null;
+    const clientId = por && "loja" in por ? por.loja.id : null;
+    await prisma.relRegistro.create({
+      data: { ...base, tipo: "indicacao", clientId, titulo: ind.lojaIndicada?.slice(0, 120) || titulo, descricao: corpo || null, dados: { lojaIndicada: ind.lojaIndicada, dono: ind.dono, telefone: ind.telefone, cidade: ind.cidade } },
+    });
+    return pronto(`🎯 Indicação registrada: ${negrito(ind.lojaIndicada ?? titulo)}` + (ind.dono ? ` · dono ${ind.dono}` : "") + (ind.telefone ? ` · ${ind.telefone}` : "") + (clientId && por && "loja" in por ? `\nIndicada pela ${negrito(por.loja.nome)}.` : "") + `\nTá no Legacy Relationship → Indicações.`);
+  }
+
+  // Os outros tipos precisam da loja: procura só na parte antes do ":" (ou na frase toda).
+  const cabeca = texto.includes(":") ? texto.slice(0, texto.indexOf(":")) : texto;
+  const achada = (await acharLoja(pessoa, cabeca, false, "")) ?? (await acharLoja(pessoa, texto, tipo !== "agendar", "de qual loja"));
+  if (!achada) return null; // "agendar reunião com fulano" sem loja: segue pro comercial.
+  if ("resposta" in achada) return { tipo: "pergunta", pendente: null, resposta: achada.resposta };
+  const loja = achada.loja;
+  const t = dobrado(texto);
+
+  if (tipo === "resolvido") {
+    const aberto = await prisma.relRegistro.findFirst({ where: { clientId: loja.id, tipo: "intervencao", status: { in: ["aberto", "andamento"] } }, orderBy: { criadoEm: "desc" } });
+    if (!aberto) return pronto(`Não tem problema aberto na ${negrito(loja.nome)}. ✨`);
+    await prisma.relRegistro.update({ where: { id: aberto.id }, data: { status: "resolvido", feitoEm: agora } });
+    return pronto(`✅ Resolvido: “${aberto.titulo}” na ${negrito(loja.nome)}. Lembra de validar com o cliente.`);
+  }
+  if (tipo === "agendar") {
+    const qual = (t.match(/\b(visita|ligacao|retorno|reuniao)\b/)?.[1] ?? "visita") as "visita" | "ligacao" | "retorno" | "reuniao";
+    const dia = lerDiaFuturo(t, agora);
+    const hora = lerHora(texto);
+    const quando = dia ? new Date(Date.UTC(dia.y, dia.m - 1, dia.d, (hora?.h ?? 9) + 3, hora?.min ?? 0)) : null; // Brasília = UTC-3
+    const rot = { visita: "Visita", ligacao: "Ligação", retorno: "Retorno", reuniao: "Reunião" }[qual];
+    await prisma.relRegistro.create({ data: { ...base, tipo: qual, clientId: loja.id, titulo: `${rot} — ${loja.nome}`, descricao: texto.includes(":") ? corpo : null, quando } });
+    const q = quando ? quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "sem data (me manda o dia que eu ajusto)";
+    return pronto(`📅 ${rot} agendada: ${negrito(loja.nome)} — ${q}.\nTá na Agenda do Legacy Relationship.`);
+  }
+  if (tipo === "ligacao") {
+    const satisfacao = satisfacaoDaFrase(texto) ?? undefined;
+    const nota = corpo && corpo !== texto.trim() ? corpo : notaDaVisita(texto);
+    await prisma.relRegistro.create({ data: { ...base, tipo: "ligacao", clientId: loja.id, titulo: `Ligação — ${loja.nome}`, descricao: nota, status: "resolvido", feitoEm: agora, quando: agora, dados: satisfacao ? { satisfacao } : undefined } });
+    return pronto(`📞 Ligação registrada: ${negrito(loja.nome)}.` + (nota ? `\n📝 “${nota.slice(0, 200)}”` : "") + (satisfacao ? `\n😊 Satisfação ${satisfacao}/5` : ""));
+  }
+  const urgente = /\b(urgente|grave|critico|cancelar|cancelamento|sair)\b/.test(t);
+  const descricao = corpo && corpo !== texto.trim() ? corpo : null;
+  await prisma.relRegistro.create({
+    data: { ...base, tipo, clientId: loja.id, titulo: descricao ? descricao.slice(0, 120) : titulo, descricao, prioridade: urgente ? "alta" : "media" },
+  });
+  return pronto(
+    tipo === "intervencao"
+      ? `🛠️ Problema registrado na ${negrito(loja.nome)}${urgente ? " — *prioridade alta*" : ""}.\nTá em Intervenções; quando resolver, marca lá ou me manda *resolvido na ${loja.nome}*.`
+      : `💎 Oportunidade registrada na ${negrito(loja.nome)}.\nTá no funil de Oportunidades do Legacy Relationship.`,
+  );
+}
+
 // ─────────────────────────── a porta de entrada ────────────────────────────
 
 /**
@@ -808,6 +870,15 @@ export async function tratarComandoDoDia(
   agora: Date,
   messageId?: string | null,
 ): Promise<ComandoRespondido | null> {
+  // Legacy Relationship: problema, oportunidade, indicação, ligação e agendamento caem direto na área do relacionamento.
+  const rel = canAccessModule(pessoa.role as "ADMIN", "relacionamento", pessoa.email) ? qualFraseRel(texto) : null;
+  if (rel) {
+    const r = await registrarNoRelacionamento(pessoa, rel, texto, agora);
+    if (r) {
+      await anotar(messageId, `privado ${primeiroNome(pessoa.name)}`, "comando-do-dia", `relacionamento ${rel}`);
+      return r;
+    }
+  }
   const comando = qualComando(texto, agora);
   if (!comando) return null;
 

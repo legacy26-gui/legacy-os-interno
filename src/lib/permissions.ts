@@ -19,6 +19,7 @@ export const MODULES = [
   "configuracoes",
   "gravacoes",
   "studio",
+  "relacionamento",
 ] as const;
 
 export type ModuleKey = (typeof MODULES)[number];
@@ -57,6 +58,8 @@ const MODULE_ACCESS: Record<ModuleKey, Role[]> = {
   // o carro chega, e fazer a arte depender de outra pessoa é o que faz o
   // anúncio sair dois dias depois. A revisão continua sendo da direção.
   studio: ["ADMIN", "GERENTE", "GESTOR_TRAFEGO"],
+  // Legacy Relationship: relacionamento, oportunidades e problemas das lojas. Direção + o Brendon (ver ACESSOS_POR_PESSOA).
+  relacionamento: ["ADMIN", "GERENTE"],
 };
 
 // Quais telas existem em cada empresa.
@@ -113,6 +116,7 @@ const ROUTE_MODULE: { prefix: string; module: ModuleKey }[] = [
   // Treinamentos, mas a gravação pode.
   { prefix: "/gravacoes", module: "gravacoes" },
   { prefix: "/studio", module: "studio" },
+  { prefix: "/relacionamento", module: "relacionamento" },
   { prefix: "/suporte", module: "suporte" },
   { prefix: "/gestao-contas", module: "gestao-contas" },
   // O ranking das lojas vive fora de /gestao-contas pra ser uma aba própria no
@@ -160,6 +164,13 @@ export function ehAndrielli(email: string | null | undefined): boolean {
 
 // O Igor (videomaker, gerência): recebe o aviso das gravações do dia pelo WhatsApp e marca "enviei" quando entrega.
 // Mesma lógica do e-mail da Andrielli: pelo começo do endereço, dentro do domínio da agência.
+// O Brendon: responsável pelo relacionamento (Legacy Relationship). Mesma regra de e-mail das outras pessoas.
+export function ehBrendon(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const e = email.toLowerCase();
+  return /^brend/i.test(e) && e.endsWith("@legacydigital.com");
+}
+
 export function ehIgor(email: string | null | undefined): boolean {
   if (!email) return false;
   const e = email.toLowerCase();
@@ -173,7 +184,10 @@ export function ehIgor(email: string | null | undefined): boolean {
 //
 // A estrutura fica de pé pra quando alguém precisar mesmo de um módulo fora do
 // cargo — é só acrescentar { quem, modulos }.
-const ACESSOS_POR_PESSOA: { quem: (email: string) => boolean; modulos: ModuleKey[] }[] = [];
+const ACESSOS_POR_PESSOA: { quem: (email: string) => boolean; modulos: ModuleKey[] }[] = [
+  // O Brendon cuida do relacionamento com as lojas (dezembro/2026): a área dele, qualquer que seja o cargo.
+  { quem: (e) => ehBrendon(e), modulos: ["relacionamento"] },
+];
 
 export function canAccessModule(role: Role, module: ModuleKey, email?: string | null): boolean {
   // O Igor (videomaker) só vê Gravações — pedido do Guilherme. Vale antes do cargo.

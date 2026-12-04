@@ -37,12 +37,17 @@ const ABAS = [
   { href: "/relacionamento/oportunidades", rotulo: "Oportunidades", emoji: "💎" },
   { href: "/relacionamento/indicacoes", rotulo: "Indicações", emoji: "🎯" },
   { href: "/relacionamento/acoes", rotulo: "Ações comerciais", emoji: "🎪" },
+  { href: "/relacionamento/onboarding", rotulo: "Onboarding", emoji: "🚀" },
+  { href: "/relacionamento/saude", rotulo: "Health Score", emoji: "❤️" },
+  { href: "/relacionamento/mapa", rotulo: "Mapa e viagens", emoji: "🗺️" },
+  { href: "/relacionamento/encantamento", rotulo: "Encantamento", emoji: "🎂" },
+  { href: "/relacionamento/relatorios", rotulo: "Relatórios", emoji: "📊" },
 ];
 
 export function AbasDoRelacionamento() {
   const p = usePathname();
   return (
-    <nav className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
+    <nav className="flex flex-wrap gap-1.5">
       {ABAS.map((a) => {
         const ativa = a.href === "/relacionamento" ? p === a.href : p.startsWith(a.href);
         return (

@@ -6,6 +6,9 @@ import { diaDaCasaComoData, segundaDaSemana } from "@/lib/dia-da-casa";
 import { ehIgor } from "@/lib/permissions";
 import { montarPainelDoDia } from "@/lib/meta/painel-do-dia";
 import { AVISOS_DE_CANSACO_LIGADOS } from "@/lib/meta/criativo-cansado";
+import { bloco, mensagem, SEPARA_BLOCOS } from "@/lib/whatsapp/formato";
+import { blocoDosOnboardings } from "@/lib/onboarding/avisos";
+import { blocoDoRelacionamento } from "@/lib/relacionamento/aviso-da-manha";
 
 // O que entra na mensagem das 8h30, além das tarefas (ver robo.ts):
 //
@@ -35,7 +38,7 @@ export async function resumoDaGestora(userId: string, agora: Date): Promise<stri
   const parado = painel.lojas.filter((l) => l.projecao.ritmo === "parado");
   const artes = AVISOS_DE_CANSACO_LIGADOS ? painel.criativos.filter((c) => c.diagnostico.estado === "cansado") : [];
 
-  const linhas: string[] = [`🏪 *Sua carteira:* ${clientes.length} ${clientes.length === 1 ? "loja" : "lojas"} pra conferir hoje no Meu Dia.`];
+  const linhas: string[] = [];
 
   const verba: string[] = [];
   for (const l of cobrancaVencida) verba.push(`• ${l.nome} — cobrei o Pix e não veio`);
@@ -43,9 +46,9 @@ export async function resumoDaGestora(userId: string, agora: Date): Promise<stri
   if (aguardando.length) verba.push(`• ${aguardando.length === 1 ? "1 loja esperando" : `${aguardando.length} lojas esperando`} a verba cair (${lista(aguardando.map((l) => l.nome), 3)})`);
   if (acelerado.length) verba.push(`• gastando acima do combinado: ${lista(acelerado.map((l) => l.nome), 4)}`);
   if (parado.length) verba.push(`• verba sobrando: ${lista(parado.map((l) => l.nome), 4)}`);
-  linhas.push(verba.length ? `\n💰 *Verba:*\n${verba.join("\n")}` : `\n💰 *Verba:* nenhum alerta. ✅`);
+  linhas.push(verba.length ? `💰 *Verba*\n${verba.join("\n")}` : `💰 Verba: tudo certo ✅`);
 
-  if (artes.length) linhas.push(`\n🎨 *Artes cansadas:* ${artes.length} (${lista([...new Set(artes.map((a) => a.loja))], 4)})`);
+  if (artes.length) linhas.push(`🎨 Artes cansadas: *${artes.length}* (${lista([...new Set(artes.map((a) => a.loja))], 4)})`);
 
   // Relatórios da semana: só lojas com conta de anúncio (sem conta não há número pra mandar).
   const comConta = clientes.filter((c) => c.metaAdAccounts.length > 0);
@@ -54,11 +57,11 @@ export async function resumoDaGestora(userId: string, agora: Date): Promise<stri
     const enviados = new Set((await prisma.relatorioEnviado.findMany({ where: { semana, clientId: { in: comConta.map((c) => c.id) } }, select: { clientId: true } })).map((e) => e.clientId));
     const faltam = comConta.filter((c) => !enviados.has(c.id));
     const dow = diaDaCasaComoData(agora).getUTCDay(); // 1 = segunda
-    if (faltam.length === 0) linhas.push(`\n📊 *Relatórios da semana:* todos enviados. ✅`);
-    else if (dow === 1) linhas.push(`\n📊 *Relatórios:* hoje é dia — ${faltam.length} ${faltam.length === 1 ? "loja" : "lojas"} (o robô manda; depois confira no Meu Dia).`);
-    else linhas.push(`\n📊 *Relatórios da semana ainda pendentes (${faltam.length}):* ${lista(faltam.map((c) => c.companyName), 6)}`);
+    if (faltam.length === 0) linhas.push(`📊 Relatórios da semana: todos enviados ✅`);
+    else if (dow === 1) linhas.push(`📊 Relatórios: *hoje é dia* — ${faltam.length} ${faltam.length === 1 ? "loja" : "lojas"} (o robô manda)`);
+    else linhas.push(`📊 *Relatório pendente* (${faltam.length})\n${faltam.slice(0, 6).map((c) => `• ${c.companyName}`).join("\n")}${faltam.length > 6 ? `\n• e mais ${faltam.length - 6}` : ""}`);
   }
-  return linhas.join("\n");
+  return bloco("🏪", "Sua carteira", [linhas.join("\n\n")], { conta: `${clientes.length} ${clientes.length === 1 ? "loja" : "lojas"}`, dica: "Detalhes no Meu Dia" });
 }
 
 /** As gravações e entregas do dia do Igor, ou null se não há nada. */
@@ -84,11 +87,11 @@ export async function resumoDoIgor(agora: Date): Promise<string | null> {
   const partes: string[] = [];
   if (gravacoesDeHoje.length) {
     const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
-    partes.push(`🎥 *Gravações de hoje:*\n${gravacoesDeHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (${hora(g.gravadoEm)})`).join("\n")}\n\nGravou? Responde *gravado Vilela* (com o nome da loja) — ou *gravado tudo*.`);
+    partes.push(bloco("🎥", "Gravações de hoje", gravacoesDeHoje.map((g) => `🕘 *${hora(g.gravadoEm)}* · ${g.loja} — ${q(g.quantidade)}`), { conta: gravacoesDeHoje.length, dica: "Gravou? Responde gravado Vilela (ou gravado tudo)" }));
   }
   const cobranca = textoDaCobranca(aEntregar, hoje);
   if (cobranca) partes.push(cobranca);
-  return partes.join("\n\n");
+  return partes.join(SEPARA_BLOCOS);
 }
 
 /**
@@ -105,21 +108,26 @@ export function textoDaCobranca(aEntregar: { loja: string; quantidade: number; g
   const partes: string[] = [];
   if (atrasadas.length) {
     partes.push(
-      `🚨 *ENTREGAS ATRASADAS — ${atrasadas.length}*\n` +
-        atrasadas
-          .map((g) => {
+      bloco(
+        "🚨",
+        "Entregas atrasadas",
+        [
+          ...atrasadas.map((g) => {
             const dias = Math.round((hoje.getTime() - diaDaEntrega(g)) / 86_400_000);
-            return `• *${g.loja}* — ${q(g.quantidade)}, gravada ${gravada(g)} — *${dias} ${dias === 1 ? "dia" : "dias"} de atraso*`;
-          })
-          .join("\n") +
-        `\n\nO prazo era o dia seguinte à gravação. A loja está esperando esse material pra anunciar: *entrega hoje, sem falta.*`,
+            return `🔴 *${g.loja}* — ${q(g.quantidade)}\n      _gravada ${gravada(g)} · *${dias} ${dias === 1 ? "dia" : "dias"} de atraso*_`;
+          }),
+          "",
+          "A loja está esperando esse material pra anunciar. *Entrega hoje, sem falta.*",
+        ],
+        { conta: atrasadas.length },
+      ),
     );
   }
   if (deHoje.length) {
-    partes.push(`📦 *Entregar HOJE:*\n${deHoje.map((g) => `• ${g.loja} — ${q(g.quantidade)} (gravada ${gravada(g)})`).join("\n")}`);
+    partes.push(bloco("📦", "Entregar hoje", deHoje.map((g) => `🟡 *${g.loja}* — ${q(g.quantidade)}\n      _gravada ${gravada(g)}_`), { conta: deHoje.length }));
   }
-  partes.push(`Quando mandar, responde *entregue Vilela* (com o nome da loja) — ou *entregue tudo*.`);
-  return partes.join("\n\n");
+  partes[partes.length - 1] += `\n\n👉 _Mandou? Responde entregue Vilela (ou entregue tudo)_`;
+  return partes.join(SEPARA_BLOCOS);
 }
 
 /** A cobrança das 17h pro Igor: só o que ainda não foi entregue (vence hoje ou já venceu). */
@@ -132,12 +140,12 @@ export async function cobrancaDaTardeDoIgor(agora: Date): Promise<string | null>
     orderBy: { entregaEm: "asc" },
   });
   const t = textoDaCobranca(aEntregar, hoje);
-  return t ? `⏰ *Cobrança das 17h — vídeos ainda não entregues*\n\n${t}` : null;
+  return t ? mensagem(`⏰ *Vídeos ainda não entregues*\n_cobrança das 17h_`, t.split(SEPARA_BLOCOS)) : null;
 }
 
 /** O que entra na mensagem das 8h30 de uma pessoa, além das tarefas. */
 export async function extrasDaManha(userId: string, agora: Date): Promise<string | null> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true, role: true } });
   if (!u) return null;
   const partes: string[] = [];
   const g = await resumoDaGestora(userId, agora);
@@ -146,5 +154,10 @@ export async function extrasDaManha(userId: string, agora: Date): Promise<string
     const i = await resumoDoIgor(agora);
     if (i) partes.push(i);
   }
-  return partes.length ? partes.join("\n\n") : null;
+  const rel = await blocoDoRelacionamento(u, agora).catch(() => null);
+  if (rel) partes.push(rel);
+  // Onboardings atrasados/parados: entram na mesma mensagem do dono e da Andrielli (antes era uma mensagem por loja).
+  const onb = await blocoDosOnboardings(u, agora).catch(() => null);
+  if (onb) partes.push(onb);
+  return partes.length ? partes.join(SEPARA_BLOCOS) : null;
 }

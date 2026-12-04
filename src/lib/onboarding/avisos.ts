@@ -6,6 +6,7 @@ import { diaDaCasaComoData } from "@/lib/dia-da-casa";
 import { TOTAL_DE_ETAPAS } from "@/lib/etapas-implantacao";
 import { enviarTexto } from "@/lib/whatsapp/zapi";
 import { anotar } from "@/lib/whatsapp/trilha";
+import { bloco } from "@/lib/whatsapp/formato";
 
 // Os avisos do ONBOARDING (cliente novo que respondeu o formulário):
 //
@@ -150,4 +151,31 @@ export async function avisarOnboardingsDoDia(agora: Date = new Date()): Promise<
     }
   }
   return { abertos: abertos.length, enviados };
+}
+
+/**
+ * Os onboardings parados/atrasados num bloco só, pra mensagem das 8h30 do dono e da Andrielli (no lugar de uma mensagem
+ * por loja). null se não é pra essa pessoa ou se está tudo andando.
+ */
+export async function blocoDosOnboardings(u: { email: string | null; role: string }, agora: Date = new Date()): Promise<string | null> {
+  if (u.role !== "ADMIN" && !ehAndrielli(u.email)) return null;
+  const abertos = await prisma.clientOnboarding.findMany({
+    where: { status: { not: "CONCLUIDO" } },
+    select: { companyName: true, createdAt: true, etapas: { select: { concluidoEm: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  const linhas: { peso: number; txt: string }[] = [];
+  for (const o of abertos) {
+    const ultima = o.etapas.reduce<Date | null>((m, e) => (!m || e.concluidoEm > m ? e.concluidoEm : m), null);
+    const s = situacaoDoOnboarding({ createdAt: o.createdAt, etapasFeitas: o.etapas.length, ultimaEtapaEm: ultima }, agora);
+    if (!s.atrasado && !s.semAvanco) continue;
+    const etapas = `${s.etapasFeitas}/${TOTAL_DE_ETAPAS} etapas`;
+    const parado = s.semAvanco && s.diasParado >= 1 ? ` · parado há ${s.diasParado}d` : "";
+    if (s.atrasado) linhas.push({ peso: 0, txt: `🔴 *${o.companyName}*\n      _atrasado ${s.diasAtrasado}d (prazo era ${dd(s.prazo)}) · ${etapas}${parado}_` });
+    else if (s.restam === 0) linhas.push({ peso: 1, txt: `🟠 *${o.companyName}*\n      _vence HOJE · ${etapas}${parado}_` });
+    else linhas.push({ peso: 2, txt: `🟡 *${o.companyName}*\n      _faltam ${s.restam}d · ${etapas}${parado}_` });
+  }
+  if (!linhas.length) return null;
+  linhas.sort((a, b) => a.peso - b.peso);
+  return bloco("🚀", "Onboardings travados", linhas.map((l) => l.txt), { conta: linhas.length, dica: "Marca as etapas em Formulários" });
 }

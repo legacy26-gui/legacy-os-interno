@@ -66,12 +66,13 @@ export function linhaDaTarefa(i: ItemDaLista, n: number, hoje: Date): string {
   const rec = descreverRecorrencia(i);
   let nota = "";
   if (!i.feita) {
-    if (i.atrasada && i.prazo) nota = ` — ⚠️ atrasada (${falarDoPrazo(i.prazo, hoje)})`;
-    else if (rec) nota = ` — ${rec}`;
-    else if (i.prazo) nota = ` — ${falarDoPrazo(i.prazo, hoje)}`;
+    if (i.atrasada && i.prazo) nota = `🔴 atrasada · era pra ${falarDoPrazo(i.prazo, hoje)}`;
+    else if (rec) nota = `🔁 ${rec}`;
+    else if (i.prazo) nota = `🗓️ ${falarDoPrazo(i.prazo, hoje)}`;
   }
-  const de = i.criadaPor && i.criadaPor.id !== i.responsavelId ? ` _(de ${primeiroNome(i.criadaPor.nome)})_` : "";
-  return `${n}. ${marca} ${titulo}${nota}${de}`;
+  const de = i.criadaPor && i.criadaPor.id !== i.responsavelId ? `pedido por ${primeiroNome(i.criadaPor.nome)}` : "";
+  const sub = [nota, de].filter(Boolean).join(" · ");
+  return `${marca} *${n}.* ${titulo}${sub ? `\n      _${sub}_` : ""}`;
 }
 
 export function textoDaLista(itens: ItemDaLista[], hoje: Date): string {

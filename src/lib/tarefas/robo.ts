@@ -1,4 +1,5 @@
 import "server-only";
+import { bloco, diaPorExtenso, mensagem, SEPARA_BLOCOS } from "@/lib/whatsapp/formato";
 
 import { prisma } from "@/lib/prisma";
 import { diaDaCasaComoData } from "@/lib/dia-da-casa";
@@ -56,23 +57,17 @@ async function mandar(userId: string, dia: Date, tipo: string, telefone: string,
 export function mensagemDaManha(nome: string, itens: ItemDaLista[], hoje: Date, extras?: string | null): string | null {
   const abertas = itens.filter((i) => !i.feita);
   if (abertas.length === 0 && !extras) return null;
-  const partes = [`☀️ *Bom dia, ${primeiroNome(nome)}!*`];
-  if (abertas.length > 0) {
-    partes.push(`\n📋 *Suas tarefas de hoje:*\n${textoDaLista(itens, hoje)}`, `\nQuando terminar, responde *feito 1* (ou *feito 1 e 3*, *feito tudo*).`);
-  }
-  if (extras) partes.push(`\n${extras}`);
-  return partes.join("\n");
+  const tarefas = abertas.length > 0 ? bloco("📋", "Suas tarefas", [textoDaLista(itens, hoje)], { conta: abertas.length, dica: "Terminou? Responde feito 1 (ou feito 1 e 3, feito tudo)" }) : null;
+  return mensagem(`☀️ *Bom dia, ${primeiroNome(nome)}!*\n_${diaPorExtenso(hoje)}_`, [tarefas, ...(extras ? extras.split(SEPARA_BLOCOS) : [])]);
 }
 
 /** A pergunta das 17h, ou null se está tudo feito. */
 export function mensagemDaTarde(nome: string, itens: ItemDaLista[], hoje: Date): string | null {
   const abertas = itens.filter((i) => !i.feita);
   if (abertas.length === 0) return null;
-  return (
-    `🕔 *${primeiroNome(nome)}, como estão as tarefas de hoje?*\n\n${textoDaLista(itens, hoje)}\n\n` +
-    `Ainda ${abertas.length === 1 ? "falta 1" : `faltam ${abertas.length}`}. Responde *feito 2* (ou *feito 1 e 3*, *feito tudo*) pra dar baixa. ` +
-    `O que não der pra hoje fica na lista de amanhã.`
-  );
+  return mensagem(`🕔 *${primeiroNome(nome)}, como estão as tarefas?*\n_${abertas.length === 1 ? "falta 1" : `faltam ${abertas.length}`} pra fechar o dia_`, [
+    bloco("📋", "Tarefas de hoje", [textoDaLista(itens, hoje)], { dica: "Responde feito 2 (ou feito 1 e 3, feito tudo). O que não der fica pra amanhã" }),
+  ]);
 }
 
 /** O quadro das atrasadas da equipe, ou null se ninguém está atrasado. */
@@ -80,8 +75,8 @@ export function mensagemDasAtrasadas(porPessoa: { nome: string; itens: ItemDaLis
   const com = porPessoa.filter((p) => p.itens.length > 0);
   if (com.length === 0) return null;
   const total = com.reduce((s, p) => s + p.itens.length, 0);
-  const linhas = com.map((p) => `*${primeiroNome(p.nome)}* (${p.itens.length}):\n${p.itens.map((i) => `  • ${i.titulo}${i.prazo ? ` — era pra ${falarDoPrazo(i.prazo, hoje)}` : ""}`).join("\n")}`);
-  return `⚠️ *Tarefas atrasadas da equipe* (${total})\n\n${linhas.join("\n\n")}`;
+  return mensagem(`⚠️ *Atrasadas da equipe*\n_${total} ${total === 1 ? "tarefa" : "tarefas"} passaram do prazo_`,
+    com.map((p) => bloco("👤", primeiroNome(p.nome), p.itens.map((i) => `🔴 ${i.titulo}${i.prazo ? `\n      _era pra ${falarDoPrazo(i.prazo, hoje)}_` : ""}`), { conta: p.itens.length })));
 }
 
 /** Roda a rotina de uma das horas. `extrasDaManha` deixa o resumo da gestora (Etapa 3) entrar na MESMA mensagem. */

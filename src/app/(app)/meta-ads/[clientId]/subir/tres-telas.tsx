@@ -218,7 +218,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
   }
 
   const prontas = fotos.filter((f) => f.estado !== "ok");
-  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (prontas.some((f) => !(f.legenda ?? legenda).trim()) ? "Escreva a legenda." : null);
+  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (prontas.some((f) => !(f.legenda?.trim() || legenda).trim()) ? "Escreva a legenda." : null);
   const porConjunto = useMemo(() => conjuntos.map((c) => ({ c, n: fotos.filter((f) => f.conjuntoId === c.id).length })), [conjuntos, fotos]);
 
   async function subirTodos() {
@@ -230,7 +230,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
       const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
       const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
       muda(f.chave, { estado: "subindo", msg: undefined, nome });
-      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda?.trim() || legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
       muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);
@@ -277,11 +277,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
                 <select className={campo} value={f.conjuntoId} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { conjuntoId: e.target.value })}>
                   <option value="">Qual conjunto?</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
-                {f.legenda === null ? (
-                  <button type="button" disabled={f.estado === "ok"} onClick={() => muda(f.chave, { legenda: legenda })} className="text-xs text-accent font-semibold self-start">Legenda própria</button>
-                ) : (
-                  <textarea rows={3} className={campo} value={f.legenda} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { legenda: e.target.value })} />
-                )}
+                <textarea rows={2} className={campo} value={f.legenda ?? ""} disabled={f.estado === "ok"} placeholder="Usa a legenda geral (ou escreva uma só deste)" onChange={(e) => muda(f.chave, { legenda: e.target.value })} />
                 {f.erroFoto && <p className="text-xs text-red-500">{f.erroFoto}</p>}
                 {f.estado === "subindo" && <p className="text-xs text-accent flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
                 {f.estado === "ok" && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex gap-1 items-center"><Check size={12} /> Anúncio criado (pausado) {f.link && <a href={f.link} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">ver <ExternalLink size={10} /></a>}</p>}

@@ -313,12 +313,6 @@ export default async function LojaNoMetaAdsPage({
             >
               <Sparkles size={15} /> Subir anúncios
             </Link>
-            <Link
-              href={`/meta-ads/${cliente.id}/anuncio-novo`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted"
-            >
-              Anúncio rápido (1 carro)
-            </Link>
             <div className="basis-full lg:basis-auto flex lg:justify-end">
           <AcoesDaLoja
             clientId={cliente.id}

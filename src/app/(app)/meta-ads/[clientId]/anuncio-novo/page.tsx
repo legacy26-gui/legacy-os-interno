@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { Voltar } from "@/components/voltar";
 import { prisma } from "@/lib/prisma";
@@ -12,10 +13,10 @@ import { Assistente } from "./assistente";
 
 export const maxDuration = 120;
 
-export default async function AnuncioNovoPage({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams: Promise<{ carro?: string }> }) {
+export default async function AnuncioNovoPage({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams: Promise<{ carro?: string; configurar?: string }> }) {
   const user = await requireModuleAccess("clientes");
   const { clientId } = await params;
-  const { carro } = await searchParams;
+  const { carro, configurar } = await searchParams;
   const loja = await exigirClienteDaCarteira(user, clientId, { id: true, companyName: true, city: true });
 
   const [contas, cfg, molde, estoque] = await Promise.all([
@@ -29,6 +30,9 @@ export default async function AnuncioNovoPage({ params, searchParams }: { params
       take: 300,
     }),
   ]);
+  // A tela de subir agora é a de 3 passos (campanha → conjuntos → anúncios). Esta fica só pra configurar a loja (1ª vez) e
+  // pro carro vindo do estoque.
+  if (cfg && !carro && !configurar) redirect(`/meta-ads/${clientId}/subir`);
   const contaMeta = cfg ? contas.find((c) => c.id === cfg.contaId)?.metaAccountId ?? null : null;
   const FORA = ["ARCHIVED", "DELETED"];
   const [campanhas, conjuntos] = cfg

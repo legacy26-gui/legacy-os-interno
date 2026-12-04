@@ -6,18 +6,19 @@ import { gerarLegenda } from "@/lib/actions/rascunho";
 import { criarAnuncioNovo, criarCampanhaNaTela, criarConjuntoNaTela, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
 import { nomeDeCampanha, nomeDeConjunto } from "@/lib/meta/nomes-padrao";
 import { EscolherCidade } from "../anuncio-novo/assistente";
+import { parDeArtes } from "@/lib/meta/artes";
+import { quadroDoVideo, subirVideoPelaTela } from "@/lib/video-no-navegador";
 
 type Campanha = { id: string; nome: string; ativa: boolean; cboCents: number | null };
 type Conjunto = { id: string; campanhaId: string | null; nome: string; ativo: boolean; orcamentoCents: number | null };
 type Local = { chave: string; nome: string };
 type Molde = { orcamentoCents: number; idadeMin: number; idadeMax: number; genero: string; raioKm: number; objetivo: string };
-type Foto = { chave: string; url: string; nomeArquivo: string; hash: string | null; erroFoto: string | null; nome: string; legenda: string | null; conjuntoId: string; estado: "fila" | "subindo" | "ok" | "erro"; msg?: string; link?: string };
 
 const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm";
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const raiz = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
 
-export function TresTelas(p: { clientId: string; loja: string; molde: Molde; cidadePadrao: Local | null; raioPadrao: number; campanhas: Campanha[]; conjuntos: Conjunto[] }) {
+export function TresTelas(p: { clientId: string; contaMeta: string; loja: string; molde: Molde; cidadePadrao: Local | null; raioPadrao: number; campanhas: Campanha[]; conjuntos: Conjunto[] }) {
   const [passo, setPasso] = useState<1 | 2 | 3>(1);
   const [campanhas, setCampanhas] = useState(p.campanhas);
   const [conjuntos, setConjuntos] = useState(p.conjuntos);
@@ -53,7 +54,7 @@ export function TresTelas(p: { clientId: string; loja: string; molde: Molde; cid
       {passo === 2 && campanha && (
         <TelaConjuntos {...p} campanha={campanha} conjuntos={daCampanha} criado={(c) => setConjuntos((l) => (l.some((x) => x.id === c.id) ? l : [...l, c]))} seguir={() => setPasso(3)} />
       )}
-      {passo === 3 && campanha && <TelaAnuncios clientId={p.clientId} conjuntos={daCampanha} />}
+      {passo === 3 && campanha && <TelaAnuncios clientId={p.clientId} contaMeta={p.contaMeta} conjuntos={daCampanha} />}
     </div>
   );
 }
@@ -190,137 +191,203 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
 }
 
 // ─────────────────────────────── 3. ANÚNCIOS ───────────────────────────────
-function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Conjunto[] }) {
-  const [fotos, setFotos] = useState<Foto[]>([]);
-  const [legenda, setLegenda] = useState("");
+// Um botão escolhe o tipo: FOTO ÚNICA (cada foto um anúncio — mandou duas artes de formatos diferentes do mesmo carro, vira
+// feed 1:1 + stories 9:16 sozinho), CARROSSEL (as fotos escolhidas juntas = um anúncio) ou VÍDEO (cada vídeo um anúncio).
+type Tipo = "unica" | "carrossel" | "video";
+type Midia = { chave: string; url: string; nomeArquivo: string; prop: number; hash: string | null; erro: string | null };
+type Anuncio = {
+  chave: string; tipo: Tipo; midias: Midia[]; video: { videoId: string; capaHash: string | null } | null; progresso: string | null;
+  nome: string; legenda: string; conjuntoId: string; estado: "fila" | "subindo" | "ok" | "erro"; msg?: string; link?: string;
+};
+
+function proporcao(url: string): Promise<number> {
+  return new Promise((ok) => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? i.naturalHeight / i.naturalWidth : 1); i.onerror = () => ok(1); i.src = url; });
+}
+const raizArq = (n: string) => raiz(n).toLowerCase().replace(/\b(feed|story|stories|storie|reels?|quadrad[oa]|vertical|1x1|9x16|4x5)\b/g, "").replace(/\s+/g, " ").trim();
+
+/** Foto única: junta em pares (feed + stories) as artes do mesmo carro — mesmo nome de arquivo, ou em sequência — de formatos diferentes. */
+function agruparUnicas(ms: Midia[]): Midia[][] {
+  const sobra = [...ms];
+  const grupos: Midia[][] = [];
+  while (sobra.length) {
+    const a = sobra.shift()!;
+    let j = sobra.findIndex((b) => raizArq(b.nomeArquivo) === raizArq(a.nomeArquivo) && raizArq(a.nomeArquivo) && parDeArtes([a, b]));
+    if (j < 0 && sobra[0] && parDeArtes([a, sobra[0]]) && !sobra.slice(1).some((c) => raizArq(c.nomeArquivo) === raizArq(sobra[0].nomeArquivo) && raizArq(c.nomeArquivo))) j = 0;
+    grupos.push(j >= 0 ? [a, sobra.splice(j, 1)[0]] : [a]);
+  }
+  return grupos;
+}
+
+function TelaAnuncios({ clientId, contaMeta, conjuntos }: { clientId: string; contaMeta: string; conjuntos: Conjunto[] }) {
+  const [tipo, setTipo] = useState<Tipo>("unica");
+  const [anuncios, setAnuncios] = useState<Anuncio[]>([]);
+  const [extra, setExtra] = useState("");
   const [rodando, setRodando] = useState(false);
   const [escrevendo, setEscrevendo] = useState<Set<string>>(new Set());
+  const input = useRef<HTMLInputElement>(null);
+  const padrao = conjuntos.length === 1 ? conjuntos[0].id : "";
+  const muda = (chave: string, m: Partial<Anuncio>) => setAnuncios((l) => l.map((a) => (a.chave === chave ? { ...a, ...m } : a)));
+  const mudaMidia = (chave: string, m: Partial<Midia>) => setAnuncios((l) => l.map((a) => ({ ...a, midias: a.midias.map((x) => (x.chave === chave ? { ...x, ...m } : x)) })));
+  const novoId = () => `${Date.now()}-${Math.random()}`;
 
-  // A IA escreve a legenda de cada anúncio pelo NOME (o carro) e pela loja (cidade, rodapé com endereço/WhatsApp e o jeito
-  // das legendas que a loja já usou). O texto geral entra como informação extra (promoção, condição…).
-  async function escrever(alvos: Foto[]) {
+  async function escrever(alvos: Anuncio[]) {
     const fila = [...alvos];
     await Promise.all([0, 1, 2].map(async () => {
-      for (let f = fila.shift(); f; f = fila.shift()) {
-        const chave = f.chave;
+      for (let a = fila.shift(); a; a = fila.shift()) {
+        const chave = a.chave;
         setEscrevendo((s) => new Set(s).add(chave));
-        const r = await gerarLegenda(clientId, `${f.nome.trim()}${legenda.trim() ? `. ${legenda.trim()}` : ""}`, "").catch(() => ({ ok: false as const, erro: "Falhou." }));
+        const r = await gerarLegenda(clientId, `${a.nome.trim()}${extra.trim() ? `. ${extra.trim()}` : ""}`, "").catch(() => ({ ok: false as const, erro: "Falhou." }));
         setEscrevendo((s) => { const n = new Set(s); n.delete(chave); return n; });
-        muda(chave, r.ok && "legenda" in r && r.legenda ? { legenda: r.legenda } : { msg: `IA: ${("erro" in r && r.erro) || "não escreveu"}` });
+        muda(chave, r.ok && "legenda" in r && r.legenda ? { legenda: r.legenda, msg: undefined } : { msg: `IA: ${("erro" in r && r.erro) || "não escreveu"}` });
       }
     }));
   }
-  const semLegenda = fotos.filter((f) => f.estado !== "ok" && f.nome.trim().length >= 2 && !f.legenda?.trim());
-  const input = useRef<HTMLInputElement>(null);
-  const muda = (chave: string, m: Partial<Foto>) => setFotos((l) => l.map((f) => (f.chave === chave ? { ...f, ...m } : f)));
-  const padrao = conjuntos.length === 1 ? conjuntos[0].id : "";
+
+  async function subirFoto(m: Midia, arq: File) {
+    const fd = new FormData();
+    fd.set("clientId", clientId);
+    fd.set("foto", arq);
+    const r = await Promise.race([subirFotoDaLoja(fd), new Promise<{ ok: false; erro: string }>((res) => setTimeout(() => res({ ok: false, erro: "Demorou demais." }), 90_000))]).catch(() => ({ ok: false as const, erro: "Falhou a subida." }));
+    mudaMidia(m.chave, r.ok && "hash" in r && r.hash ? { hash: r.hash } : { erro: ("erro" in r && r.erro) || "Falhou." });
+  }
 
   async function adicionar(lista: FileList | null) {
-    if (!lista) return;
-    const novas: { f: Foto; arq: File }[] = [...lista].filter((a) => a.type.startsWith("image/")).map((arq) => ({
-      arq,
-      f: { chave: `${Date.now()}-${Math.random()}`, url: URL.createObjectURL(arq), nomeArquivo: arq.name, hash: null, erroFoto: null, nome: raiz(arq.name), legenda: null, conjuntoId: padrao, estado: "fila" },
-    }));
-    setFotos((l) => [...l, ...novas.map((n) => n.f)]);
-    // Já pede as legendas pra IA (pelo nome que veio do arquivo) enquanto as fotos sobem; dá pra corrigir o nome e reescrever.
-    void escrever(novas.map((n) => n.f).filter((f) => f.nome.trim().length >= 2));
-    // Sobe pra biblioteca da conta, 3 de cada vez.
-    const fila = [...novas];
-    await Promise.all([0, 1, 2].map(async () => {
-      for (let n = fila.shift(); n; n = fila.shift()) {
-        const fd = new FormData();
-        fd.set("clientId", clientId);
-        fd.set("foto", n.arq);
-        const r = await Promise.race([subirFotoDaLoja(fd), new Promise<{ ok: false; erro: string }>((res) => setTimeout(() => res({ ok: false, erro: "Demorou demais. Tira e põe de novo." }), 90_000))]).catch(() => ({ ok: false as const, erro: "Falhou a subida." }));
-        muda(n.f.chave, r.ok && "hash" in r && r.hash ? { hash: r.hash } : { erroFoto: ("erro" in r && r.erro) || "Falhou." });
+    if (!lista?.length) return;
+    const arqs = [...lista];
+    if (tipo === "video") {
+      const novos = arqs.filter((a) => a.type.startsWith("video/")).map((arq) => ({ arq, a: { chave: novoId(), tipo: "video" as Tipo, midias: [], video: null, progresso: "na fila", nome: raiz(arq.name), legenda: "", conjuntoId: padrao, estado: "fila" as const } }));
+      setAnuncios((l) => [...l, ...novos.map((n) => n.a)]);
+      void escrever(novos.map((n) => n.a).filter((a) => a.nome.length >= 2));
+      for (const n of novos) {
+        const r = await subirVideoPelaTela({ clientId, contaMeta, arquivo: n.arq, progresso: (pct) => muda(n.a.chave, { progresso: `subindo ${pct}%` }) });
+        if (!r.ok) { muda(n.a.chave, { progresso: null, msg: r.erro, estado: "erro" }); continue; }
+        let capaHash = r.video.capaHash;
+        if (!capaHash) {
+          const capa = await quadroDoVideo(n.arq).catch(() => null);
+          if (capa) { const fd = new FormData(); fd.set("clientId", clientId); fd.set("foto", new File([capa], "capa.jpg", { type: "image/jpeg" })); capaHash = (await subirFotoDaLoja(fd)).hash ?? null; }
+        }
+        muda(n.a.chave, { video: { videoId: r.video.videoId, capaHash }, progresso: null, estado: "fila", msg: undefined });
       }
-    }));
+      return;
+    }
+    const fotos = arqs.filter((a) => a.type.startsWith("image/"));
+    const midias: { m: Midia; arq: File }[] = await Promise.all(fotos.map(async (arq) => { const url = URL.createObjectURL(arq); return { arq, m: { chave: novoId(), url, nomeArquivo: arq.name, prop: await proporcao(url), hash: null, erro: null } }; }));
+    const grupos = tipo === "carrossel" ? [midias.map((x) => x.m)] : agruparUnicas(midias.map((x) => x.m));
+    const novos: Anuncio[] = grupos.map((g) => ({ chave: novoId(), tipo, midias: g, video: null, progresso: null, nome: raiz(g[0].nomeArquivo), legenda: "", conjuntoId: padrao, estado: "fila" }));
+    setAnuncios((l) => [...l, ...novos]);
+    void escrever(novos.filter((a) => a.nome.length >= 2));
+    const fila = [...midias];
+    await Promise.all([0, 1, 2].map(async () => { for (let x = fila.shift(); x; x = fila.shift()) await subirFoto(x.m, x.arq); }));
   }
 
-  const prontas = fotos.filter((f) => f.estado !== "ok");
-  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (escrevendo.size > 0 ? "Esperando a IA…" : prontas.some((f) => (f.legenda?.trim() ?? "").length < 10) ? "Falta legenda — clique em Escrever legendas com IA." : null);
-  const porConjunto = useMemo(() => conjuntos.map((c) => ({ c, n: fotos.filter((f) => f.conjuntoId === c.id).length })), [conjuntos, fotos]);
+  const abertos = anuncios.filter((a) => a.estado !== "ok");
+  const pronto = (a: Anuncio) => (a.tipo === "video" ? !!a.video : a.midias.length > 0 && a.midias.every((m) => m.hash));
+  const falta = abertos.some((a) => !pronto(a)) ? "Esperando as fotos/vídeos subirem…" : abertos.some((a) => !a.conjuntoId) ? "Escolha o conjunto de cada anúncio." : escrevendo.size ? "Esperando a IA…" : abertos.some((a) => a.legenda.trim().length < 10) ? "Falta legenda — clique em Escrever com IA." : null;
+  const semLegenda = abertos.filter((a) => a.nome.trim().length >= 2 && !a.legenda.trim());
+  const porConjunto = useMemo(() => conjuntos.map((c) => ({ c, n: anuncios.filter((a) => a.conjuntoId === c.id).length })), [conjuntos, anuncios]);
 
   async function subirTodos() {
     setRodando(true);
     let i = 0;
-    for (const f of fotos.filter((x) => x.estado !== "ok")) {
+    for (const a of anuncios.filter((x) => x.estado !== "ok")) {
       i++;
-      // Sem nome (ou nome de arquivo tipo "1.jpg"): vira "<conjunto> 01", "<conjunto> 02"…
-      const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
-      const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
-      muda(f.chave, { estado: "subindo", msg: undefined, nome });
-      const criar = () => criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? "").trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      const conj = conjuntos.find((c) => c.id === a.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
+      const nome = a.nome.trim().length >= 2 ? a.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
+      muda(a.chave, { estado: "subindo", msg: undefined, nome });
+      const par = a.tipo === "unica" && a.midias.length === 2 ? parDeArtes(a.midias) : null;
+      const criar = () => criarAnuncioNovo({
+        clientId, carro: nome, titulo: a.nome.trim().length >= 2 ? nome : null, legenda: a.legenda.trim(),
+        hashes: par ? [par.feed.hash!] : a.midias.map((m) => m.hash!), video: a.video, cidade: null, raioKm: null, adsetId: a.conjuntoId,
+        posicionamento: par ? { feed: par.feed.hash!, stories: par.stories.hash! } : null,
+      }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
       let r = await criar();
-      // Muitos anúncios seguidos: a Meta às vezes pede pra esperar (limite de chamadas). Espera e tenta de novo, até 3 vezes.
+      // Lote grande: a Meta às vezes pede pra esperar. Espera e tenta de novo, até 3 vezes.
       for (let t = 1; !r.ok && t <= 3 && /limit|too many|rate|#17|#4\b|#80004|tempor|timeout|demor|unexpected/i.test(r.erro); t++) {
-        muda(f.chave, { msg: `A Meta pediu pra esperar — tentando de novo em ${t * 30}s…` });
+        muda(a.chave, { msg: `A Meta pediu pra esperar — tentando de novo em ${t * 30}s…` });
         await new Promise((ok) => setTimeout(ok, t * 30_000));
         r = await criar();
       }
-      muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
+      muda(a.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);
   }
 
+  const TIPOS: [Tipo, string, string][] = [["unica", "🖼️ Foto única", "Cada foto um anúncio. Duas artes do mesmo carro (quadrada + em pé) viram feed + stories sozinhas"], ["carrossel", "🎠 Carrossel", "As fotos que você escolher juntas viram UM anúncio"], ["video", "🎬 Vídeo", "Cada vídeo um anúncio"]];
+  const rotulo = (a: Anuncio) => (a.tipo === "video" ? "🎬 Vídeo" : a.tipo === "carrossel" ? `🎠 Carrossel · ${a.midias.length} fotos` : a.midias.length === 2 ? "🖼️ Feed + Stories" : "🖼️ Foto única");
+
   return (
     <div className="flex flex-col gap-4">
-      <Caixa titulo="3. Anúncios" ajuda="Cada foto vira um anúncio. Escolha em qual conjunto cada um entra.">
+      <Caixa titulo="3. Anúncios" ajuda="Escolha o tipo e adicione os arquivos. Depois escolha o conjunto de cada anúncio.">
+        <div className="grid grid-cols-3 gap-2">
+          {TIPOS.map(([v, t]) => <button key={v} type="button" onClick={() => setTipo(v)} className={`rounded-xl border p-3 font-semibold text-sm sm:text-base ${tipo === v ? "border-accent bg-accent/10 ring-2 ring-accent/30" : "border-border"}`}>{t}</button>)}
+        </div>
+        <p className="text-xs text-foreground-muted -mt-1">{TIPOS.find((x) => x[0] === tipo)![2]}</p>
         <button type="button" onClick={() => input.current?.click()} className="rounded-2xl border-2 border-dashed border-border hover:border-accent p-6 flex flex-col items-center gap-1.5 text-foreground-muted">
-          <ImagePlus size={28} /><span className="font-semibold text-foreground">Adicionar fotos</span><span className="text-xs">pode selecionar várias de uma vez</span>
+          <ImagePlus size={28} /><span className="font-semibold text-foreground">{tipo === "video" ? "Adicionar vídeos" : tipo === "carrossel" ? "Escolher as fotos do carrossel" : "Adicionar fotos"}</span><span className="text-xs">pode selecionar várias de uma vez</span>
         </button>
-        <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { void adicionar(e.target.files); e.target.value = ""; }} />
-        <label className="flex flex-col gap-1 text-sm font-semibold">Informação extra pra IA (opcional)<textarea rows={2} className={campo} value={legenda} onChange={(e) => setLegenda(e.target.value)} placeholder="Ex.: Torra Torra — preços abaixo da FIPE, só este mês" /><span className="text-xs font-normal text-foreground-muted">A IA escreve a legenda de cada anúncio pelo nome dele + os dados da loja. Isso aqui entra em todas.</span></label>
-        {fotos.length > 0 && (
-          <button type="button" disabled={semLegenda.length === 0 || escrevendo.size > 0} onClick={() => void escrever(semLegenda)} className="self-start px-4 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-2">
-            {escrevendo.size > 0 ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {escrevendo.size > 0 ? `Escrevendo… (${escrevendo.size})` : semLegenda.length ? `Escrever ${semLegenda.length} legenda(s) com IA` : "Todas as legendas escritas ✓"}
-          </button>
-        )}
-        {fotos.length > 1 && conjuntos.length > 1 && (
-          <label className="flex items-center gap-2 text-sm flex-wrap">Pôr todos no conjunto:
-            <select className={`${campo} max-w-xs`} value="" onChange={(e) => e.target.value && setFotos((l) => l.map((f) => (f.estado === "ok" ? f : { ...f, conjuntoId: e.target.value })))}>
-              <option value="">escolher…</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-            </select>
-          </label>
+        <input key={tipo} ref={input} type="file" accept={tipo === "video" ? "video/*" : "image/*"} multiple hidden onChange={(e) => { void adicionar(e.target.files); e.target.value = ""; }} />
+        <label className="flex flex-col gap-1 text-sm font-semibold">Informação extra pra IA (opcional)<textarea rows={2} className={campo} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Ex.: Torra Torra — preços abaixo da FIPE, só este mês" /><span className="text-xs font-normal text-foreground-muted">A IA escreve a legenda de cada anúncio pelo nome dele + os dados da loja.</span></label>
+        {anuncios.length > 0 && (
+          <div className="flex flex-wrap gap-2 items-center">
+            <button type="button" disabled={semLegenda.length === 0 || escrevendo.size > 0} onClick={() => void escrever(semLegenda)} className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-2 text-sm">
+              {escrevendo.size > 0 ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {escrevendo.size > 0 ? `IA escrevendo… (${escrevendo.size})` : semLegenda.length ? `Escrever ${semLegenda.length} legenda(s) com IA` : "Legendas escritas ✓"}
+            </button>
+            {conjuntos.length > 1 && (
+              <select className={`${campo} max-w-xs`} value="" onChange={(e) => e.target.value && setAnuncios((l) => l.map((a) => (a.estado === "ok" ? a : { ...a, conjuntoId: e.target.value })))}>
+                <option value="">Pôr todos no conjunto…</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            )}
+          </div>
         )}
       </Caixa>
 
-      {fotos.length > 0 && (
+      {anuncios.length > 0 && (
         <div className="sticky top-2 z-30 rounded-2xl border border-border bg-surface/95 backdrop-blur p-3 flex flex-col sm:flex-row sm:items-center gap-2 shadow-lg">
           <p className="text-xs text-foreground-muted flex-1">{porConjunto.filter((x) => x.n).map((x) => `${x.c.nome}: ${x.n}`).join(" · ") || "Nenhum anúncio com conjunto ainda"}</p>
-          {falta && prontas.length > 0 && <p className="text-xs text-amber-600 dark:text-amber-400">{falta}</p>}
-          <button type="button" disabled={rodando || !!falta || prontas.length === 0} onClick={subirTodos} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
-            {rodando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {prontas.length === 0 ? "Tudo criado ✓" : `Criar ${prontas.length} anúncio(s) pausado(s)`}
+          {falta && abertos.length > 0 && <p className="text-xs text-amber-600 dark:text-amber-400">{falta}</p>}
+          <button type="button" disabled={rodando || !!falta || abertos.length === 0} onClick={subirTodos} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
+            {rodando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {abertos.length === 0 ? "Tudo criado ✓" : `Criar ${abertos.length} anúncio(s) pausado(s)`}
           </button>
         </div>
       )}
-      {fotos.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
-          {fotos.map((f) => (
-            <div key={f.chave} className={`rounded-2xl border bg-surface overflow-hidden flex flex-col ${f.estado === "ok" ? "border-emerald-500/60" : f.estado === "erro" ? "border-red-500/60" : "border-border"}`}>
-              <div className="relative aspect-[4/3] bg-surface-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt="" className="w-full h-full object-cover" />
-                {!f.hash && !f.erroFoto && <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-white text-xs gap-1"><Loader2 size={14} className="animate-spin" /> subindo foto…</span>}
-                {f.estado !== "ok" && <button type="button" onClick={() => setFotos((l) => l.filter((x) => x.chave !== f.chave))} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white" aria-label="Tirar"><Trash2 size={14} /></button>}
+
+      {anuncios.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {anuncios.map((a) => (
+            <div key={a.chave} className={`rounded-2xl border bg-surface overflow-hidden flex flex-col ${a.estado === "ok" ? "border-emerald-500/60" : a.estado === "erro" ? "border-red-500/60" : "border-border"}`}>
+              <div className="relative bg-surface-muted">
+                {a.tipo === "video" ? (
+                  <div className="aspect-[4/3] flex items-center justify-center text-sm text-foreground-muted">{a.progresso ? <span className="flex gap-1 items-center"><Loader2 size={14} className="animate-spin" /> {a.progresso}</span> : a.video ? "🎬 vídeo pronto" : "—"}</div>
+                ) : (
+                  <div className={`grid gap-0.5 ${a.midias.length > 1 ? "grid-cols-2" : ""}`}>
+                    {a.midias.slice(0, 4).map((m) => (
+                      <div key={m.chave} className="relative aspect-[4/3]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={m.url} alt="" className="w-full h-full object-cover" />
+                        {!m.hash && !m.erro && <span className="absolute inset-0 bg-black/40 flex items-center justify-center text-white"><Loader2 size={14} className="animate-spin" /></span>}
+                        {m.erro && <span className="absolute inset-x-0 bottom-0 bg-red-600 text-white text-[10px] p-1">{m.erro}</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <span className="absolute top-2 left-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/65 text-white">{rotulo(a)}</span>
+                {a.estado !== "ok" && <button type="button" onClick={() => setAnuncios((l) => l.filter((x) => x.chave !== a.chave))} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white" aria-label="Tirar"><Trash2 size={14} /></button>}
               </div>
               <div className="p-3 flex flex-col gap-2">
-                <input className={campo} value={f.nome} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { nome: e.target.value })} placeholder="Nome (opcional)" />
-                <select className={campo} value={f.conjuntoId} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { conjuntoId: e.target.value })}>
+                <input className={campo} value={a.nome} disabled={a.estado === "ok"} onChange={(e) => muda(a.chave, { nome: e.target.value })} placeholder="Nome do carro (a IA usa pra legenda)" />
+                <select className={campo} value={a.conjuntoId} disabled={a.estado === "ok"} onChange={(e) => muda(a.chave, { conjuntoId: e.target.value })}>
                   <option value="">Qual conjunto?</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
-                <textarea rows={5} className={`${campo} text-xs`} value={f.legenda ?? ""} disabled={f.estado === "ok" || escrevendo.has(f.chave)} placeholder={escrevendo.has(f.chave) ? "IA escrevendo…" : "Legenda deste anúncio"} onChange={(e) => muda(f.chave, { legenda: e.target.value })} />
-                {f.estado !== "ok" && <button type="button" disabled={f.nome.trim().length < 2 || escrevendo.has(f.chave)} onClick={() => void escrever([f])} className="self-start text-xs font-semibold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 disabled:opacity-40">{escrevendo.has(f.chave) ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {f.legenda?.trim() ? "Reescrever com IA" : "Escrever com IA"}</button>}
-                {f.erroFoto && <p className="text-xs text-red-500">{f.erroFoto}</p>}
-                {f.estado === "subindo" && <p className="text-xs text-accent flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
-                {f.estado === "ok" && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex gap-1 items-center"><Check size={12} /> Anúncio criado (pausado) {f.link && <a href={f.link} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">ver <ExternalLink size={10} /></a>}</p>}
-                {f.msg && <p className={`text-xs ${f.estado === "erro" ? "text-red-500" : "text-foreground-muted"}`}>{f.msg}</p>}
+                <textarea rows={5} className={`${campo} text-xs`} value={a.legenda} disabled={a.estado === "ok" || escrevendo.has(a.chave)} placeholder={escrevendo.has(a.chave) ? "IA escrevendo…" : "Legenda deste anúncio"} onChange={(e) => muda(a.chave, { legenda: e.target.value })} />
+                {a.estado !== "ok" && <button type="button" disabled={a.nome.trim().length < 2 || escrevendo.has(a.chave)} onClick={() => void escrever([a])} className="self-start text-xs font-semibold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 disabled:opacity-40">{escrevendo.has(a.chave) ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {a.legenda.trim() ? "Reescrever com IA" : "Escrever com IA"}</button>}
+                {a.estado === "subindo" && <p className="text-xs text-accent flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
+                {a.estado === "ok" && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex gap-1 items-center"><Check size={12} /> Criado (pausado) {a.link && <a href={a.link} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">ver <ExternalLink size={10} /></a>}</p>}
+                {a.msg && <p className={`text-xs ${a.estado === "erro" ? "text-red-500" : "text-foreground-muted"}`}>{a.msg}</p>}
               </div>
             </div>
           ))}
         </div>
       )}
-
     </div>
   );
 }

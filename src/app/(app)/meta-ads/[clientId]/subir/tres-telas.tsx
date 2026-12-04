@@ -101,11 +101,14 @@ function TelaCampanha(p: { clientId: string; loja: string; molde: Molde; campanh
       </div>
       {!nova ? (
         <div className="flex flex-col gap-2">
-          {p.campanhas.map((c) => (
-            <button key={c.id} type="button" onClick={() => p.escolher(c.id)} className={`flex items-center gap-3 rounded-xl border p-3 text-left hover:bg-surface-muted ${p.escolhida === c.id ? "border-accent bg-accent/5" : "border-border"}`}>
+          {[...p.campanhas].sort((a, b) => Number(b.ativa) - Number(a.ativa)).map((c, i, l) => (
+            <div key={c.id} className="contents">
+            {!c.ativa && (i === 0 || l[i - 1].ativa) && <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted mt-1">Pausadas ({l.filter((x) => !x.ativa).length})</p>}
+            <button type="button" onClick={() => p.escolher(c.id)} className={`flex items-center gap-3 text-left hover:bg-surface-muted ${c.ativa ? "rounded-xl border-2 p-3" : "rounded-lg border px-2.5 py-1.5 opacity-60 text-sm"} ${p.escolhida === c.id ? "border-accent bg-accent/5 opacity-100" : c.ativa ? "border-emerald-500/50 bg-emerald-500/5" : "border-border"}`}>
               <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{c.nome}</span><span className="text-xs text-foreground-muted">{c.cboCents ? `Orçamento na campanha (CBO) · ${reais(c.cboCents)}/dia` : "Orçamento nos conjuntos (ABO)"}</span></span>
-              <Status ativo={c.ativa} />
+              {c.ativa && <Status ativo />}
             </button>
+            </div>
           ))}
         </div>
       ) : (
@@ -164,10 +167,17 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
     <div className="grid lg:grid-cols-[1fr_1.1fr] gap-4 items-start [&>*]:min-w-0">
       <Caixa titulo={`Conjuntos da campanha (${p.conjuntos.length})`} ajuda={p.campanha.nome}>
         {p.conjuntos.length === 0 && <p className="text-sm text-foreground-muted">Nenhum conjunto ainda. Crie ao lado — quantos quiser.</p>}
-        {p.conjuntos.map((c) => (
-          <div key={c.id} className="flex items-center gap-2 rounded-xl border border-border p-3">
+        {p.conjuntos.filter((c) => c.ativo).map((c) => (
+          <div key={c.id} className="flex items-center gap-2 rounded-xl border-2 border-emerald-500/50 bg-emerald-500/5 p-3">
             <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{c.nome}</span><span className="text-xs text-foreground-muted">{c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : cbo ? "verba da campanha" : "—"}</span></span>
-            <Status ativo={c.ativo} />
+            <Status ativo />
+          </div>
+        ))}
+        {p.conjuntos.some((c) => !c.ativo) && <p className="text-[11px] font-semibold uppercase tracking-wide text-foreground-muted mt-1">Pausados ({p.conjuntos.filter((c) => !c.ativo).length})</p>}
+        {p.conjuntos.filter((c) => !c.ativo).map((c) => (
+          <div key={c.id} className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 opacity-60 text-sm">
+            <span className="min-w-0 flex-1 truncate">{c.nome}</span>
+            <span className="text-[11px] text-foreground-muted shrink-0">{c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : ""}</span>
           </div>
         ))}
         <button type="button" disabled={p.conjuntos.length === 0} onClick={p.seguir} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40">Seguir pros anúncios →</button>

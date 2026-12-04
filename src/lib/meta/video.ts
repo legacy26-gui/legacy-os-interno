@@ -17,7 +17,7 @@ import { enviarArquivoNaGraph, escreverNaGraph, lerComTokenDeEscrita } from "./e
 // Limites: até MAX_VIDEO_BYTES, só MP4/MOV (conferido pelos primeiros bytes).
 
 export const PEDACO = 3_500_000;
-export const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+export const MAX_VIDEO_BYTES = 1024 * 1024 * 1024; // 1 GB (a Meta aceita até 4 GB; sobe em pedaços de 3,5 MB)
 
 /** MP4/MOV: "ftyp" nos bytes 4..8. Pura. */
 export function ehVideo(bytes: Uint8Array): boolean {

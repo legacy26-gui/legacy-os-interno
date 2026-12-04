@@ -218,14 +218,19 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
   }
 
   const prontas = fotos.filter((f) => f.estado !== "ok");
-  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : prontas.find((f) => f.nome.trim().length < 2) ? "Dê nome a cada anúncio." : (prontas.some((f) => !(f.legenda ?? legenda).trim()) ? "Escreva a legenda." : null);
+  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (prontas.some((f) => !(f.legenda ?? legenda).trim()) ? "Escreva a legenda." : null);
   const porConjunto = useMemo(() => conjuntos.map((c) => ({ c, n: fotos.filter((f) => f.conjuntoId === c.id).length })), [conjuntos, fotos]);
 
   async function subirTodos() {
     setRodando(true);
+    let i = 0;
     for (const f of fotos.filter((x) => x.estado !== "ok")) {
-      muda(f.chave, { estado: "subindo", msg: undefined });
-      const r = await criarAnuncioNovo({ clientId, carro: f.nome.trim(), titulo: f.nome.trim(), legenda: (f.legenda ?? legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      i++;
+      // Sem nome (ou nome de arquivo tipo "1.jpg"): vira "<conjunto> 01", "<conjunto> 02"…
+      const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
+      const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
+      muda(f.chave, { estado: "subindo", msg: undefined, nome });
+      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: nome, legenda: (f.legenda ?? legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
       muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);
@@ -268,7 +273,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
                 {f.estado !== "ok" && <button type="button" onClick={() => setFotos((l) => l.filter((x) => x.chave !== f.chave))} className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white" aria-label="Tirar"><Trash2 size={14} /></button>}
               </div>
               <div className="p-3 flex flex-col gap-2">
-                <input className={campo} value={f.nome} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { nome: e.target.value })} placeholder="Nome / carro do anúncio" />
+                <input className={campo} value={f.nome} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { nome: e.target.value })} placeholder="Nome (opcional)" />
                 <select className={campo} value={f.conjuntoId} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { conjuntoId: e.target.value })}>
                   <option value="">Qual conjunto?</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>

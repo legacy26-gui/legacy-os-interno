@@ -250,7 +250,14 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
       const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
       const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
       muda(f.chave, { estado: "subindo", msg: undefined, nome });
-      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? "").trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      const criar = () => criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? "").trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      let r = await criar();
+      // Muitos anúncios seguidos: a Meta às vezes pede pra esperar (limite de chamadas). Espera e tenta de novo, até 3 vezes.
+      for (let t = 1; !r.ok && t <= 3 && /limit|too many|rate|#17|#4\b|#80004|tempor|timeout|demor|unexpected/i.test(r.erro); t++) {
+        muda(f.chave, { msg: `A Meta pediu pra esperar — tentando de novo em ${t * 30}s…` });
+        await new Promise((ok) => setTimeout(ok, t * 30_000));
+        r = await criar();
+      }
       muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);

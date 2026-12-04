@@ -21,6 +21,7 @@ import { deleteRevenue, deleteExpense, markExpensePaid, markExpenseUnpaid } from
 import { ensureMonthlyMrrRevenues } from "@/lib/mrr-revenue";
 import { ensureMonthlyFixedExpenses } from "@/lib/fixed-expenses";
 import { RevenueForm } from "./revenue-form";
+import { Conciliacao } from "./conciliacao";
 import { ExpenseForm } from "./expense-form";
 import { FinanceTabs } from "./finance-tabs";
 
@@ -189,6 +190,7 @@ export default async function FinanceiroPage({
               <Link href="/financeiro/dfc" className="text-xs text-accent hover:underline mt-3 inline-block">
                 Informar saldo do banco
               </Link>
+              <div><Conciliacao calculado={null} desde={null} /></div>
             </>
           ) : (
             <>
@@ -196,6 +198,7 @@ export default async function FinanceiroPage({
                 {formatCurrency(saldoEmCaixa)}
               </p>
               <p className="text-xs text-foreground-muted mt-3">Saldo informado + entradas − saídas</p>
+              <Conciliacao calculado={saldoEmCaixa} desde={cashFlow.opening ? cashFlow.opening.date.toISOString().slice(0, 10) : null} />
             </>
           )}
         </div>

@@ -338,3 +338,44 @@ export async function setMonthlyGoal(_prevState: FinanceFormState, formData: For
 export async function ensureFinanceAccess() {
   return getCurrentUser();
 }
+
+/**
+ * Conciliação bancária: o Guilherme diz quanto tem no banco agora. A diferença pro que o sistema calcula é o que ficou sem
+ * lançar. Dois jeitos de resolver:
+ *   • "lancar": vira um lançamento de ajuste (saída "Gastos não lançados" ou entrada "Entradas não lançadas") com a data de hoje,
+ *     pra DRE e DFC não ficarem furados; o saldo passa a bater sozinho.
+ *   • "so-saldo": só regrava o saldo conferido (como o formulário antigo) — a diferença não entra no resultado.
+ */
+export async function conciliarCaixa(input: { saldoReal: number; modo: "lancar" | "so-saldo"; calculado: number | null; desde?: string | null }): Promise<{ ok: boolean; erro?: string; msg?: string }> {
+  await requireModuleAccess("financeiro");
+  const empresa = await empresaAtual();
+  const user = await getCurrentUser();
+  const real = Math.round(Number(input.saldoReal) * 100) / 100;
+  if (!Number.isFinite(real)) return { ok: false, erro: "Valor inválido." };
+  const br = new Date(Date.now() - 3 * 3_600_000);
+  const hoje = new Date(Date.UTC(br.getUTCFullYear(), br.getUTCMonth(), br.getUTCDate()));
+  const calc = input.calculado;
+  const dif = calc === null ? 0 : Math.round((real - calc) * 100) / 100;
+  const periodo = input.desde ? ` (desde ${input.desde.split("-").reverse().slice(0, 2).join("/")})` : "";
+
+  if (input.modo === "lancar" && calc !== null && Math.abs(dif) >= 0.01) {
+    if (dif < 0) {
+      await prisma.expense.create({
+        data: { empresa, description: `Gastos não lançados — ajuste de conciliação${periodo}`, category: "Ajuste de conciliação", value: Math.abs(dif), date: hoje, paid: true, paidDate: new Date(), origem: "conciliacao", responsibleId: user?.id ?? null },
+      });
+    } else {
+      await prisma.revenue.create({
+        data: { empresa, description: `Entradas não lançadas — ajuste de conciliação${periodo}`, value: dif, dueDate: hoje, paidDate: new Date(), status: "PAGO" },
+      });
+    }
+    revalidatePath("/financeiro", "layout");
+    return { ok: true, msg: `${dif < 0 ? "Saída" : "Entrada"} de ajuste lançada. O saldo agora bate com o banco.` };
+  }
+  await prisma.cashSetting.upsert({
+    where: { empresa },
+    update: { openingBalance: real, openingDate: hoje },
+    create: { id: empresa.toLowerCase(), empresa, openingBalance: real, openingDate: hoje },
+  });
+  revalidatePath("/financeiro", "layout");
+  return { ok: true, msg: "Saldo do banco atualizado." };
+}

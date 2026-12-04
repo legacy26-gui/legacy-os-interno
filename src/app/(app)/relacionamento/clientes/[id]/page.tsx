@@ -46,11 +46,11 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
       <section className={`${bloco} sm:flex-row sm:items-center`}>
         {eu && <Anel nota={eu.saude.nota} faixa={eu.saude.faixa} tam={84} />}
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold">{c.companyName}</h1>
+          <h1 className="text-xl sm:text-2xl font-bold">{c.companyName}</h1>
           <p className="text-sm text-foreground-muted">{[c.city, c.state].filter(Boolean).join("/") || "—"} · gestor {c.manager?.name ?? "—"} · {c.plan ?? "plano —"} · cliente desde {c.startDate ? br(c.startDate) : "—"}</p>
           {eu && eu.saude.motivos.length > 0 && <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">Por que essa nota: {eu.saude.motivos.join(" · ")}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
           <NovoRegistro tipos={["visita", "ligacao", "reuniao", "retorno", "compromisso"]} clientes={op.clientes} pessoas={op.pessoas} clienteFixo={fixo} rotuloDoBotao="Agendar / registrar" grande />
           <NovoRegistro tipos={["intervencao"]} clientes={op.clientes} pessoas={op.pessoas} clienteFixo={fixo} rotuloDoBotao="Problema" />
           <NovoRegistro tipos={["oportunidade"]} clientes={op.clientes} pessoas={op.pessoas} clienteFixo={fixo} rotuloDoBotao="Oportunidade" />

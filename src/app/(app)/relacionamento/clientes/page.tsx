@@ -17,11 +17,13 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   ];
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <form className="sm:order-last sm:ml-auto"><input name="q" defaultValue={q} placeholder="🔎 Buscar loja ou cidade…" className="w-full px-4 py-3 sm:py-2 rounded-xl border border-border bg-surface text-base sm:text-sm" /></form>
+        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
         {filtros.map((f) => (
-          <Link key={f.rotulo} href={f.v ? `/relacionamento/clientes?faixa=${f.v}` : "/relacionamento/clientes"} className={`px-3.5 py-2 rounded-xl text-sm font-semibold border ${faixa === f.v ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>{f.rotulo}</Link>
+          <Link key={f.rotulo} href={f.v ? `/relacionamento/clientes?faixa=${f.v}` : "/relacionamento/clientes"} className={`shrink-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-sm font-semibold border ${faixa === f.v ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>{f.rotulo}</Link>
         ))}
-        <form className="ml-auto"><input name="q" defaultValue={q} placeholder="Buscar loja ou cidade…" className="px-3 py-2 rounded-xl border border-border bg-surface text-sm" /></form>
+        </div>
       </div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {lista.map((c) => (

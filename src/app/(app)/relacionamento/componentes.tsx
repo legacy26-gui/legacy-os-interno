@@ -26,7 +26,7 @@ export interface RegistroNaTela {
   criadoEm: string;
 }
 
-const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-accent/40";
+const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent/40";
 const rotulo = "text-xs font-medium text-foreground-muted";
 
 const ABAS = [
@@ -47,14 +47,15 @@ const ABAS = [
 export function AbasDoRelacionamento() {
   const p = usePathname();
   return (
-    <nav className="flex flex-wrap gap-1.5">
+    <nav className="flex gap-1.5 overflow-x-auto snap-x -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap sm:overflow-visible [scrollbar-width:none]">
       {ABAS.map((a) => {
         const ativa = a.href === "/relacionamento" ? p === a.href : p.startsWith(a.href);
         return (
           <Link
             key={a.href}
             href={a.href}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold transition-all ${
+            ref={ativa ? (el) => el?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
+            className={`shrink-0 snap-start inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-sm font-semibold transition-all ${
               ativa ? "bg-white text-indigo-700 shadow-sm" : "text-white/85 hover:bg-white/15"
             }`}
           >
@@ -67,7 +68,7 @@ export function AbasDoRelacionamento() {
 }
 
 /** "+ Nova intervenção" etc.: abre o formulário certo pro tipo. */
-export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBotao, grande = false }: { tipos: TipoRel[]; clientes: Opcao[]; pessoas: Opcao[]; clienteFixo?: Opcao; rotuloDoBotao?: string; grande?: boolean }) {
+export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBotao, grande = false, classe, icone }: { tipos: TipoRel[]; clientes: Opcao[]; pessoas: Opcao[]; clienteFixo?: Opcao; rotuloDoBotao?: string; grande?: boolean; classe?: string; icone?: React.ReactNode }) {
   const [aberto, setAberto] = useState(false);
   const [tipo, setTipo] = useState<TipoRel>(tipos[0]);
   const [clientId, setClientId] = useState(clienteFixo?.id ?? "");
@@ -100,11 +101,11 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className={`inline-flex items-center gap-2 rounded-xl font-semibold shadow-sm transition-all hover:-translate-y-0.5 ${
-          grande ? "px-5 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white" : "px-4 py-2.5 bg-accent text-white text-sm"
+        className={classe ?? `inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-all active:scale-95 sm:hover:-translate-y-0.5 ${
+          grande ? "px-5 py-3.5 sm:py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white" : "px-4 py-3.5 sm:py-2.5 bg-accent text-white text-sm"
         }`}
       >
-        <Plus size={16} /> {rotuloDoBotao ?? `Nova ${TIPOS[tipos[0]].rotulo.toLowerCase()}`}
+        {icone ?? <Plus size={16} />} {rotuloDoBotao ?? `Nova ${TIPOS[tipos[0]].rotulo.toLowerCase()}`}
       </button>
       {aberto && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setAberto(false)}>
@@ -116,7 +117,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
             {tipos.length > 1 && (
               <div className="flex gap-1.5 flex-wrap">
                 {tipos.map((t) => (
-                  <button key={t} type="button" onClick={() => setTipo(t)} className={`px-3 py-1.5 rounded-full text-sm font-medium border ${tipo === t ? "bg-accent text-white border-accent" : "border-border"}`}>
+                  <button key={t} type="button" onClick={() => setTipo(t)} className={`px-3.5 py-2 rounded-full text-sm font-medium border ${tipo === t ? "bg-accent text-white border-accent" : "border-border"}`}>
                     {TIPOS[t].emoji} {TIPOS[t].rotulo}
                   </button>
                 ))}
@@ -155,7 +156,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
             {tipo === "oportunidade" && (
               <div className="flex gap-1.5 flex-wrap">
                 {CATEGORIAS_DE_OPORTUNIDADE.map((c) => (
-                  <button key={c} type="button" onClick={() => muda("categoria", c)} className={`px-3 py-1.5 rounded-full text-xs font-medium border ${dados.categoria === c ? "bg-emerald-600 text-white border-emerald-600" : "border-border"}`}>{c}</button>
+                  <button key={c} type="button" onClick={() => muda("categoria", c)} className={`px-3.5 py-2 rounded-full text-sm sm:text-xs font-medium border ${dados.categoria === c ? "bg-emerald-600 text-white border-emerald-600" : "border-border"}`}>{c}</button>
                 ))}
               </div>
             )}
@@ -163,7 +164,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={rotulo}>Potencial:</span>
                 {(["alto", "medio", "baixo"] as const).map((p) => (
-                  <button key={p} type="button" onClick={() => muda("potencial", p)} className={`px-3 py-1.5 rounded-full text-xs font-medium border ${dados.potencial === p ? "bg-accent text-white border-accent" : "border-border"}`}>{p === "medio" ? "médio" : p}</button>
+                  <button key={p} type="button" onClick={() => muda("potencial", p)} className={`px-3.5 py-2 rounded-full text-sm sm:text-xs font-medium border ${dados.potencial === p ? "bg-accent text-white border-accent" : "border-border"}`}>{p === "medio" ? "médio" : p}</button>
                 ))}
               </div>
             )}
@@ -191,7 +192,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
               <div className="flex items-center gap-2">
                 <span className={rotulo}>Prioridade:</span>
                 {(Object.keys(PRIORIDADES) as PrioridadeRel[]).map((p) => (
-                  <button key={p} type="button" onClick={() => setPrioridade(p)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${prioridade === p ? PRIORIDADES[p].cor + " border-transparent ring-2 ring-current/30" : "border-border"}`}>{PRIORIDADES[p].rotulo}</button>
+                  <button key={p} type="button" onClick={() => setPrioridade(p)} className={`px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold border ${prioridade === p ? PRIORIDADES[p].cor + " border-transparent ring-2 ring-current/30" : "border-border"}`}>{PRIORIDADES[p].rotulo}</button>
                 ))}
               </div>
             )}
@@ -261,7 +262,7 @@ export function Cartao({ r, compacto = false }: { r: RegistroNaTela; compacto?: 
 
 function BotaoMover({ children, onClick, verde = false }: { children: React.ReactNode; onClick: () => void; verde?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-colors ${verde ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" : "border-border hover:bg-surface-muted"}`}>
+    <button type="button" onClick={onClick} className={`inline-flex items-center gap-1 text-sm sm:text-xs font-semibold px-3.5 py-2.5 sm:px-2.5 sm:py-1.5 rounded-xl sm:rounded-lg border transition-colors ${verde ? "border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10" : "border-border hover:bg-surface-muted"}`}>
       {children}
     </button>
   );
@@ -290,5 +291,36 @@ export function Quadro({ tipo, registros }: { tipo: TipoRel; registros: Registro
         );
       })}
     </div>
+  );
+}
+
+/** Celular: a barra fixa embaixo com o que o Brendon mais usa — e o "+" no meio pra registrar qualquer coisa. */
+export function BarraDoCelular({ clientes, pessoas }: { clientes: Opcao[]; pessoas: Opcao[] }) {
+  const p = usePathname();
+  const item = (href: string, emoji: string, rotulo: string) => {
+    const ativa = href === "/relacionamento" ? p === href : p.startsWith(href);
+    return (
+      <Link href={href} className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${ativa ? "text-violet-600 dark:text-violet-400" : "text-foreground-muted"}`}>
+        <span className="text-xl leading-none" aria-hidden>{emoji}</span>{rotulo}
+      </Link>
+    );
+  };
+  return (
+    <nav data-barra-rel className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur flex items-end px-1 pb-[env(safe-area-inset-bottom)]">
+      {item("/relacionamento", "✨", "Painel")}
+      {item("/relacionamento/agenda", "📅", "Agenda")}
+      <div className="flex-1 flex justify-center -mt-6">
+        <NovoRegistro
+          tipos={["visita", "ligacao", "intervencao", "oportunidade", "indicacao", "reuniao", "retorno", "compromisso", "acao"]}
+          clientes={clientes}
+          pessoas={pessoas}
+          rotuloDoBotao=""
+          icone={<Plus size={28} />}
+          classe="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform"
+        />
+      </div>
+      {item("/relacionamento/clientes", "🏪", "Clientes")}
+      {item("/relacionamento/intervencoes", "🛠️", "Problemas")}
+    </nav>
   );
 }

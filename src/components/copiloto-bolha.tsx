@@ -234,7 +234,7 @@ export function BolhaDoCopiloto({
 
       <div
         style={{ left: pos.x, top: pos.y, width: TAMANHO, height: TAMANHO }}
-        className={`fixed z-[60] touch-none select-none ${
+        className={`max-sm:[body:has([data-barra-rel])_&]:-translate-y-20 fixed z-[60] touch-none select-none ${
           arrastando ? "cursor-grabbing" : "cursor-grab"
         }`}
         onPointerDown={(e) => {

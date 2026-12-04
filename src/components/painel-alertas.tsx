@@ -196,7 +196,7 @@ function AvisoDeCanto({
   return (
     <div
       role="status"
-      className="fixed z-50 right-4 bottom-[calc(1rem_+_env(safe-area-inset-bottom,0px))] w-[min(320px,calc(100vw-2rem))] rounded-xl border border-border bg-surface shadow-xl p-3"
+      className="max-sm:[body:has([data-barra-rel])_&]:-translate-y-20 fixed z-50 right-4 bottom-[calc(1rem_+_env(safe-area-inset-bottom,0px))] w-[min(320px,calc(100vw-2rem))] rounded-xl border border-border bg-surface shadow-xl p-3"
     >
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 text-accent shrink-0">

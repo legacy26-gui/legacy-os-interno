@@ -36,19 +36,19 @@ export default async function PainelDoRelacionamento() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         <NovoRegistro tipos={["visita", "ligacao", "reuniao", "retorno", "compromisso"]} clientes={op.clientes} pessoas={op.pessoas} rotuloDoBotao="Agendar" grande />
         <NovoRegistro tipos={["intervencao"]} clientes={op.clientes} pessoas={op.pessoas} rotuloDoBotao="Problema" />
         <NovoRegistro tipos={["oportunidade"]} clientes={op.clientes} pessoas={op.pessoas} rotuloDoBotao="Oportunidade" />
         <NovoRegistro tipos={["indicacao"]} clientes={op.clientes} pessoas={op.pessoas} rotuloDoBotao="Indicação" />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
         {cards.map((c) => (
-          <Link key={c.rotulo} href={c.href} className={`rounded-2xl border border-border bg-gradient-to-br ${c.tom} to-transparent bg-surface p-4 hover:shadow-md hover:-translate-y-0.5 transition-all`}>
-            <p className="text-2xl" aria-hidden>{c.emoji}</p>
-            <p className="text-3xl font-bold tabular-nums mt-1">{c.valor}</p>
-            <p className="text-xs text-foreground-muted font-medium">{c.rotulo}</p>
+          <Link key={c.rotulo} href={c.href} className={`rounded-2xl border border-border bg-gradient-to-br ${c.tom} to-transparent bg-surface p-3 sm:p-4 active:scale-95 sm:hover:shadow-md sm:hover:-translate-y-0.5 transition-all`}>
+            <p className="text-xl sm:text-2xl" aria-hidden>{c.emoji}</p>
+            <p className="text-2xl sm:text-3xl font-bold tabular-nums mt-1">{c.valor}</p>
+            <p className="text-[11px] sm:text-xs leading-tight text-foreground-muted font-medium">{c.rotulo}</p>
           </Link>
         ))}
       </div>

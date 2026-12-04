@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, ExternalLink, ImagePlus, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { Check, ExternalLink, Sparkles, ImagePlus, Loader2, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { gerarLegenda } from "@/lib/actions/rascunho";
 import { criarAnuncioNovo, criarCampanhaNaTela, criarConjuntoNaTela, subirFotoDaLoja } from "@/lib/actions/anuncio-pelo-molde";
 import { nomeDeCampanha, nomeDeConjunto } from "@/lib/meta/nomes-padrao";
 import { EscolherCidade } from "../anuncio-novo/assistente";
@@ -193,6 +194,23 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [legenda, setLegenda] = useState("");
   const [rodando, setRodando] = useState(false);
+  const [escrevendo, setEscrevendo] = useState<Set<string>>(new Set());
+
+  // A IA escreve a legenda de cada anúncio pelo NOME (o carro) e pela loja (cidade, rodapé com endereço/WhatsApp e o jeito
+  // das legendas que a loja já usou). O texto geral entra como informação extra (promoção, condição…).
+  async function escrever(alvos: Foto[]) {
+    const fila = [...alvos];
+    await Promise.all([0, 1, 2].map(async () => {
+      for (let f = fila.shift(); f; f = fila.shift()) {
+        const chave = f.chave;
+        setEscrevendo((s) => new Set(s).add(chave));
+        const r = await gerarLegenda(clientId, `${f.nome.trim()}${legenda.trim() ? `. ${legenda.trim()}` : ""}`, "").catch(() => ({ ok: false as const, erro: "Falhou." }));
+        setEscrevendo((s) => { const n = new Set(s); n.delete(chave); return n; });
+        muda(chave, r.ok && "legenda" in r && r.legenda ? { legenda: r.legenda } : { msg: `IA: ${("erro" in r && r.erro) || "não escreveu"}` });
+      }
+    }));
+  }
+  const semLegenda = fotos.filter((f) => f.estado !== "ok" && f.nome.trim().length >= 2 && !f.legenda?.trim());
   const input = useRef<HTMLInputElement>(null);
   const muda = (chave: string, m: Partial<Foto>) => setFotos((l) => l.map((f) => (f.chave === chave ? { ...f, ...m } : f)));
   const padrao = conjuntos.length === 1 ? conjuntos[0].id : "";
@@ -204,6 +222,8 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
       f: { chave: `${Date.now()}-${Math.random()}`, url: URL.createObjectURL(arq), nomeArquivo: arq.name, hash: null, erroFoto: null, nome: raiz(arq.name), legenda: null, conjuntoId: padrao, estado: "fila" },
     }));
     setFotos((l) => [...l, ...novas.map((n) => n.f)]);
+    // Já pede as legendas pra IA (pelo nome que veio do arquivo) enquanto as fotos sobem; dá pra corrigir o nome e reescrever.
+    void escrever(novas.map((n) => n.f).filter((f) => f.nome.trim().length >= 2));
     // Sobe pra biblioteca da conta, 3 de cada vez.
     const fila = [...novas];
     await Promise.all([0, 1, 2].map(async () => {
@@ -218,7 +238,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
   }
 
   const prontas = fotos.filter((f) => f.estado !== "ok");
-  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (prontas.some((f) => !(f.legenda?.trim() || legenda).trim()) ? "Escreva a legenda." : null);
+  const falta = prontas.find((f) => !f.hash) ? "Esperando as fotos subirem…" : prontas.find((f) => !f.conjuntoId) ? "Escolha o conjunto de cada anúncio." : (escrevendo.size > 0 ? "Esperando a IA…" : prontas.some((f) => (f.legenda?.trim() ?? "").length < 10) ? "Falta legenda — clique em Escrever legendas com IA." : null);
   const porConjunto = useMemo(() => conjuntos.map((c) => ({ c, n: fotos.filter((f) => f.conjuntoId === c.id).length })), [conjuntos, fotos]);
 
   async function subirTodos() {
@@ -230,7 +250,7 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
       const conj = conjuntos.find((c) => c.id === f.conjuntoId)?.nome.replace(/^\[Conj\]\s*/i, "").replace(/[[\]]/g, "").trim() || "Anúncio";
       const nome = f.nome.trim().length >= 2 ? f.nome.trim() : `${conj} ${String(i).padStart(2, "0")}`;
       muda(f.chave, { estado: "subindo", msg: undefined, nome });
-      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda?.trim() || legenda).trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
+      const r = await criarAnuncioNovo({ clientId, carro: nome, titulo: f.nome.trim().length >= 2 ? nome : null, legenda: (f.legenda ?? "").trim(), hashes: [f.hash!], video: null, cidade: null, raioKm: null, adsetId: f.conjuntoId }).catch((e) => ({ ok: false as const, erro: String(e).slice(0, 150) }));
       muda(f.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
     }
     setRodando(false);
@@ -243,7 +263,12 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
           <ImagePlus size={28} /><span className="font-semibold text-foreground">Adicionar fotos</span><span className="text-xs">pode selecionar várias de uma vez</span>
         </button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { void adicionar(e.target.files); e.target.value = ""; }} />
-        <label className="flex flex-col gap-1 text-sm font-semibold">Legenda (vale pra todos — dá pra trocar em cada um)<textarea rows={4} className={campo} value={legenda} onChange={(e) => setLegenda(e.target.value)} placeholder="Texto do anúncio…" /></label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">Informação extra pra IA (opcional)<textarea rows={2} className={campo} value={legenda} onChange={(e) => setLegenda(e.target.value)} placeholder="Ex.: Torra Torra — preços abaixo da FIPE, só este mês" /><span className="text-xs font-normal text-foreground-muted">A IA escreve a legenda de cada anúncio pelo nome dele + os dados da loja. Isso aqui entra em todas.</span></label>
+        {fotos.length > 0 && (
+          <button type="button" disabled={semLegenda.length === 0 || escrevendo.size > 0} onClick={() => void escrever(semLegenda)} className="self-start px-4 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-2">
+            {escrevendo.size > 0 ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {escrevendo.size > 0 ? `Escrevendo… (${escrevendo.size})` : semLegenda.length ? `Escrever ${semLegenda.length} legenda(s) com IA` : "Todas as legendas escritas ✓"}
+          </button>
+        )}
         {fotos.length > 1 && conjuntos.length > 1 && (
           <label className="flex items-center gap-2 text-sm flex-wrap">Pôr todos no conjunto:
             <select className={`${campo} max-w-xs`} value="" onChange={(e) => e.target.value && setFotos((l) => l.map((f) => (f.estado === "ok" ? f : { ...f, conjuntoId: e.target.value })))}>
@@ -277,7 +302,8 @@ function TelaAnuncios({ clientId, conjuntos }: { clientId: string; conjuntos: Co
                 <select className={campo} value={f.conjuntoId} disabled={f.estado === "ok"} onChange={(e) => muda(f.chave, { conjuntoId: e.target.value })}>
                   <option value="">Qual conjunto?</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
-                <textarea rows={2} className={campo} value={f.legenda ?? ""} disabled={f.estado === "ok"} placeholder="Usa a legenda geral (ou escreva uma só deste)" onChange={(e) => muda(f.chave, { legenda: e.target.value })} />
+                <textarea rows={5} className={`${campo} text-xs`} value={f.legenda ?? ""} disabled={f.estado === "ok" || escrevendo.has(f.chave)} placeholder={escrevendo.has(f.chave) ? "IA escrevendo…" : "Legenda deste anúncio"} onChange={(e) => muda(f.chave, { legenda: e.target.value })} />
+                {f.estado !== "ok" && <button type="button" disabled={f.nome.trim().length < 2 || escrevendo.has(f.chave)} onClick={() => void escrever([f])} className="self-start text-xs font-semibold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 disabled:opacity-40">{escrevendo.has(f.chave) ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {f.legenda?.trim() ? "Reescrever com IA" : "Escrever com IA"}</button>}
                 {f.erroFoto && <p className="text-xs text-red-500">{f.erroFoto}</p>}
                 {f.estado === "subindo" && <p className="text-xs text-accent flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
                 {f.estado === "ok" && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex gap-1 items-center"><Check size={12} /> Anúncio criado (pausado) {f.link && <a href={f.link} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">ver <ExternalLink size={10} /></a>}</p>}

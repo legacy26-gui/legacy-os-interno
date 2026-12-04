@@ -170,3 +170,34 @@ export async function paginaPorId(clientId: string, texto: string): Promise<{ ok
     return { ok: false, erro: `A Meta não abriu essa página pelo acesso do sistema (${r.erro.slice(0, 160)}). Acesso usado: ${await quemSouNaMeta()}.` };
   });
 }
+
+/** Tela 1: só a campanha. */
+export async function criarCampanhaNaTela(clientId: string, c: { nome: string; objetivo: "leads" | "engajamento"; cboCents: number | null }) {
+  return seguro<{ ok: true; id: string } | { ok: false; erro: string }>(async () => {
+    const user = await podeNaLoja(clientId);
+    if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    const { criarSoCampanha } = await import("@/lib/meta/anuncio-pelo-molde");
+    const r = await criarSoCampanha(clientId, { nome: String(c.nome ?? ""), objetivo: c.objetivo === "engajamento" ? "engajamento" : "leads", cboCents: Number(c.cboCents) || null });
+    if (r.ok) await prisma.metaAcao.create({ data: { clientId, quemId: user.id, tipo: "criacao", nivel: "campanha", objetoId: r.id, nome: c.nome, statusPedido: "PAUSED", ok: true, origem: "sistema", pedidoPor: user.name } }).catch(() => null);
+    revalidatePath(`/meta-ads/${clientId}`);
+    return r;
+  });
+}
+
+/** Tela 2: só o conjunto (quantos quiser). */
+export async function criarConjuntoNaTela(
+  clientId: string,
+  c: { campanhaId: string; nome: string; orcamentoCents: number | null; idadeMin: number; idadeMax: number; genero: string; cidade: { chave: string; nome: string } | null; raioKm: number },
+) {
+  return seguro<{ ok: true; id: string } | { ok: false; erro: string }>(async () => {
+    const user = await podeNaLoja(clientId);
+    if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
+    if (!c.cidade?.chave) return { ok: false, erro: "Escolha onde o conjunto vai mostrar (cidade, estado ou Brasil)." };
+    const { criarSoConjunto } = await import("@/lib/meta/anuncio-pelo-molde");
+    const genero = (["homens", "mulheres"].includes(c.genero) ? c.genero : "todos") as "todos" | "homens" | "mulheres";
+    const r = await criarSoConjunto(clientId, { campanhaId: String(c.campanhaId), nome: String(c.nome ?? ""), orcamentoCents: Number(c.orcamentoCents) || null, idadeMin: Number(c.idadeMin), idadeMax: Number(c.idadeMax), genero, cidade: { chave: String(c.cidade.chave), nome: String(c.cidade.nome ?? "") }, raioKm: Number(c.raioKm) });
+    if (r.ok) await prisma.metaAcao.create({ data: { clientId, quemId: user.id, tipo: "criacao", nivel: "conjunto", objetoId: r.id, nome: c.nome, statusPedido: "PAUSED", ok: true, origem: "sistema", pedidoPor: user.name } }).catch(() => null);
+    revalidatePath(`/meta-ads/${clientId}`);
+    return r;
+  });
+}

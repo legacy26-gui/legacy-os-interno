@@ -1022,7 +1022,7 @@ function Linha({ k, v }: { k: string; v: string }) {
   );
 }
 
-function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; cidade: { chave: string; nome: string } | null; raio: number; mudar: (c: { chave: string; nome: string } | null, r: number) => void }) {
+export function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: string; cidade: { chave: string; nome: string } | null; raio: number; mudar: (c: { chave: string; nome: string } | null, r: number) => void }) {
   const [busca, setBusca] = useState("");
   const [achadas, setAchadas] = useState<{ chave: string; nome: string; detalhe: string }[]>([]);
   const [buscando, setBuscando] = useState(false);

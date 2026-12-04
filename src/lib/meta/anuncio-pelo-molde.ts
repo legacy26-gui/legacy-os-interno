@@ -339,3 +339,64 @@ export function tituloDaLegenda(legenda: string): string {
   return linha.length <= 60 ? linha : "";
 }
 
+
+// ─────────────── As 3 telas (Campanha → Conjuntos → Anúncios), uma coisa de cada vez ───────────────
+
+async function contaDaLoja(clientId: string) {
+  const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId } });
+  if (!cfg) return { ok: false as const, erro: "Esta loja ainda não foi configurada (conta e página)." };
+  const conta = await prisma.metaAdAccount.findFirst({ where: { id: cfg.contaId, clientId, active: true }, select: { metaAccountId: true } });
+  if (!conta) return { ok: false as const, erro: "A conta de anúncio configurada não é mais desta loja." };
+  return { ok: true as const, cfg, contaMeta: conta.metaAccountId };
+}
+
+/** Só a campanha (pausada). Orçamento na campanha (CBO) ou nos conjuntos (ABO). */
+export async function criarSoCampanha(clientId: string, c: { nome: string; objetivo: Objetivo; cboCents: number | null }): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+  if (!escritaLiberada()) return { ok: false, erro: "O acesso de escrita na Meta ainda não está configurado no sistema." };
+  const l = await contaDaLoja(clientId);
+  if (!l.ok) return l;
+  const nome = c.nome.trim().slice(0, 200);
+  if (nome.length < 2) return { ok: false, erro: "Dê um nome pra campanha." };
+  const cbo = c.cboCents && c.cboCents >= 600 ? Math.round(c.cboCents) : null;
+  const molde = await lerMolde();
+  const r = await escreverNaGraph<{ id?: string }>(`${l.contaMeta}/campaigns`, camposDaCampanha({ nome, objetivo: c.objetivo, orcamento: cbo ? { onde: "campanha", centavosPorDia: cbo } : { onde: "conjunto", centavosPorDia: molde.orcamentoCents } }));
+  if (!r.ok || !r.dados.id) return { ok: false, erro: `A Meta não criou a campanha: ${r.ok ? "sem id" : r.erro}` };
+  await prisma.metaCampaign.upsert({
+    where: { adAccountId_campaignId: { adAccountId: l.cfg.contaId, campaignId: r.dados.id } },
+    create: { adAccountId: l.cfg.contaId, campaignId: r.dados.id, name: nome, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: cbo },
+    update: { name: nome, dailyBudgetCents: cbo },
+  }).catch(() => null);
+  return { ok: true, id: r.dados.id };
+}
+
+/** Só o conjunto (pausado), sem anúncio: verba, idade, gênero e onde mostrar. */
+export async function criarSoConjunto(
+  clientId: string,
+  c: { campanhaId: string; nome: string; orcamentoCents: number | null; idadeMin: number; idadeMax: number; genero: GeneroDoPublico; cidade: { chave: string; nome: string }; raioKm: number },
+): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+  if (!escritaLiberada()) return { ok: false, erro: "O acesso de escrita na Meta ainda não está configurado no sistema." };
+  const l = await contaDaLoja(clientId);
+  if (!l.ok) return l;
+  const camp = await prisma.metaCampaign.findFirst({ where: { campaignId: c.campanhaId, adAccountId: l.cfg.contaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true } });
+  if (!camp) return { ok: false, erro: "Essa campanha não é da conta desta loja." };
+  const cbo = !!(camp.dailyBudgetCents || camp.lifetimeBudgetCents);
+  const molde = await lerMolde();
+  const nome = c.nome.trim().slice(0, 200);
+  if (nome.length < 2) return { ok: false, erro: "Dê um nome pro conjunto." };
+  const orc = Number(c.orcamentoCents) >= 600 && Number(c.orcamentoCents) <= 100_000 ? Math.round(Number(c.orcamentoCents)) : molde.orcamentoCents;
+  const idadeMin = c.idadeMin >= 18 && c.idadeMin <= 64 ? c.idadeMin : molde.idadeMin;
+  const idadeMax = c.idadeMax > idadeMin && c.idadeMax <= 65 ? c.idadeMax : Math.max(molde.idadeMax, idadeMin + 1);
+  const raio = RAIOS.includes(Number(c.raioKm)) ? Number(c.raioKm) : molde.raioKm;
+  const publico: EdicaoDoPublico = { idadeMin, idadeMax, genero: c.genero, locais: [localDaChave(c.cidade, raio)] };
+  const criar = (meta: string) =>
+    escreverNaGraph<{ id?: string }>(`${l.contaMeta}/adsets`, camposDoConjunto({ nome, campanhaId: c.campanhaId, paginaId: l.cfg.paginaId, publico, orcamento: cbo ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orc }, meta, whatsapp: l.cfg.whatsapp }));
+  let r = await criar("CONVERSATIONS");
+  if (!r.ok && /optimization_goal|otimiza/i.test(r.erro)) r = await criar("LEAD_GENERATION");
+  if (!r.ok || !r.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${r.ok ? "sem id" : r.erro}` };
+  await prisma.metaAdset.upsert({
+    where: { adAccountId_adsetId: { adAccountId: l.cfg.contaId, adsetId: r.dados.id } },
+    create: { adAccountId: l.cfg.contaId, adsetId: r.dados.id, campaignId: c.campanhaId, name: nome, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: cbo ? null : orc },
+    update: {},
+  }).catch(() => null);
+  return { ok: true, id: r.dados.id };
+}

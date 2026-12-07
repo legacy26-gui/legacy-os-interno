@@ -41,7 +41,7 @@ function Cartao({ s }: { s: Sugestao }) {
         {anunciar && s.carro && <AnunciarAgora carroId={s.carro.id} carro={s.carro.titulo} />}
         {anunciar && s.carro && (
           <Link
-            href={`/meta-ads/${s.lojaId}/subir-anuncio?carro=${s.carro.id}`}
+            href={`/meta-ads/${s.lojaId}/subir`}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent text-white rounded-lg text-sm font-medium"
           >
             <FilePlus2 size={14} /> Subir anúncio

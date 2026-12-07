@@ -13,7 +13,7 @@ import { parDeArtes } from "@/lib/meta/artes";
 // Passo a passo do anúncio novo pelo molde da agência: Loja (uma vez) → Carro → Fotos/vídeo → Cidade → Legenda → Conferir.
 // A prévia do lado mostra o anúncio como ele vai aparecer no feed.
 
-interface Config {
+export interface Config {
   contaId: string;
   contaMeta: string | null;
   paginaId: string;
@@ -1071,7 +1071,7 @@ export function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: st
   );
 }
 
-function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clientId: string; loja: string; contas: { id: string; nome: string }[]; config: Config | null; raioPadrao: number; salvo: (c: Config) => void }) {
+export function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }: { clientId: string; loja: string; contas: { id: string; nome: string }[]; config: Config | null; raioPadrao: number; salvo: (c: Config) => void }) {
   const [contaId, setContaId] = useState(config?.contaId ?? (contas.length === 1 ? contas[0].id : ""));
   const [paginas, setPaginas] = useState<{ id: string; nome: string }[] | null>(null);
   const [paginaId, setPaginaId] = useState(config?.paginaId ?? "");

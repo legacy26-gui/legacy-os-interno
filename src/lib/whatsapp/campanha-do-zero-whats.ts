@@ -627,7 +627,7 @@ export async function continuarCampanhaDoZero(userId: string, tempoMs = TEMPO_PO
       (falhas.length ? `, ${falhas.length} com problema:\n${falhas.slice(0, 15).map((f) => `• ${f.carro}: ${f.msg}`).join("\n")}` : ".") +
       (a.avisos.length ? `\n\n⚠️ ${a.avisos.join("\n⚠️ ")}` : "") +
       `\n\nConfere e publica no Gerenciador:\nhttps://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${conta}&selected_campaign_ids=${a.campanhaId}` +
-      (base ? `\n\nPra ajustar (mover carro de conjunto, nomes, orçamento):\n${base}/meta-ads/${p.clientId}/campanha-do-zero/ajustar?conta=${p.contaMeta}&campanha=${a.campanhaId}` : ""),
+      (base ? `\n\nPra ajustar (mover carro de conjunto, nomes, orçamento):\n${base}/meta-ads/${p.clientId}/subir/ajustar?conta=${p.contaMeta}&campanha=${a.campanhaId}` : ""),
   );
   await apagar(userId);
   return { terminou: true };

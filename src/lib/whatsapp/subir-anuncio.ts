@@ -1016,7 +1016,7 @@ async function executar(pessoa: Pessoa, c: Conversa, agora: Date): Promise<strin
     await apagarTudo(pessoa.id);
     await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-criou", `${r.formato} · ${video ? "vídeo" : `${hashes.length} foto(s)`}`);
     try {
-      revalidatePath(`/meta-ads/${c.clientId}/subir-anuncio`);
+      revalidatePath(`/meta-ads/${c.clientId}/subir`);
     } catch {
       // Fora de um pedido do Next (num teste) não há o que atualizar.
     }

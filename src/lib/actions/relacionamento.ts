@@ -146,3 +146,28 @@ export async function salvarDatasDaLoja(clientId: string, d: { donoNome: string;
   revalidar(clientId);
   return { ok: true };
 }
+
+/**
+ * Iniciar onboarding na mão (sem esperar o formulário): um nome por linha. Liga à loja da carteira de mesmo nome, se houver.
+ * Nasce em "Novos"; o formulário da loja pode ser mandado depois pelos Formulários.
+ */
+export async function iniciarOnboardings(texto: string): Promise<{ ok: boolean; criados: string[]; jaTinha: string[] }> {
+  await requireModuleAccess("relacionamento");
+  const nomes = [...new Set(String(texto ?? "").split(/\n|,|;/).map((n) => n.trim()).filter((n) => n.length >= 2))].slice(0, 20);
+  const criados: string[] = [];
+  const jaTinha: string[] = [];
+  const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const clientes = await prisma.client.findMany({ select: { id: true, companyName: true, contactName: true, phone: true, city: true } });
+  const abertos = await prisma.clientOnboarding.findMany({ where: { finalizadoEm: null, status: { not: "CONCLUIDO" } }, select: { companyName: true } });
+  for (const nome of nomes) {
+    if (abertos.some((a) => norm(a.companyName) === norm(nome))) { jaTinha.push(nome); continue; }
+    const c = clientes.find((x) => norm(x.companyName) === norm(nome)) ?? clientes.find((x) => norm(x.companyName).includes(norm(nome)) || norm(nome).includes(norm(x.companyName)));
+    await prisma.clientOnboarding.create({
+      data: { companyName: c?.companyName ?? nome, contactName: c?.contactName || "—", phone: c?.phone ?? null, city: c?.city ?? null, answers: { origem: "iniciado no Legacy Relationship" }, clientId: c?.id ?? null, status: "NOVO" },
+    });
+    criados.push(c?.companyName ?? nome);
+  }
+  revalidatePath("/relacionamento", "layout");
+  revalidatePath("/formularios");
+  return { ok: true, criados, jaTinha };
+}

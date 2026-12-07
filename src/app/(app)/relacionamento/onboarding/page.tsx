@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ETAPAS, progresso } from "@/lib/etapas-implantacao";
 import { Arrastavel, Coluna, MoverPara } from "../arrastar";
+import { IniciarOnboarding } from "./iniciar";
 
 // Onboarding pelo olhar do relacionamento: em que pé está cada loja nova. Arrasta o cartão entre as colunas; "Finalizado" dá
 // baixa (sai do quadro; aparece ali só por 30 dias).
@@ -31,7 +32,7 @@ export default async function Onboarding() {
           <h2 className="text-xl font-bold">🚀 Onboarding das lojas novas</h2>
           <p className="text-xs text-foreground-muted">Arraste o cartão entre as colunas. Em <b>Finalizado</b> o onboarding recebe baixa.</p>
         </div>
-        <Link href="/formularios" className="text-sm font-semibold text-accent">Marcar etapas nos Formulários →</Link>
+        <div className="flex items-center gap-3"><IniciarOnboarding /><Link href="/formularios" className="text-sm font-semibold text-accent">Marcar etapas nos Formulários →</Link></div>
       </div>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
         {COLS.map((col) => {

@@ -161,6 +161,7 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
     setOcupado(false);
     if (!r.ok) return setErro(r.erro);
     p.criado({ id: r.id, campanhaId: p.campanha.id, nome: n, ativo: false, orcamentoCents: cbo ? null : cents });
+    if (r.avisos?.length) setErro(`✓ Criado. ${r.avisos.join(" ")}`);
     setNome("");
   }
   return (
@@ -182,7 +183,7 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
         ))}
         <button type="button" disabled={p.conjuntos.length === 0} onClick={p.seguir} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40">Seguir pros anúncios →</button>
       </Caixa>
-      <Caixa titulo="+ Novo conjunto" ajuda="Só o conjunto, sem foto. Crie um, ajuste e crie o próximo.">
+      <Caixa titulo="+ Novo conjunto" ajuda={p.conjuntos.length ? "Duplica um conjunto que já roda nesta campanha (mesmo WhatsApp e otimização) com o nome, a verba, o público e a cidade daqui." : "Campanha sem conjunto: este nasce do zero, pelo molde."}>
         <label className="flex flex-col gap-1 text-sm font-semibold">Nome<input className={campo} value={nome} placeholder="Ex.: SUV, Sedan, Hilux…" onChange={(e) => setNome(e.target.value)} /><span className="text-xs font-normal text-foreground-muted">Vira “{nome.trim() ? (nome.trim().startsWith("[") ? nome.trim() : nomeDeConjunto(nome.trim())) : "[Conj] [SUV]"}”</span></label>
         {cbo ? <p className="text-xs rounded-lg bg-surface-muted p-2.5">Verba: da campanha ({reais(p.campanha.cboCents!)}/dia, a Meta divide).</p> : <label className="flex items-center gap-2 text-sm font-semibold">Verba R$ <input inputMode="decimal" className={`${campo} max-w-28`} value={verba} onChange={(e) => setVerba(e.target.value)} /> por dia</label>}
         <div className="grid grid-cols-2 gap-2">

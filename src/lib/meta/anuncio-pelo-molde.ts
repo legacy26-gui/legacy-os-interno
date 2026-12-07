@@ -159,31 +159,40 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     genero,
     locais: [localDaChave(cidade, raio)],
   };
-  const criarConjunto = (meta: string) =>
-    escreverNaGraph<{ id?: string }>(
-      `${conta.metaAccountId}/adsets`,
-      camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
-    );
-  let conj = await criarConjunto("CONVERSATIONS");
-  if (!conj.ok && !campanhaComOrcamento && /budget|orçamento|orcamento/i.test(conj.erro)) {
-    campanhaComOrcamento = true;
-    conj = await criarConjunto("CONVERSATIONS");
+  // Campanha que JÁ existe: o conjunto novo é a DUPLICAÇÃO de um conjunto dela que já roda (mesmo WhatsApp Business,
+  // otimização, público), só com o nome e a cidade novos. Do zero só quando a campanha é nova (ou não tem conjunto).
+  const dup = p.campanhaId && !p.campanhaNova?.nome ? await duplicarDaCampanha({ clientId: p.clientId, contaId: cfg.contaId, campanhaId: camp.id, nome: nomeDoConjunto, local: localDaChave(cidade, raio), quemId: p.quemId, pedidoPor: p.pedidoPor }) : null;
+  if (dup && !dup.ok) return { ok: false, erro: dup.erro };
+  if (dup?.ok) {
+    adsetId = dup.id;
+    avisos.push(...dup.avisos);
+  } else {
+    const criarConjunto = (meta: string) =>
+      escreverNaGraph<{ id?: string }>(
+        `${conta.metaAccountId}/adsets`,
+        camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
+      );
+    let conj = await criarConjunto("CONVERSATIONS");
+    if (!conj.ok && !campanhaComOrcamento && /budget|orçamento|orcamento/i.test(conj.erro)) {
+      campanhaComOrcamento = true;
+      conj = await criarConjunto("CONVERSATIONS");
+    }
+    if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
+    if (!conj.ok && /campaign|campanha|does not exist|deleted/i.test(conj.erro)) {
+      // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
+      await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
+      const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
+      if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
+    }
+    if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
+    adsetId = conj.dados.id;
+    // Entra no cadastro já: o próximo carro do MESMO conjunto (lote) vai pra ele antes da próxima leitura da Meta.
+    await prisma.metaAdset.upsert({
+      where: { adAccountId_adsetId: { adAccountId: cfg.contaId, adsetId } },
+      create: { adAccountId: cfg.contaId, adsetId, campaignId: camp.ok ? camp.id : null, name: nomeDoConjunto, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: campanhaComOrcamento ? null : orcCents },
+      update: {},
+    }).catch(() => null);
   }
-  if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
-  if (!conj.ok && /campaign|campanha|does not exist|deleted/i.test(conj.erro)) {
-    // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
-    await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
-    const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
-    if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
-  }
-  if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
-  adsetId = conj.dados.id;
-  // Entra no cadastro já: o próximo carro do MESMO conjunto (lote) vai pra ele antes da próxima leitura da Meta.
-  await prisma.metaAdset.upsert({
-    where: { adAccountId_adsetId: { adAccountId: cfg.contaId, adsetId } },
-    create: { adAccountId: cfg.contaId, adsetId, campaignId: camp.ok ? camp.id : null, name: nomeDoConjunto, status: "PAUSED", effectiveStatus: "PAUSED", dailyBudgetCents: campanhaComOrcamento ? null : orcCents },
-    update: {},
-  }).catch(() => null);
   }
 
   // 2. O criativo (foto/carrossel ou vídeo) com a conversa do WhatsApp; sem ela se a Meta recusar.
@@ -378,7 +387,7 @@ export async function criarSoCampanha(clientId: string, c: { nome: string; objet
 export async function criarSoConjunto(
   clientId: string,
   c: { campanhaId: string; nome: string; orcamentoCents: number | null; idadeMin: number; idadeMax: number; genero: GeneroDoPublico; cidade: { chave: string; nome: string }; raioKm: number },
-): Promise<{ ok: true; id: string } | { ok: false; erro: string }> {
+): Promise<{ ok: true; id: string; avisos?: string[] } | { ok: false; erro: string }> {
   if (!escritaLiberada()) return { ok: false, erro: "O acesso de escrita na Meta ainda não está configurado no sistema." };
   const l = await contaDaLoja(clientId);
   if (!l.ok) return l;
@@ -393,6 +402,10 @@ export async function criarSoConjunto(
   const idadeMax = c.idadeMax > idadeMin && c.idadeMax <= 65 ? c.idadeMax : Math.max(molde.idadeMax, idadeMin + 1);
   const raio = RAIOS.includes(Number(c.raioKm)) ? Number(c.raioKm) : molde.raioKm;
   const publico: EdicaoDoPublico = { idadeMin, idadeMax, genero: c.genero, locais: [localDaChave(c.cidade, raio)] };
+  // Campanha com conjuntos: o novo é DUPLICADO de um que já roda (mesmo WhatsApp Business/otimização), com o nome, a
+  // cidade, a idade, o gênero e a verba escolhidos aqui. Do zero só se a campanha ainda não tem conjunto (campanha nova).
+  const dup = await duplicarDaCampanha({ clientId, contaId: l.cfg.contaId, campanhaId: c.campanhaId, nome, local: localDaChave(c.cidade, raio), publico: { idadeMin, idadeMax, genero: c.genero }, orcamentoCents: cbo ? null : orc, quemId: null, pedidoPor: null });
+  if (dup) return dup.ok ? { ok: true, id: dup.id, avisos: dup.avisos } : dup;
   const criar = (meta: string) =>
     escreverNaGraph<{ id?: string }>(`${l.contaMeta}/adsets`, camposDoConjunto({ nome, campanhaId: c.campanhaId, paginaId: l.cfg.paginaId, publico, orcamento: cbo ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orc }, meta, whatsapp: l.cfg.whatsapp }));
   let r = await criar("CONVERSATIONS");
@@ -405,4 +418,43 @@ export async function criarSoConjunto(
     update: {},
   }).catch(() => null);
   return { ok: true, id: r.dados.id };
+}
+
+
+/**
+ * Conjunto novo numa campanha que já existe = DUPLICAR um conjunto dela (o ativo primeiro) e trocar nome + localização.
+ * null = a campanha não tem conjunto pra servir de base (aí o chamador cria do zero).
+ */
+export async function duplicarDaCampanha(p: {
+  clientId: string; contaId: string; campanhaId: string; nome: string;
+  local: ReturnType<typeof localDaChave> | null;
+  publico?: { idadeMin: number; idadeMax: number; genero: GeneroDoPublico } | null;
+  orcamentoCents?: number | null;
+  quemId: string | null; pedidoPor: string | null;
+}): Promise<{ ok: true; id: string; avisos: string[] } | { ok: false; erro: string } | null> {
+  const base = (await prisma.metaAdset.findMany({
+    where: { adAccountId: p.contaId, campaignId: p.campanhaId, NOT: { status: { in: ["ARCHIVED", "DELETED"] } } },
+    select: { adsetId: true, name: true, status: true },
+    orderBy: { name: "asc" },
+  })).sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"))[0];
+  if (!base) return null;
+  const { duplicarConjunto } = await import("./rascunho-anuncio");
+  const d = await duplicarConjunto({ clientId: p.clientId, adsetId: base.adsetId, baseAdId: "", nome: p.nome, orcamentoCents: p.orcamentoCents ?? null, pedidoPor: p.pedidoPor, quemId: p.quemId });
+  if (!d.ok) return { ok: false, erro: d.erro };
+  const avisos = [`Conjunto duplicado de "${base.name}" (mesmo WhatsApp, otimização e público).`, ...d.avisos.map((a) => a.texto)];
+  if (p.local || p.publico) {
+    const { lerPublico } = await import("./publico-puro");
+    const { salvarPublicoDoConjunto } = await import("./publico-do-conjunto");
+    const { buscarNaGraph } = await import("./cliente-graph");
+    const atual = await buscarNaGraph<{ targeting?: unknown }>(d.adsetId, { fields: "targeting" });
+    if (atual.ok && atual.dados.targeting) {
+      const pub = lerPublico(atual.dados.targeting);
+      const r = await salvarPublicoDoConjunto({
+        clientId: p.clientId, quemId: p.quemId, adsetId: d.adsetId,
+        edicao: { idadeMin: p.publico?.idadeMin ?? pub.idadeMin, idadeMax: p.publico?.idadeMax ?? pub.idadeMax, genero: p.publico?.genero ?? pub.genero, locais: p.local ? [p.local] : pub.locais },
+      });
+      if (!r.ok) avisos.push(`Não consegui trocar a cidade/público do conjunto novo (${r.erro.slice(0, 140)}): ficou igual ao "${base.name}" — ajuste no Gerenciador.`);
+    } else avisos.push(`Não consegui ler o público do conjunto novo pra trocar a cidade: ficou igual ao "${base.name}".`);
+  }
+  return { ok: true, id: d.adsetId, avisos };
 }

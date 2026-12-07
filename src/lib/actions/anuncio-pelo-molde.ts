@@ -189,7 +189,7 @@ export async function criarConjuntoNaTela(
   clientId: string,
   c: { campanhaId: string; nome: string; orcamentoCents: number | null; idadeMin: number; idadeMax: number; genero: string; cidade: { chave: string; nome: string } | null; raioKm: number },
 ) {
-  return seguro<{ ok: true; id: string } | { ok: false; erro: string }>(async () => {
+  return seguro<{ ok: true; id: string; avisos?: string[] } | { ok: false; erro: string }>(async () => {
     const user = await podeNaLoja(clientId);
     if (!user) return { ok: false, erro: "Esta loja não está na sua carteira." };
     if (!c.cidade?.chave) return { ok: false, erro: "Escolha onde o conjunto vai mostrar (cidade, estado ou Brasil)." };

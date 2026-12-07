@@ -940,19 +940,22 @@ async function criarConjuntoComoOMolde(p: {
   // reclamar de conta pessoal, tenta de novo dizendo cada número conhecido da página/conta (o Business passa).
   let numeros: string[] | null = null;
   const comNumero = async (campos: Record<string, string>) => {
-    let r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, campos);
-    if (r.ok || !/conta pessoal|personal account|WhatsApp Business/i.test(r.erro) || !p.clientId || !p.contaId) return r;
     const po = (() => { try { return JSON.parse(campos.promoted_object ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
+    // O WhatsApp FIXO da loja (o Business que ela usa): vai de primeira, sem deixar a Meta escolher.
+    const fixo = p.clientId ? (await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { whatsapp: true } }))?.whatsapp ?? null : null;
+    let r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, fixo && campos.promoted_object ? { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: fixo }) } : campos);
+    if (!r.ok && fixo && /whatsapp|phone/i.test(r.erro)) r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: `+${fixo}` }) });
+    if (r.ok || !/conta pessoal|personal account|WhatsApp Business/i.test(r.erro) || !p.clientId || !p.contaId) return r;
     if (numeros === null) {
       const { numerosDoWhatsapp } = await import("./campanha-do-zero");
-      numeros = (await numerosDoWhatsapp(p.clientId, p.contaId, String(po.page_id ?? ""))).map((n) => n.numero);
+      numeros = (await numerosDoWhatsapp(p.clientId, p.contaId, String(po.page_id ?? ""))).map((n) => n.numero).filter((n) => n !== fixo);
     }
     for (const n of numeros) {
       for (const formato of [n, `+${n}`]) {
         const r2 = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: formato }) });
         if (r2.ok) {
           // Guarda o número que a Meta aceitou: os próximos conjuntos da loja já vão com ele.
-          await prisma.anuncioDaLoja.updateMany({ where: { clientId: p.clientId }, data: { whatsapp: n } }).catch(() => null);
+          if (!fixo) await prisma.anuncioDaLoja.updateMany({ where: { clientId: p.clientId }, data: { whatsapp: n } }).catch(() => null);
           return r2;
         }
         r = r2;

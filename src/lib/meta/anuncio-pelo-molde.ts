@@ -432,15 +432,27 @@ export async function duplicarDaCampanha(p: {
   orcamentoCents?: number | null;
   quemId: string | null; pedidoPor: string | null;
 }): Promise<{ ok: true; id: string; avisos: string[] } | { ok: false; erro: string } | null> {
-  const base = (await prisma.metaAdset.findMany({
-    where: { adAccountId: p.contaId, campaignId: p.campanhaId, NOT: { status: { in: ["ARCHIVED", "DELETED"] } } },
-    select: { adsetId: true, name: true, status: true },
+  // Candidatos: os conjuntos desta campanha (ativos primeiro); depois os ATIVOS das outras campanhas da conta (copiados pra
+  // dentro desta). A Meta às vezes recusa copiar um conjunto antigo (janela de atribuição que não vale mais) — aí tenta o próximo.
+  const todos = await prisma.metaAdset.findMany({
+    where: { adAccountId: p.contaId, NOT: { status: { in: ["ARCHIVED", "DELETED"] } } },
+    select: { adsetId: true, name: true, status: true, campaignId: true },
     orderBy: { name: "asc" },
-  })).sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"))[0];
-  if (!base) return null;
+  });
+  const daCampanha = todos.filter((a) => a.campaignId === p.campanhaId).sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"));
+  if (!daCampanha.length) return null;
+  const candidatos = [...daCampanha, ...todos.filter((a) => a.campaignId !== p.campanhaId && a.status === "ACTIVE")].slice(0, 5);
   const { duplicarConjunto } = await import("./rascunho-anuncio");
-  const d = await duplicarConjunto({ clientId: p.clientId, adsetId: base.adsetId, baseAdId: "", nome: p.nome, orcamentoCents: p.orcamentoCents ?? null, pedidoPor: p.pedidoPor, quemId: p.quemId });
-  if (!d.ok) return { ok: false, erro: d.erro };
+  let d: Awaited<ReturnType<typeof duplicarConjunto>> = { ok: false, erro: "" };
+  let base = candidatos[0];
+  const erros: string[] = [];
+  for (const c of candidatos) {
+    base = c;
+    d = await duplicarConjunto({ clientId: p.clientId, adsetId: c.adsetId, baseAdId: "", nome: p.nome, orcamentoCents: p.orcamentoCents ?? null, campanhaDestinoId: c.campaignId === p.campanhaId ? null : p.campanhaId, pedidoPor: p.pedidoPor, quemId: p.quemId });
+    if (d.ok) break;
+    erros.push(`${c.name}: ${d.erro.slice(0, 160)}`);
+  }
+  if (!d.ok) return { ok: false, erro: `Tentei duplicar ${candidatos.length} conjunto(s) que rodam e a Meta recusou todos. ${erros[erros.length - 1] ?? ""}` };
   const avisos = [`Conjunto duplicado de "${base.name}" (mesmo WhatsApp, otimização e público).`, ...d.avisos.map((a) => a.texto)];
   if (p.local || p.publico) {
     const { lerPublico } = await import("./publico-puro");

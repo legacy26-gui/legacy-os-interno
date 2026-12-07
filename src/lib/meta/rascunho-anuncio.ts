@@ -730,7 +730,7 @@ export async function duplicarConjunto(p: {
     // A Meta não copia o molde porque a janela de atribuição dele não vale mais pro objetivo ("use uma destas
     // janelas compatíveis: 1 dia"). A cópia não deixa trocar campo nenhum, então o conjunto é CRIADO com os campos
     // lidos do molde, só com a janela trocada pela que a Meta aceita. A conferência abaixo prova que o resto é igual.
-    const criado = await criarConjuntoComoOMolde({ moldeId: p.adsetId, contaMeta: molde.contaMeta, nome, orcamentoCents: orcamento, janelas, campanhaDestinoId: p.campanhaDestinoId ?? null });
+    const criado = await criarConjuntoComoOMolde({ clientId: p.clientId, contaId: molde.adAccountId, moldeId: p.adsetId, contaMeta: molde.contaMeta, nome, orcamentoCents: orcamento, janelas, campanhaDestinoId: p.campanhaDestinoId ?? null });
     if (!criado.ok) return { ok: false, erro: `A Meta não duplicou o conjunto: ${copia.ok ? "" : copia.erro} ${criado.erro}` };
     novo = criado.id;
     ajuste = { ok: true };
@@ -910,6 +910,8 @@ const CAMPOS_EXTRAS_DO_MOLDE = ["campaign_id", "daily_budget", "lifetime_budget"
  * otimização, cobrança, lance, objeto promovido, destino. Só a janela de atribuição muda, pra a que a Meta aceita.
  */
 async function criarConjuntoComoOMolde(p: {
+  clientId?: string;
+  contaId?: string;
   moldeId: string;
   contaMeta: string;
   nome: string;
@@ -934,10 +936,34 @@ async function criarConjuntoComoOMolde(p: {
   const ajustada = atribuicaoCompativel(m.attribution_spec, p.janelas);
   const tentativas: (Record<string, unknown>[] | null)[] = ajustada ? [ajustada, null] : [null];
   let ultimoErro = "";
+  // Página com DOIS WhatsApp (um pessoal, um Business): sem dizer o número, a Meta pega o pessoal e recusa. Então, se ela
+  // reclamar de conta pessoal, tenta de novo dizendo cada número conhecido da página/conta (o Business passa).
+  let numeros: string[] | null = null;
+  const comNumero = async (campos: Record<string, string>) => {
+    let r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, campos);
+    if (r.ok || !/conta pessoal|personal account|WhatsApp Business/i.test(r.erro) || !p.clientId || !p.contaId) return r;
+    const po = (() => { try { return JSON.parse(campos.promoted_object ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
+    if (numeros === null) {
+      const { numerosDoWhatsapp } = await import("./campanha-do-zero");
+      numeros = (await numerosDoWhatsapp(p.clientId, p.contaId, String(po.page_id ?? ""))).map((n) => n.numero);
+    }
+    for (const n of numeros) {
+      for (const formato of [n, `+${n}`]) {
+        const r2 = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: formato }) });
+        if (r2.ok) {
+          // Guarda o número que a Meta aceitou: os próximos conjuntos da loja já vão com ele.
+          await prisma.anuncioDaLoja.updateMany({ where: { clientId: p.clientId }, data: { whatsapp: n } }).catch(() => null);
+          return r2;
+        }
+        r = r2;
+      }
+    }
+    return r;
+  };
   for (const atrib of tentativas) {
     const campos = { ...base };
     if (atrib) campos.attribution_spec = JSON.stringify(atrib);
-    const r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, campos);
+    const r = await comNumero(campos);
     if (r.ok && r.dados.id) {
       return {
         ok: true,

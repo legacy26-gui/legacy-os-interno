@@ -450,7 +450,8 @@ export async function duplicarDaCampanha(p: {
     base = c;
     d = await duplicarConjunto({ clientId: p.clientId, adsetId: c.adsetId, baseAdId: "", nome: p.nome, orcamentoCents: p.orcamentoCents ?? null, campanhaDestinoId: c.campaignId === p.campanhaId ? null : p.campanhaId, pedidoPor: p.pedidoPor, quemId: p.quemId });
     if (d.ok) break;
-    erros.push(`${c.name}: ${d.erro.slice(0, 160)}`);
+    // O que decide é o motivo da 2ª tentativa (criar igual com a janela aceita), não o da cópia.
+    erros.push(`${c.name}: ${(d.erro.split(/ela recusou:\s*/)[1] ?? d.erro).slice(0, 260)}`);
   }
   if (!d.ok) return { ok: false, erro: `Tentei duplicar ${candidatos.length} conjunto(s) que rodam e a Meta recusou todos. ${erros[erros.length - 1] ?? ""}` };
   const avisos = [`Conjunto duplicado de "${base.name}" (mesmo WhatsApp, otimização e público).`, ...d.avisos.map((a) => a.texto)];

@@ -939,12 +939,16 @@ async function criarConjuntoComoOMolde(p: {
   // Página com DOIS WhatsApp (um pessoal, um Business): sem dizer o número, a Meta pega o pessoal e recusa. Então, se ela
   // reclamar de conta pessoal, tenta de novo dizendo cada número conhecido da página/conta (o Business passa).
   let numeros: string[] | null = null;
+  const tentados: string[] = [];
   const comNumero = async (campos: Record<string, string>) => {
     const po = (() => { try { return JSON.parse(campos.promoted_object ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
     // O WhatsApp FIXO da loja (o Business que ela usa): vai de primeira, sem deixar a Meta escolher.
-    const fixo = p.clientId ? (await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { whatsapp: true } }))?.whatsapp ?? null : null;
+    // Se o conjunto que roda JÁ diz o número, é esse (a Meta aceita). Senão, o fixo da loja.
+    const fixo = po.whatsapp_phone_number ? null : p.clientId ? (await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { whatsapp: true } }))?.whatsapp ?? null : null;
+    tentados.push(`molde: ${po.whatsapp_phone_number ? `número ${String(po.whatsapp_phone_number)}` : "sem número"}${fixo ? ` · fixo da loja ${fixo}` : " · loja sem número fixo"}`);
     let r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, fixo && campos.promoted_object ? { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: fixo }) } : campos);
-    if (!r.ok && fixo && /whatsapp|phone/i.test(r.erro)) r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: `+${fixo}` }) });
+    if (!r.ok && fixo) tentados.push(`${fixo} → ${r.erro.slice(0, 90)}`);
+    if (!r.ok && fixo && /whatsapp|phone/i.test(r.erro)) { r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: `+${fixo}` }) }); if (!r.ok) tentados.push(`+${fixo} → ${r.erro.slice(0, 90)}`); }
     if (r.ok || !/conta pessoal|personal account|WhatsApp Business/i.test(r.erro) || !p.clientId || !p.contaId) return r;
     if (numeros === null) {
       const { numerosDoWhatsapp } = await import("./campanha-do-zero");
@@ -959,6 +963,7 @@ async function criarConjuntoComoOMolde(p: {
           return r2;
         }
         r = r2;
+        tentados.push(`${formato} → ${r2.ok ? "ok" : r2.erro.slice(0, 90)}`);
       }
     }
     return r;
@@ -978,7 +983,7 @@ async function criarConjuntoComoOMolde(p: {
     }
     ultimoErro = r.ok ? "sem id" : r.erro;
   }
-  return { ok: false, erro: `Tentei criar um conjunto igual ao molde com a janela aceita, e ela recusou: ${ultimoErro}` };
+  return { ok: false, erro: `Tentei criar um conjunto igual ao molde com a janela aceita, e ela recusou: ${ultimoErro}${tentados.length ? `\n🔎 Números: ${[...new Set(tentados)].slice(0, 8).join(" | ")}` : ""}` };
 }
 
 /** Lê molde e cópia na Meta e compara os campos que precisam ser iguais; tenta corrigir uma vez. */

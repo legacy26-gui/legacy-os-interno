@@ -790,7 +790,8 @@ async function avancar(pessoa: Pessoa, c: Conversa, agora: Date, aviso: string, 
     const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId: loja.id }, select: { cidadeChave: true, cidadeNome: true, raioKm: true } });
     const molde = await lerMolde();
     const sug = cfg?.cidadeChave ? `\nResponde *ok* pra ${negrito(`${cfg.cidadeNome} + ${cfg.raioKm ?? molde.raioKm} km`)} (a cidade padrão da loja), ou manda outra.` : "";
-    return `${aviso}Conjunto novo pelo molde (${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos). Qual a *cidade*? Ex.: ${negrito("Guarapuava 80 km")}.${sug}`;
+    const verba = (await campanhaCbo(c.campanhaMolde)) ? "verba da campanha (CBO)" : `${reais(molde.orcamentoCents)}/dia`;
+    return `${aviso}Conjunto novo pelo molde (${verba}, ${molde.idadeMin}–${molde.idadeMax} anos). Qual a *cidade*? Ex.: ${negrito("Guarapuava 80 km")}.${sug}`;
   }
   if (!peloMolde && c.duplicarConjunto && !c.localNome) {
     await salvar(c, { etapa: "local" }, agora);
@@ -879,13 +880,20 @@ async function opcoesComNovo(clientId: string): Promise<Opcao[]> {
   return [...doConjunto.slice(0, MAX_NA_LISTA), ...novos, { id: "novo:__campanha", rotulo: "➕ Campanha nova [Leads] (e o conjunto do carro nela)" }];
 }
 
+/** A campanha tem orçamento próprio (CBO)? Aí o conjunto não leva verba. "novo:__campanha" = campanha nova (ABO). */
+async function campanhaCbo(campanhaId: string | null): Promise<boolean> {
+  if (!campanhaId || campanhaId.startsWith("novo:")) return false;
+  const c = await prisma.metaCampaign.findFirst({ where: { campaignId: campanhaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true, name: true } });
+  return !!(c?.dailyBudgetCents || c?.lifetimeBudgetCents) || /\bCBO\b/i.test(c?.name ?? "");
+}
+
 async function resumoDoMolde(c: Conversa, fotos: number, estoqueUsado: string, temVideo: boolean): Promise<string> {
   const molde = await lerMolde();
   const linhas = [
     "📋 *Confere antes de subir* (vai tudo PAUSADO)",
     `• Loja: ${negrito(c.lojaNome ?? "")} · página ${negrito((await prisma.anuncioDaLoja.findUnique({ where: { clientId: c.clientId ?? "" }, select: { paginaNome: true } }))?.paginaNome ?? "—")}`,
     c.campanhaMolde
-      ? `• Conjunto: *NOVO* ${negrito(c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome ?? "carro"))} em ${negrito(c.campanhaNome ?? "")} · ${reais(molde.orcamentoCents)}/dia, ${molde.idadeMin}–${molde.idadeMax} anos`
+      ? `• Conjunto: *NOVO* ${negrito(c.nomeConjuntoNovo ?? nomeDeConjunto(c.nome ?? "carro"))} em ${negrito(c.campanhaNome ?? "")} · ${(await campanhaCbo(c.campanhaMolde)) ? "verba da campanha (CBO)" : `${reais(molde.orcamentoCents)}/dia`}, ${molde.idadeMin}–${molde.idadeMax} anos`
       : `• Conjunto: ${negrito(`${c.campanhaNome ? c.campanhaNome + " › " : ""}${c.adsetNome ?? ""}`)}`,
     c.campanhaMolde ? `• Cidade: ${c.localChave ? negrito(`${c.localNome} + ${c.localRaioKm} km`) : "a padrão da loja"}` : null,
     temVideo ? "• Mídia: 🎬 vídeo" : `• Fotos: ${fotos} → ${fotos === 1 ? "foto única" : fotos === 2 ? "feed + stories (se uma for quadrada e a outra em pé) ou carrossel" : "carrossel"}`,

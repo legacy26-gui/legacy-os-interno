@@ -139,7 +139,8 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     const existe = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { campaignId: true } });
     camp = existe ? { ok: true, id: p.campanhaId, criada: false } : { ok: false, erro: "Essa campanha não é da conta desta loja." };
     const orc = await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true } });
-    campanhaComOrcamento = !!(orc?.dailyBudgetCents || orc?.lifetimeBudgetCents);
+    const nomeCamp = (await prisma.metaCampaign.findFirst({ where: { campaignId: p.campanhaId, adAccountId: cfg.contaId }, select: { name: true } }))?.name ?? "";
+    campanhaComOrcamento = !!(orc?.dailyBudgetCents || orc?.lifetimeBudgetCents) || /\bCBO\b/i.test(nomeCamp);
   } else camp = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
   if (!camp.ok) return camp;
   if (camp.criada) avisos.push("Criei a campanha \"Legacy — Carros\" desta loja (pausada): os próximos carros entram nela.");
@@ -164,6 +165,10 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
       camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
     );
   let conj = await criarConjunto("CONVERSATIONS");
+  if (!conj.ok && !campanhaComOrcamento && /budget|orçamento|orcamento/i.test(conj.erro)) {
+    campanhaComOrcamento = true;
+    conj = await criarConjunto("CONVERSATIONS");
+  }
   if (!conj.ok && molde.objetivo === "leads" && /optimization_goal|otimiza/i.test(conj.erro)) conj = await criarConjunto("LEAD_GENERATION");
   if (!conj.ok && /campaign|campanha|does not exist|deleted/i.test(conj.erro)) {
     // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
@@ -379,7 +384,7 @@ export async function criarSoConjunto(
   if (!l.ok) return l;
   const camp = await prisma.metaCampaign.findFirst({ where: { campaignId: c.campanhaId, adAccountId: l.cfg.contaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true } });
   if (!camp) return { ok: false, erro: "Essa campanha não é da conta desta loja." };
-  const cbo = !!(camp.dailyBudgetCents || camp.lifetimeBudgetCents);
+  let cbo = !!(camp.dailyBudgetCents || camp.lifetimeBudgetCents);
   const molde = await lerMolde();
   const nome = c.nome.trim().slice(0, 200);
   if (nome.length < 2) return { ok: false, erro: "Dê um nome pro conjunto." };
@@ -391,6 +396,7 @@ export async function criarSoConjunto(
   const criar = (meta: string) =>
     escreverNaGraph<{ id?: string }>(`${l.contaMeta}/adsets`, camposDoConjunto({ nome, campanhaId: c.campanhaId, paginaId: l.cfg.paginaId, publico, orcamento: cbo ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orc }, meta, whatsapp: l.cfg.whatsapp }));
   let r = await criar("CONVERSATIONS");
+  if (!r.ok && !cbo && /budget|orçamento|orcamento/i.test(r.erro)) { cbo = true; r = await criar("CONVERSATIONS"); }
   if (!r.ok && /optimization_goal|otimiza/i.test(r.erro)) r = await criar("LEAD_GENERATION");
   if (!r.ok || !r.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${r.ok ? "sem id" : r.erro}` };
   await prisma.metaAdset.upsert({

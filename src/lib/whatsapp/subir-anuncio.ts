@@ -881,6 +881,20 @@ async function opcoesComNovo(clientId: string): Promise<Opcao[]> {
 }
 
 /** A campanha tem orçamento próprio (CBO)? Aí o conjunto não leva verba. "novo:__campanha" = campanha nova (ABO). */
+/** Erro da Meta que não é do sistema: diz em português o que fazer. */
+function explicarErroDaMeta(erro: string | undefined): string {
+  erro = erro ?? "";
+  if (/conta pessoal|personal account|WhatsApp Business/i.test(erro)) {
+    return (
+      "a *página do Facebook desta loja está ligada a um WhatsApp PESSOAL*, e a Meta não deixa mais criar conjunto novo de WhatsApp assim " +
+      "(nem pelo Gerenciador). Os anúncios que já rodam continuam, mas nada novo sobe até arrumar.\n\n" +
+      "*Como arrumar (5 min, no celular da loja):* abrir o número no app *WhatsApp Business* (mesmo número) → nas configurações do WhatsApp Business, " +
+      "*Ferramentas comerciais → Facebook e Instagram* → conectar a página da loja. Depois manda de novo que eu subo."
+    );
+  }
+  return erro;
+}
+
 async function campanhaCbo(campanhaId: string | null): Promise<boolean> {
   if (!campanhaId || campanhaId.startsWith("novo:")) return false;
   const c = await prisma.metaCampaign.findFirst({ where: { campaignId: campanhaId }, select: { dailyBudgetCents: true, lifetimeBudgetCents: true, name: true } });
@@ -1018,7 +1032,7 @@ async function executar(pessoa: Pessoa, c: Conversa, agora: Date): Promise<strin
       await desfazer();
       if (r.adsetCriado) await prisma.rascunhoWhatsapp.updateMany({ where: { userId: pessoa.id }, data: { conjuntoCriadoId: r.adsetCriado.adsetId } });
       await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-recusado", r.erro ?? "");
-      return `Não consegui criar o anúncio: ${r.erro}\n\nResponde *sim* pra tentar de novo, ou ajusta (*conjunto*, *base*…), ou *cancela*.`;
+      return `Não consegui criar o anúncio: ${explicarErroDaMeta(r.erro)}\n\nResponde *sim* pra tentar de novo, ou ajusta (*conjunto*, *base*…), ou *cancela*.`;
     }
 
     await apagarTudo(pessoa.id);
@@ -1118,7 +1132,7 @@ async function executarPeloMolde(pessoa: Pessoa, c: Conversa, agora: Date, desfa
     await desfazer();
     if (r.adsetCriado) await prisma.rascunhoWhatsapp.updateMany({ where: { userId: pessoa.id }, data: { conjuntoCriadoId: r.adsetCriado } });
     await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-recusado", r.erro ?? "");
-    return `Não consegui criar o anúncio: ${r.erro}\n\nResponde *sim* pra tentar de novo, ou *conjunto* pra trocar, ou *cancela*.`;
+    return `Não consegui criar o anúncio: ${explicarErroDaMeta(r.erro)}\n\nResponde *sim* pra tentar de novo, ou *conjunto* pra trocar, ou *cancela*.`;
   }
   await apagarTudo(pessoa.id);
   await anotar(null, `privado ${pessoa.id}`, "subir-anuncio-criou", `molde · ${video ? "vídeo" : pos ? "feed+stories" : `${fotos.length} foto(s)`}`);

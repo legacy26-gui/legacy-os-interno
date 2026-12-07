@@ -14,6 +14,7 @@ type Conjunto = { id: string; campanhaId: string | null; nome: string; ativo: bo
 type Local = { chave: string; nome: string };
 type Molde = { orcamentoCents: number; idadeMin: number; idadeMax: number; genero: string; raioKm: number; objetivo: string };
 
+const explicar = (e: string) => (/conta pessoal|personal account|WhatsApp Business/i.test(e) ? "A página desta loja está ligada a um WhatsApp PESSOAL: a Meta não deixa criar conjunto novo de WhatsApp assim. Conecte o número como WhatsApp Business à página (no app WhatsApp Business → Ferramentas comerciais → Facebook e Instagram) e tente de novo." : e);
 const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm";
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const raiz = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
@@ -159,7 +160,7 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
     setOcupado(true);
     const r = await criarConjuntoNaTela(p.clientId, { campanhaId: p.campanha.id, nome: n, orcamentoCents: cbo ? null : cents, idadeMin, idadeMax, genero, cidade, raioKm: raio });
     setOcupado(false);
-    if (!r.ok) return setErro(r.erro);
+    if (!r.ok) return setErro(explicar(r.erro));
     p.criado({ id: r.id, campanhaId: p.campanha.id, nome: n, ativo: false, orcamentoCents: cbo ? null : cents });
     if (r.avisos?.length) setErro(`✓ Criado. ${r.avisos.join(" ")}`);
     setNome("");
@@ -313,7 +314,7 @@ function TelaAnuncios({ clientId, contaMeta, conjuntos }: { clientId: string; co
         await new Promise((ok) => setTimeout(ok, t * 30_000));
         r = await criar();
       }
-      muda(a.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: r.erro });
+      muda(a.chave, r.ok ? { estado: "ok", link: r.link, msg: r.avisos.join(" ") || undefined } : { estado: "erro", msg: explicar(r.erro) });
     }
     setRodando(false);
   }

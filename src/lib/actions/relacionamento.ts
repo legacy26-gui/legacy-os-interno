@@ -114,3 +114,35 @@ export async function salvarDono(clientId: string, d: { donoNome?: string | null
   revalidar(clientId);
   return { ok: true };
 }
+
+/** Arrastar no quadro: onboarding (Novo / Em implantação / No ar / Finalizado) ou registro (aberto / andamento / resolvido). */
+export async function moverNoQuadro(quadro: "onboarding" | "registro", id: string, destino: string): Promise<{ ok: boolean }> {
+  if (quadro === "registro") return atualizarRegistro(String(id), { status: destino as StatusRel });
+  await requireModuleAccess("relacionamento");
+  const data =
+    destino === "FINALIZADO" ? { status: "CONCLUIDO" as const, finalizadoEm: new Date() }
+    : destino === "NOVO" || destino === "EM_ANDAMENTO" || destino === "CONCLUIDO" ? { status: destino as "NOVO" | "EM_ANDAMENTO" | "CONCLUIDO", finalizadoEm: null }
+    : null;
+  if (!data) return { ok: false };
+  await prisma.clientOnboarding.update({ where: { id: String(id) }, data });
+  revalidatePath("/relacionamento", "layout");
+  revalidatePath("/formularios");
+  return { ok: true };
+}
+
+/** Encantamento: as datas da loja (dono, loja, e outras que se repetem todo ano). */
+export async function salvarDatasDaLoja(clientId: string, d: { donoNome: string; donoAniversario: string; lojaAniversario: string; outras: { rotulo: string; data: string }[] }) {
+  await requireModuleAccess("relacionamento");
+  const ok = (s?: string | null) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null);
+  const data = (s?: string | null) => (ok(s) ? new Date(`${s}T12:00:00Z`) : null);
+  const outras = (Array.isArray(d.outras) ? d.outras : [])
+    .map((o) => ({ rotulo: String(o.rotulo ?? "").trim().slice(0, 80), data: ok(o.data) }))
+    .filter((o): o is { rotulo: string; data: string } => !!o.rotulo && !!o.data)
+    .slice(0, 20);
+  await prisma.client.update({
+    where: { id: clientId },
+    data: { donoNome: d.donoNome?.trim().slice(0, 120) || null, donoAniversario: data(d.donoAniversario), lojaAniversario: data(d.lojaAniversario), datasEspeciais: outras },
+  });
+  revalidar(clientId);
+  return { ok: true };
+}

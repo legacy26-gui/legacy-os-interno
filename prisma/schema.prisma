@@ -744,6 +744,8 @@ model Client {
   /// Relacionamento: o proprietário e as datas do calendário de encantamento.
   donoNome        String?
   donoAniversario DateTime? @db.Date
+  /// Encantamento: outras datas da loja/dono que se repetem todo ano: [{ rotulo, data: "AAAA-MM-DD" }].
+  datasEspeciais  Json?
   lojaAniversario DateTime? @db.Date
   @@map("clients")
   estoqueDaLoja EstoqueDaLoja?
@@ -1749,6 +1751,8 @@ model ClientOnboarding {
   // Resumo/transcrição da reunião de onboarding. Alimenta o plano de ação final.
   meetingNotes  String?              @db.Text
   status        OnboardingStatus     @default(NOVO)
+  /// Baixa no onboarding (coluna "Finalizado" do Legacy Relationship): sai do quadro.
+  finalizadoEm  DateTime?
   internalNotes String?
   clientId      String?
   client        Client?              @relation(fields: [clientId], references: [id], onDelete: SetNull)

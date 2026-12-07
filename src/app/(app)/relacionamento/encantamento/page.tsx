@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { CARTEIRA } from "@/lib/carteira";
+import { CadastroDeDatas } from "./cadastro";
 
 type Data = { clientId: string; loja: string; tipo: string; emoji: string; dia: Date; anos: number | null; dias: number };
 const hojeUTC = () => { const n = new Date(Date.now() - 3 * 3_600_000); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())); };
@@ -14,16 +15,20 @@ function proxima(d: Date, hoje: Date) {
 // Calendário de encantamento: aniversário do dono, da loja e de parceria com a Legacy — com antecedência pra preparar o mimo.
 export default async function Encantamento() {
   const hoje = hojeUTC();
-  const cs = await prisma.client.findMany({ where: CARTEIRA, select: { id: true, companyName: true, donoNome: true, donoAniversario: true, lojaAniversario: true, startDate: true } });
+  const cs = await prisma.client.findMany({ where: CARTEIRA, select: { id: true, companyName: true, donoNome: true, donoAniversario: true, lojaAniversario: true, startDate: true, datasEspeciais: true }, orderBy: { companyName: "asc" } });
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
+  const outrasDe = (c: (typeof cs)[number]) => (Array.isArray(c.datasEspeciais) ? (c.datasEspeciais as { rotulo: string; data: string }[]) : []);
   const datas: Data[] = [];
   for (const c of cs) {
     const add = (d: Date | null, tipo: string, emoji: string, contaAnos: boolean) => { if (!d) return; const p = proxima(d, hoje); datas.push({ clientId: c.id, loja: c.companyName, tipo, emoji, dia: p.alvo, anos: contaAnos && p.anos > 0 ? p.anos : null, dias: p.dias }); };
-    add(c.donoAniversario, `Aniversário de ${c.donoNome ?? "do dono"}`, "🎂", false);
+    add(c.donoAniversario, c.donoNome?.trim() ? `Aniversário de ${c.donoNome.trim()}` : "Aniversário do dono", "🎂", false);
     add(c.lojaAniversario, "Aniversário da loja", "🏪", true);
     add(c.startDate, "Parceria com a Legacy", "🤝", true);
+    for (const o of outrasDe(c)) add(new Date(`${o.data}T12:00:00Z`), o.rotulo, "⭐", false);
   }
   datas.sort((a, b) => a.dias - b.dias);
   const semData = cs.filter((c) => !c.donoAniversario).length;
+  const lojas = cs.map((c) => ({ id: c.id, nome: c.companyName, donoNome: c.donoNome ?? "", donoAniversario: iso(c.donoAniversario), lojaAniversario: iso(c.lojaAniversario), outras: outrasDe(c) }));
   const grupos = [
     { r: "Esta semana", l: datas.filter((d) => d.dias <= 7) },
     { r: "Próximos 30 dias", l: datas.filter((d) => d.dias > 7 && d.dias <= 30) },
@@ -32,7 +37,8 @@ export default async function Encantamento() {
   return (
     <div className="flex flex-col gap-5">
       <div><h2 className="text-xl font-bold">🎂 Calendário de encantamento</h2>
-        <p className="text-sm text-foreground-muted">Datas pra surpreender o cliente. {semData > 0 && <>Faltam {semData} loja(s) sem aniversário do dono — preencha na ficha da loja.</>}</p></div>
+        <p className="text-sm text-foreground-muted">Datas pra surpreender o cliente{semData > 0 ? ` — ${semData} loja(s) ainda sem aniversário do dono` : ""}.</p></div>
+      <CadastroDeDatas lojas={lojas} />
       {grupos.map((g) => (
         <section key={g.r} className="flex flex-col gap-2">
           <h3 className="font-bold">{g.r} <span className="font-normal text-foreground-muted">· {g.l.length}</span></h3>

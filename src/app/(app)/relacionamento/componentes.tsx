@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Arrastavel, Coluna } from "./arrastar";
 import { useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { Check, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
@@ -280,14 +281,14 @@ export function Quadro({ tipo, registros }: { tipo: TipoRel; registros: Registro
           .filter((r) => r.status === col)
           .sort((a, b) => ordem[a.prioridade] - ordem[b.prioridade] || (a.quando ?? "9").localeCompare(b.quando ?? "9"));
         return (
-          <section key={col} className={`rounded-3xl border border-border bg-gradient-to-b ${cores[col]} to-transparent p-3 flex flex-col gap-2.5 min-h-[160px]`}>
+          <Coluna key={col} quadro="registro" destino={col} className={`rounded-3xl border border-border bg-gradient-to-b ${cores[col]} to-transparent p-3 flex flex-col gap-2.5 min-h-[160px]`}>
             <header className="flex items-center justify-between px-1">
               <h3 className="text-sm font-bold">{nomes[col]}</h3>
               <span className="text-xs font-bold bg-surface border border-border rounded-full px-2 py-0.5">{lista.length}</span>
             </header>
             {lista.length === 0 && <p className="text-xs text-foreground-muted text-center py-6">Nada aqui.</p>}
-            {lista.map((r) => <Cartao key={r.id} r={r} />)}
-          </section>
+            {lista.map((r) => <Arrastavel key={r.id} quadro="registro" id={r.id}><Cartao r={r} /></Arrastavel>)}
+          </Coluna>
         );
       })}
     </div>

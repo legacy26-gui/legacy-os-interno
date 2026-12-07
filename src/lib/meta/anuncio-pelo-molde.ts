@@ -167,10 +167,11 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
     adsetId = dup.id;
     avisos.push(...dup.avisos);
   } else {
+    const wFixo = cfg.whatsapp ?? (await whatsappFixo(p.clientId));
     const criarConjunto = (meta: string) =>
       escreverNaGraph<{ id?: string }>(
         `${conta.metaAccountId}/adsets`,
-        camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: cfg.whatsapp }),
+        camposDoConjunto({ nome: nomeDoConjunto, campanhaId: camp.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, meta, whatsapp: wFixo }),
       );
     let conj = await criarConjunto("CONVERSATIONS");
     if (!conj.ok && !campanhaComOrcamento && /budget|orçamento|orcamento/i.test(conj.erro)) {
@@ -182,7 +183,7 @@ export async function criarPeloMolde(p: PedidoPeloMolde): Promise<ResultadoPeloM
       // A campanha guardada sumiu (apagada no Gerenciador): esquece e cria outra uma vez.
       await prisma.anuncioDaLoja.update({ where: { clientId: p.clientId }, data: { campanhaId: null } });
       const nova = await campanhaDaLoja(p.clientId, conta.metaAccountId, molde);
-      if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: cfg.whatsapp }));
+      if (nova.ok) conj = await escreverNaGraph<{ id?: string }>(`${conta.metaAccountId}/adsets`, camposDoConjunto({ nome: nomeDoConjunto, campanhaId: nova.id, paginaId: cfg.paginaId, publico, orcamento: campanhaComOrcamento ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orcCents }, whatsapp: wFixo }));
     }
     if (!conj.ok || !conj.dados.id) return { ok: false, erro: `A Meta não criou o conjunto: ${conj.ok ? "sem id" : conj.erro}` };
     adsetId = conj.dados.id;
@@ -406,8 +407,9 @@ export async function criarSoConjunto(
   // cidade, a idade, o gênero e a verba escolhidos aqui. Do zero só se a campanha ainda não tem conjunto (campanha nova).
   const dup = await duplicarDaCampanha({ clientId, contaId: l.cfg.contaId, campanhaId: c.campanhaId, nome, local: localDaChave(c.cidade, raio), publico: { idadeMin, idadeMax, genero: c.genero }, orcamentoCents: cbo ? null : orc, quemId: null, pedidoPor: null });
   if (dup) return dup.ok ? { ok: true, id: dup.id, avisos: dup.avisos } : dup;
+  const wFixo = l.cfg.whatsapp ?? (await whatsappFixo(clientId));
   const criar = (meta: string) =>
-    escreverNaGraph<{ id?: string }>(`${l.contaMeta}/adsets`, camposDoConjunto({ nome, campanhaId: c.campanhaId, paginaId: l.cfg.paginaId, publico, orcamento: cbo ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orc }, meta, whatsapp: l.cfg.whatsapp }));
+    escreverNaGraph<{ id?: string }>(`${l.contaMeta}/adsets`, camposDoConjunto({ nome, campanhaId: c.campanhaId, paginaId: l.cfg.paginaId, publico, orcamento: cbo ? { onde: "campanha", centavosPorDia: 0 } : { onde: "conjunto", centavosPorDia: orc }, meta, whatsapp: wFixo }));
   let r = await criar("CONVERSATIONS");
   if (!r.ok && !cbo && /budget|orçamento|orcamento/i.test(r.erro)) { cbo = true; r = await criar("CONVERSATIONS"); }
   if (!r.ok && /optimization_goal|otimiza/i.test(r.erro)) r = await criar("LEAD_GENERATION");
@@ -470,4 +472,9 @@ export async function duplicarDaCampanha(p: {
     } else avisos.push(`Não consegui ler o público do conjunto novo pra trocar a cidade: ficou igual ao "${base.name}".`);
   }
   return { ok: true, id: d.adsetId, avisos };
+}
+
+async function whatsappFixo(clientId: string) {
+  const { whatsappFixoDaLoja } = await import("./rascunho-anuncio");
+  return whatsappFixoDaLoja(clientId);
 }

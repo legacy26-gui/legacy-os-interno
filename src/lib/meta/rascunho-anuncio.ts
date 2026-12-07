@@ -944,11 +944,20 @@ async function criarConjuntoComoOMolde(p: {
     const po = (() => { try { return JSON.parse(campos.promoted_object ?? "{}") as Record<string, unknown>; } catch { return {}; } })();
     // O WhatsApp FIXO da loja (o Business que ela usa): vai de primeira, sem deixar a Meta escolher.
     // Se o conjunto que roda JÁ diz o número, é esse (a Meta aceita). Senão, o fixo da loja.
-    const fixo = po.whatsapp_phone_number ? null : p.clientId ? (await prisma.anuncioDaLoja.findUnique({ where: { clientId: p.clientId }, select: { whatsapp: true } }))?.whatsapp ?? null : null;
+    const fixo = po.whatsapp_phone_number ? null : p.clientId ? await whatsappFixoDaLoja(p.clientId) : null;
     tentados.push(`molde: ${po.whatsapp_phone_number ? `número ${String(po.whatsapp_phone_number)}` : "sem número"}${fixo ? ` · fixo da loja ${fixo}` : " · loja sem número fixo"}`);
     let r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, fixo && campos.promoted_object ? { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: fixo }) } : campos);
     if (!r.ok && fixo) tentados.push(`${fixo} → ${r.erro.slice(0, 90)}`);
-    if (!r.ok && fixo && /whatsapp|phone/i.test(r.erro)) { r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: `+${fixo}` }) }); if (!r.ok) tentados.push(`+${fixo} → ${r.erro.slice(0, 90)}`); }
+    if (!r.ok && fixo && /whatsapp|phone/i.test(r.erro)) {
+      // Celular BR: a Meta pode ter o número com ou sem o 9 da frente. Tenta os formatos.
+      const sem9 = fixo.replace(/^(55\d{2})9(\d{8})$/, "$1$2");
+      const com9 = fixo.replace(/^(55\d{2})(\d{8})$/, "$19$2");
+      for (const f of [...new Set([`+${fixo}`, sem9, `+${sem9}`, com9, `+${com9}`])].filter((x) => x !== fixo)) {
+        r = await escreverNaGraph<{ id?: string }>(`${p.contaMeta}/adsets`, { ...campos, promoted_object: JSON.stringify({ ...po, whatsapp_phone_number: f }) });
+        tentados.push(`${f} → ${r.ok ? "ok" : r.erro.slice(0, 60)}`);
+        if (r.ok) break;
+      }
+    }
     if (r.ok || !/conta pessoal|personal account|WhatsApp Business/i.test(r.erro) || !p.clientId || !p.contaId) return r;
     if (numeros === null) {
       const { numerosDoWhatsapp } = await import("./campanha-do-zero");
@@ -1358,4 +1367,14 @@ export async function subirRascunho(p: PedidoCompleto): Promise<ResultadoComplet
     update: { adsetId: p.adsetId, baseAdId: p.baseAdId, duplicarConjunto: !!p.conjuntoNovo, orcamentoCents: p.conjuntoNovo?.orcamentoCents ?? null },
   });
   return { ...r, avisos: [...avisos, ...r.avisos], adsetCriado, campanhaCriada };
+}
+
+
+/** O WhatsApp Business FIXO da loja: o salvo na configuração, ou o combinado com o Guilherme (lojas com 2 números na página). */
+const FIXOS_POR_NOME: [RegExp, string][] = [[/seven\s*point/i, "554199712906"]];
+export async function whatsappFixoDaLoja(clientId: string): Promise<string | null> {
+  const cfg = await prisma.anuncioDaLoja.findUnique({ where: { clientId }, select: { whatsapp: true } });
+  if (cfg?.whatsapp) return cfg.whatsapp;
+  const c = await prisma.client.findUnique({ where: { id: clientId }, select: { companyName: true } });
+  return FIXOS_POR_NOME.find(([re]) => re.test(c?.companyName ?? ""))?.[1] ?? null;
 }

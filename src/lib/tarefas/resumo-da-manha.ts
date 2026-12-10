@@ -68,7 +68,8 @@ export async function resumoDaGestora(userId: string, agora: Date): Promise<stri
 export async function resumoDoIgor(agora: Date): Promise<string | null> {
   const hoje = diaDaCasaComoData(agora);
   const amanha = new Date(hoje.getTime() + 86_400_000);
-  const inicioBr = new Date(hoje.getTime() + 3 * 3600_000); // meia-noite de Brasília em UTC
+  // A hora da gravação é guardada como foi digitada na tela (relógio de Brasília, sem fuso): o dia vai de 00:00 a 24:00 "UTC".
+  const inicioBr = hoje;
   const [aEntregar, gravacoesDeHoje] = await Promise.all([
     prisma.gravacao.findMany({
       where: { entregueEm: null, entregaEm: { lt: amanha } },
@@ -86,7 +87,7 @@ export async function resumoDoIgor(agora: Date): Promise<string | null> {
   const q = (n: number) => `${n} ${n === 1 ? "carro" : "carros"}`;
   const partes: string[] = [];
   if (gravacoesDeHoje.length) {
-    const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+    const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "UTC", hour: "2-digit", minute: "2-digit" });
     partes.push(bloco("🎥", "Gravações de hoje", gravacoesDeHoje.map((g) => `🕘 *${hora(g.gravadoEm)}* · ${g.loja} — ${q(g.quantidade)}`), { conta: gravacoesDeHoje.length, dica: "Gravou? Responde gravado Vilela (ou gravado tudo)" }));
   }
   const cobranca = textoDaCobranca(aEntregar, hoje);
@@ -101,7 +102,7 @@ export async function resumoDoIgor(agora: Date): Promise<string | null> {
 export function textoDaCobranca(aEntregar: { loja: string; quantidade: number; gravadoEm: Date; entregaEm: Date }[], hoje: Date): string | null {
   if (aEntregar.length === 0) return null;
   const q = (n: number) => `${n} ${n === 1 ? "carro" : "carros"}`;
-  const gravada = (g: { gravadoEm: Date }) => dd(new Date(g.gravadoEm.getTime() - 3 * 3600_000));
+  const gravada = (g: { gravadoEm: Date }) => dd(g.gravadoEm);
   const diaDaEntrega = (g: { entregaEm: Date }) => diaDaCasaComoData(g.entregaEm).getTime();
   const atrasadas = aEntregar.filter((g) => diaDaEntrega(g) < hoje.getTime());
   const deHoje = aEntregar.filter((g) => diaDaEntrega(g) >= hoje.getTime());

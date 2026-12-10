@@ -329,7 +329,7 @@ async function registrarGravacao(pessoa: PessoaDoComando, texto: string, agora: 
   const dia = diaDoRegistro(texto, agora);
   const hoje = ymd(dia);
   // Mesma gravação (loja + dia + quantidade) mandada duas vezes não vira duas.
-  const inicio = new Date(Date.UTC(dia.y, dia.m - 1, dia.d, 3, 0, 0));
+  const inicio = new Date(Date.UTC(dia.y, dia.m - 1, dia.d, 0, 0, 0)); // hora guardada no relógio de Brasília (igual à tela)
   const repetida = await prisma.gravacao.findFirst({
     where: { clientId: achada.loja.id, quantidade, gravadoEm: { gte: inicio, lt: new Date(inicio.getTime() + 86_400_000) } },
     select: { id: true },
@@ -345,7 +345,7 @@ async function registrarGravacao(pessoa: PessoaDoComando, texto: string, agora: 
       clientId: achada.loja.id,
       loja: achada.loja.nome,
       quantidade,
-      gravadoEm: dia.rotulo === "hoje" ? agora : new Date(Date.UTC(dia.y, dia.m - 1, dia.d, 15, 0, 0)),
+      gravadoEm: dia.rotulo === "hoje" ? new Date(agora.getTime() - 3 * 3600_000) : new Date(Date.UTC(dia.y, dia.m - 1, dia.d, 12, 0, 0)),
       entregaEm: new Date(`${entrega}T00:00`),
       observacao: "Lançada pelo WhatsApp",
       ownerId: pessoa.id,
@@ -444,7 +444,7 @@ async function darBaixaNaEntrega(pessoa: PessoaDoComando, texto: string, agora: 
   }
   const alvo = pendentes[0];
   await prisma.gravacao.update({ where: { id: alvo.id }, data: { entregueEm: agora } });
-  const dia = dataCurta(diaDeBrasilia(alvo.gravadoEm));
+  const dia = `${String(alvo.gravadoEm.getUTCDate()).padStart(2, "0")}/${String(alvo.gravadoEm.getUTCMonth() + 1).padStart(2, "0")}`;
   const sobra = pendentes.length - 1;
   // O gestor de tráfego da loja é avisado que tem vídeo novo (o mesmo aviso do botão da tela).
   const aviso = await avisarGestorDaEntrega(alvo, { id: pessoa.id, name: pessoa.name }, messageId);

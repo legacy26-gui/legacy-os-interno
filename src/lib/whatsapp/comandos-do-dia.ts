@@ -211,8 +211,10 @@ export function qualComando(texto: string, agora = new Date()): Comando | null {
 // ─────────────────────────── achar a loja ──────────────────────────────────
 
 async function lojasDaPessoa(pessoa: PessoaDoComando): Promise<LojaDaPessoa[]> {
+  // Quem grava (Igor) não tem carteira, mas grava em TODAS as lojas: pra ele vale a carteira inteira.
+  const grava = canAccessModule(pessoa.role as "ADMIN", "gravacoes", pessoa.email) && !canAccessModule(pessoa.role as "ADMIN", "clientes", pessoa.email);
   const clientes = await prisma.client.findMany({
-    where: { ...CARTEIRA, ...escopoDaCarteira({ id: pessoa.id, role: pessoa.role as "ADMIN" }) },
+    where: grava ? CARTEIRA : { ...CARTEIRA, ...escopoDaCarteira({ id: pessoa.id, role: pessoa.role as "ADMIN" }) },
     select: { id: true, companyName: true },
     orderBy: { companyName: "asc" },
   });
@@ -372,7 +374,7 @@ async function checkDeGravado(pessoa: PessoaDoComando, texto: string, agora: Dat
   const achada = tudo ? null : await acharLoja(pessoa, texto, false, "");
   if (achada && "resposta" in achada) return { tipo: "pergunta", resposta: achada.resposta, pendente: null };
   if (achada) {
-    abertas = abertas.filter((g) => g.clientId === achada.loja.id);
+    abertas = abertas.filter((g) => g.clientId === achada.loja.id || g.loja.toLowerCase() === achada.loja.nome.toLowerCase());
     // Gravou numa loja que não estava agendada: lança como gravação nova.
     if (abertas.length === 0) return registrarGravacao(pessoa, texto, agora);
   }
@@ -433,7 +435,7 @@ async function darBaixaNaEntrega(pessoa: PessoaDoComando, texto: string, agora: 
   if ("resposta" in achada) return { tipo: "pergunta", resposta: achada.resposta, pendente: null };
 
   const pendentes = await prisma.gravacao.findMany({
-    where: { clientId: achada.loja.id, entregueEm: null },
+    where: { entregueEm: null, OR: [{ clientId: achada.loja.id }, { loja: { equals: achada.loja.nome, mode: "insensitive" } }] },
     orderBy: { gravadoEm: "asc" },
     select: { id: true, quantidade: true, gravadoEm: true, clientId: true, loja: true },
   });

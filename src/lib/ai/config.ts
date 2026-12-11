@@ -11,7 +11,7 @@ const PROVIDER = (process.env.AI_PROVIDER ?? "anthropic").toLowerCase();
 // não ficar no chute.
 const MODELO_PADRAO: Record<string, string> = {
   anthropic: "claude-opus-5",
-  openai: "gpt-5",
+  openai: "gpt-5-mini", // custo-benefício (11/12/2026)
 };
 
 export const AI_CONFIG = {

@@ -24,13 +24,14 @@ function esforcoDeRaciocinio(): "low" | "medium" | "high" {
 // ── Modelo que some da conta ─────────────────────────────────────────────────
 // A OpenAI aposenta/renomeia modelo e a conta passa a responder 404 ("gpt-5" não existe). Em vez de o robô parar,
 // troca sozinho pro melhor modelo que a conta TEM (lista da própria OpenAI), e lembra a troca enquanto o servidor vive.
-const PREFERENCIA = ["gpt-5.2", "gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o", "gpt-4o-mini"];
+// Custo-benefício primeiro (pedido do Guilherme, 11/12/2026): os "mini" atuais respondem bem e custam uma fração.
+const PREFERENCIA = ["gpt-5-mini", "gpt-5.1-mini", "gpt-4.1-mini", "gpt-4o-mini", "gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o"];
 const trocados = new Map<string, string>();
 async function substituto(apiKey: string, pedido: string): Promise<string | null> {
   try {
     const tem = new Set(await listarModelosOpenAi(apiKey));
     const barato = /mini|nano/.test(pedido);
-    const ordem = barato ? ["gpt-5-mini", "gpt-5.1-mini", "gpt-4.1-mini", "gpt-4o-mini", ...PREFERENCIA] : PREFERENCIA;
+    const ordem = barato ? ["gpt-5-mini", "gpt-5.1-mini", "gpt-4.1-mini", "gpt-4o-mini", ...PREFERENCIA] : PREFERENCIA; void barato;
     return ordem.find((m) => m !== pedido && tem.has(m)) ?? [...tem].filter((m) => /^gpt-/.test(m) && !/audio|realtime|image|tts|transcribe|search/.test(m)).sort().reverse()[0] ?? null;
   } catch {
     return null;

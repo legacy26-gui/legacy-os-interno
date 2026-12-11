@@ -21,20 +21,51 @@ function esforcoDeRaciocinio(): "low" | "medium" | "high" {
   return "high";
 }
 
-export async function chamarOpenAi<S extends z.ZodType>({
+// ── Modelo que some da conta ─────────────────────────────────────────────────
+// A OpenAI aposenta/renomeia modelo e a conta passa a responder 404 ("gpt-5" não existe). Em vez de o robô parar,
+// troca sozinho pro melhor modelo que a conta TEM (lista da própria OpenAI), e lembra a troca enquanto o servidor vive.
+const PREFERENCIA = ["gpt-5.2", "gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o", "gpt-4o-mini"];
+const trocados = new Map<string, string>();
+async function substituto(apiKey: string, pedido: string): Promise<string | null> {
+  try {
+    const tem = new Set(await listarModelosOpenAi(apiKey));
+    const barato = /mini|nano/.test(pedido);
+    const ordem = barato ? ["gpt-5-mini", "gpt-5.1-mini", "gpt-4.1-mini", "gpt-4o-mini", ...PREFERENCIA] : PREFERENCIA;
+    return ordem.find((m) => m !== pedido && tem.has(m)) ?? [...tem].filter((m) => /^gpt-/.test(m) && !/audio|realtime|image|tts|transcribe|search/.test(m)).sort().reverse()[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+const raciocina = (m: string) => /^(gpt-5|o\d)/.test(m);
+
+export async function chamarOpenAi<S extends z.ZodType>(c: ChamadaIa<S>): Promise<RespostaBruta<z.infer<S>>> {
+  const pedido = c.modelo ?? AI_CONFIG.model;
+  const usar = trocados.get(pedido) ?? pedido;
+  try {
+    return await chamarOpenAiCom(c, usar);
+  } catch (erro) {
+    if (!(erro instanceof OpenAI.NotFoundError) && !(erro instanceof OpenAI.PermissionDeniedError)) throw erro;
+    const outro = await substituto(c.apiKey, usar);
+    if (!outro) throw erro;
+    console.warn(`[ia] modelo "${usar}" indisponível na conta; usando "${outro}"`);
+    trocados.set(pedido, outro);
+    return chamarOpenAiCom(c, outro);
+  }
+}
+
+async function chamarOpenAiCom<S extends z.ZodType>({
   apiKey,
   system,
   user,
   schema,
   maxTokens,
-  modelo,
   esforco,
-}: ChamadaIa<S>): Promise<RespostaBruta<z.infer<S>>> {
+}: ChamadaIa<S>, modelo: string): Promise<RespostaBruta<z.infer<S>>> {
   const resposta = await cliente(apiKey)
     .chat.completions.parse({
-      model: modelo ?? AI_CONFIG.model,
+      model: modelo,
       max_completion_tokens: Math.max(maxTokens, AI_CONFIG.maxTokens), // o raciocínio também conta no teto
-      reasoning_effort: esforco ?? esforcoDeRaciocinio(),
+      ...(raciocina(modelo) ? { reasoning_effort: esforco ?? esforcoDeRaciocinio() } : {}),
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -68,7 +99,7 @@ export async function chamarOpenAi<S extends z.ZodType>({
   return {
     dados: escolha.message.parsed as z.infer<S>,
     bruto,
-    model: resposta.model ?? modelo ?? AI_CONFIG.model,
+    model: resposta.model ?? modelo,
     uso: u
       ? {
           entrada: u.prompt_tokens ?? 0,
@@ -92,8 +123,9 @@ export async function iniciarJobOpenAi<S extends z.ZodType>({
   schema,
   maxTokens,
 }: ChamadaIa<S>): Promise<string> {
+  const modelo = trocados.get(AI_CONFIG.model) ?? AI_CONFIG.model;
   const resposta = await cliente(apiKey).responses.create({
-    model: AI_CONFIG.model,
+    model: modelo,
     background: true,
     store: true,
     max_output_tokens: Math.max(maxTokens, AI_CONFIG.maxTokens), // o raciocínio também conta no teto

@@ -324,6 +324,24 @@ export async function atenderMensagemPrivada(
   //
   // A mesma régua da tela. Alguém do financeiro com o número cadastrado não
   // passa a ver carteira de tráfego por falar com o robô.
+  // Quem grava (Igor): perguntas sobre a agenda de gravações e entregas.
+  if (canAccessModule(pessoa.role, "gravacoes", pessoa.email)) {
+    const { ehPerguntaDeGravacao, responderSobreGravacoes } = await import("@/lib/gravacoes-perguntas");
+    if (ehPerguntaDeGravacao(m.texto) || !canAccessModule(pessoa.role, "clientes", pessoa.email)) {
+      if (ehPerguntaDeGravacao(m.texto)) {
+        await anotar(m.messageId, `privado ${ponta}`, "privado-gravacoes");
+        await responder(m.telefone, await responderSobreGravacoes(m.texto, agora), m.messageId);
+        return { tipo: "sem-acesso", userId: pessoa.id };
+      }
+      await responder(
+        m.telefone,
+        `Oi, ${primeiroNome(pessoa.name)}! Comigo você pode:\n• perguntar *quais as gravações de hoje / amanhã / segunda / da semana*\n• *o que falta entregar*\n• marcar *gravado Vilela* e *entregue Vilela* (ou *enviei os vídeos da Vilela*)`,
+        m.messageId,
+      );
+      return { tipo: "sem-acesso", userId: pessoa.id };
+    }
+  }
+
   if (!canAccessModule(pessoa.role, "clientes", pessoa.email)) {
     await responder(
       m.telefone,

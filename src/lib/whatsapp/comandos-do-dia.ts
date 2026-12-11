@@ -397,6 +397,48 @@ async function checkDeGravado(pessoa: PessoaDoComando, texto: string, agora: Dat
   };
 }
 
+/**
+ * Lote de baixas, uma por linha, com a loja em qualquer lugar da linha: "prisma - entregue", "real entregue",
+ * "podium 8/12 entregue", "vilela gravado". A loja é procurada nas gravações pendentes (pelo nome guardado nela). Com data
+ * (dd/mm), dá baixa na gravação daquele dia; sem, na mais antiga pendente. null = a mensagem não é isso.
+ */
+async function baixasEmLote(pessoa: PessoaDoComando, texto: string, agora: Date, messageId?: string | null): Promise<ComandoRespondido | null> {
+  if (!canAccessModule(pessoa.role as "ADMIN", "gravacoes", pessoa.email)) return null;
+  const linhas = texto.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const comPalavra = linhas.filter((l) => /\b(entregue|entregues|entregado|gravado|gravada|gravados)\b/.test(dobrar(l)));
+  if (comPalavra.length === 0) return null;
+  // Uma linha só começando pela palavra ("entregue Vilela") segue o caminho de sempre.
+  if (linhas.length === 1 && /^\W*(entregue|entregues|entregado|gravado|gravada|gravados)\b/.test(dobrar(linhas[0]))) return null;
+  const pend = await prisma.gravacao.findMany({
+    where: { OR: [{ entregueEm: null }, { gravadaOk: null }], gravadoEm: { gte: new Date(agora.getTime() - 60 * 86_400_000) } },
+    orderBy: { gravadoEm: "asc" },
+    select: { id: true, loja: true, quantidade: true, gravadoEm: true, entregueEm: true, gravadaOk: true, clientId: true },
+  });
+  const nomes = [...new Map(pend.map((g) => [g.loja.toLowerCase(), { id: g.loja.toLowerCase(), nome: g.loja }])).values()];
+  const ok: string[] = [];
+  const nao: string[] = [];
+  for (const linha of comPalavra) {
+    const t = dobrar(linha);
+    const entrega = /\bentreg/.test(t);
+    const semPalavra = linha.replace(/\b(entregues?|entregado|gravad[oa]s?)\b/gi, "").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, "").replace(/[-–:,.]/g, " ").trim();
+    const achou = acharLojaNoTexto(semPalavra, nomes);
+    const nomeLoja = achou.loja?.nome ?? null;
+    if (!nomeLoja) { nao.push(`${semPalavra || linha} (${achou.ambiguas.length ? `mais de uma: ${achou.ambiguas.map((a) => a.nome).join(", ")}` : "não achei gravação pendente"})`); continue; }
+    const data = t.match(/\b(\d{1,2})\/(\d{1,2})\b/);
+    let alvos = pend.filter((g) => g.loja.toLowerCase() === nomeLoja.toLowerCase() && (entrega ? !g.entregueEm : !g.gravadaOk));
+    if (data) alvos = alvos.filter((g) => g.gravadoEm.getUTCDate() === Number(data[1]) && g.gravadoEm.getUTCMonth() + 1 === Number(data[2]));
+    const alvo = alvos[0];
+    if (!alvo) { nao.push(`${nomeLoja}${data ? ` ${data[0]}` : ""} (${entrega ? "nada pendente de entrega" : "nada esperando o gravado"})`); continue; }
+    await prisma.gravacao.update({ where: { id: alvo.id }, data: entrega ? { entregueEm: agora, gravadaOk: alvo.gravadaOk ?? agora } : { gravadaOk: agora } });
+    if (entrega) { alvo.entregueEm = agora; await avisarGestorDaEntrega(alvo, { id: pessoa.id, name: pessoa.name }, messageId).catch(() => null); }
+    else alvo.gravadaOk = agora;
+    const dia = `${String(alvo.gravadoEm.getUTCDate()).padStart(2, "0")}/${String(alvo.gravadoEm.getUTCMonth() + 1).padStart(2, "0")}`;
+    ok.push(`${entrega ? "📦" : "🎬"} *${alvo.loja}* — ${qtd(alvo.quantidade)} (gravada ${dia}) ${entrega ? "entregue" : "gravado"}`);
+  }
+  const resposta = [ok.length ? `✅ Dei baixa em ${ok.length}:\n${ok.join("\n")}` : "", nao.length ? `⚠️ Não consegui:\n${nao.map((n) => `• ${n}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+  return { tipo: "entrega", pendente: null, resposta: resposta || "Não achei nada pra dar baixa." };
+}
+
 /** "entregue" / "entregue R2" / "entregue tudo": dá baixa (e avisa o gestor da loja). */
 async function checkDeEntregue(pessoa: PessoaDoComando, texto: string, agora: Date, messageId?: string | null): Promise<ComandoRespondido> {
   if (!canAccessModule(pessoa.role as "ADMIN", "gravacoes", pessoa.email)) return { tipo: "sem-acesso", pendente: null, resposta: SO_PRO_IGOR };
@@ -880,6 +922,12 @@ export async function tratarComandoDoDia(
       await anotar(messageId, `privado ${primeiroNome(pessoa.name)}`, "comando-do-dia", `relacionamento ${rel}`);
       return r;
     }
+  }
+  // Várias baixas numa mensagem ("prisma - entregue", "podium 8/12 entregue", uma por linha), com a loja na frente.
+  const lote = await baixasEmLote(pessoa, texto, agora, messageId);
+  if (lote) {
+    await anotar(messageId, `privado ${primeiroNome(pessoa.name)}`, "comando-do-dia", "baixas em lote");
+    return lote;
   }
   const comando = qualComando(texto, agora);
   if (!comando) return null;

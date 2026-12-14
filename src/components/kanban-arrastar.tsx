@@ -50,7 +50,7 @@ export function MoverPara({ quadro, id, atual, opcoes }: { quadro: Quadro; id: s
       value=""
       onClick={(e) => e.stopPropagation()}
       onChange={(e) => { const v = e.target.value; if (v) comecar(async () => { await moverNoQuadro(quadro, id, v); }); }}
-      className="text-xs rounded-lg border border-border bg-surface px-2 py-1.5 max-w-36"
+      className="text-xs rounded-lg border border-border bg-surface px-2 py-1.5 max-w-32"
     >
       <option value="">Mover para…</option>
       {opcoes.filter((o) => o.v !== atual).map((o) => <option key={o.v} value={o.v}>{o.rotulo}</option>)}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Arrastavel, Coluna } from "./arrastar";
+import { Arrastavel, Coluna } from "@/components/kanban-arrastar";
 import { useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
 import { Check, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";

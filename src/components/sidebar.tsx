@@ -82,7 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "RH & Administrativo",
     items: [
       { href: "/clientes", label: "Clientes", icon: Users, module: "clientes" },
-      { href: "/formularios", label: "Formulários", icon: ClipboardPen, module: "formularios" },
+      { href: "/formularios", label: "Onboarding", icon: ClipboardPen, module: "formularios" },
       { href: "/contratos", label: "Contratos", icon: FileText, module: "contratos" },
       { href: "/financeiro", label: "Financeiro", icon: Wallet, module: "financeiro" },
       { href: "/equipe", label: "Equipe", icon: UserCog, module: "equipe" },
@@ -99,7 +99,7 @@ const NAV_GROUPS: NavGroup[] = [
 // Itens fora do menu mínimo que aparecem se alguém tiver acesso liberado
 // individualmente (ver ACESSOS_POR_PESSOA em lib/permissions, hoje vazia).
 const EXTRA_ITEMS: NavLeaf[] = [
-  { href: "/formularios", label: "Formulários", icon: ClipboardPen, module: "formularios" },
+  { href: "/formularios", label: "Onboarding", icon: ClipboardPen, module: "formularios" },
   { href: "/gravacoes", label: "Gravações", icon: Video, module: "gravacoes" },
   { href: "/relacionamento", label: "Relacionamento", icon: HeartHandshake, module: "relacionamento" },
 ];

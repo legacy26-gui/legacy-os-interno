@@ -66,10 +66,10 @@ export function textoDoAvisoDiario(empresa: string, s: SituacaoDoOnboarding): st
   const andamento = `${s.etapasFeitas} de ${TOTAL_DE_ETAPAS} etapas feitas`;
   const parado = s.semAvanco ? (s.diasParado >= 1 ? `Nada foi marcado há ${s.diasParado} ${s.diasParado === 1 ? "dia" : "dias"}.` : "Nada foi marcado nas últimas 24 horas.") : "Tem coisa andando, mas o prazo estourou.";
   if (s.atrasado) {
-    return `🚨 *Onboarding ATRASADO — ${empresa}*\nO prazo de ${PRAZO_DO_ONBOARDING_DIAS} dias acabou em ${dd(s.prazo)} (há ${s.diasAtrasado} ${s.diasAtrasado === 1 ? "dia" : "dias"}). ${andamento}. ${parado}\n\nPrecisa fechar hoje: Formulários → ${empresa}.`;
+    return `🚨 *Onboarding ATRASADO — ${empresa}*\nO prazo de ${PRAZO_DO_ONBOARDING_DIAS} dias acabou em ${dd(s.prazo)} (há ${s.diasAtrasado} ${s.diasAtrasado === 1 ? "dia" : "dias"}). ${andamento}. ${parado}\n\nPrecisa fechar hoje: Onboarding → ${empresa}.`;
   }
   const quando = s.restam === 0 ? "O prazo acaba *HOJE*" : `Faltam *${s.restam} ${s.restam === 1 ? "dia" : "dias"}* (prazo até ${dd(s.prazo)})`;
-  return `⚠️ *Onboarding sem andamento — ${empresa}*\nDia ${s.dia} de ${PRAZO_DO_ONBOARDING_DIAS}. ${andamento}. ${parado}\n${quando}.\n\nBora tocar: Formulários → ${empresa}.`;
+  return `⚠️ *Onboarding sem andamento — ${empresa}*\nDia ${s.dia} de ${PRAZO_DO_ONBOARDING_DIAS}. ${andamento}. ${parado}\n${quando}.\n\nBora tocar: Onboarding → ${empresa}.`;
 }
 
 /** Quem recebe: o dono (ADMIN) e a Andrielli, com WhatsApp cadastrado. */
@@ -110,7 +110,7 @@ export async function avisarFormularioRecebido(onboardingId: string, agora: Date
     const s = situacaoDoOnboarding({ createdAt: o.createdAt, etapasFeitas: 0, ultimaEtapaEm: null }, agora);
     const texto =
       `📝 *Formulário respondido!*\n*${o.companyName}* — ${o.contactName}${o.city ? ` (${o.city})` : ""}${o.phone ? `\n📞 ${o.phone}` : ""}\n\n` +
-      `O onboarding precisa ficar pronto em até *${PRAZO_DO_ONBOARDING_DIAS} dias* (até ${dd(s.prazo)}). Abre em Formulários pra começar. Eu aviso todo dia se não estiver andando.`;
+      `O onboarding precisa ficar pronto em até *${PRAZO_DO_ONBOARDING_DIAS} dias* (até ${dd(s.prazo)}). Abre na aba Onboarding pra começar. Eu aviso todo dia se não estiver andando.`;
     const avisados: string[] = [];
     for (const d of await destinatarios()) {
       if (await mandar(d.id, hoje, `form-novo:${o.id}`, d.whatsapp, texto)) avisados.push(primeiroNome(d.name));
@@ -177,5 +177,5 @@ export async function blocoDosOnboardings(u: { email: string | null; role: strin
   }
   if (!linhas.length) return null;
   linhas.sort((a, b) => a.peso - b.peso);
-  return bloco("🚀", "Onboardings travados", linhas.map((l) => l.txt), { conta: linhas.length, dica: "Marca as etapas em Formulários" });
+  return bloco("🚀", "Onboardings travados", linhas.map((l) => l.txt), { conta: linhas.length, dica: "Marca as etapas na aba Onboarding" });
 }

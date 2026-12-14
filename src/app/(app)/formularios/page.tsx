@@ -17,6 +17,8 @@ import { StatusButtons } from "./status-buttons";
 import { DeleteFichaButton } from "./delete-ficha-button";
 import { EtapasDaFicha, type EtapaMarcada } from "./etapas-da-ficha";
 import { progresso } from "@/lib/etapas-implantacao";
+import { QuadroDeOnboarding, dadosDoOnboarding } from "@/components/onboarding/quadro-onboarding";
+import { IniciarOnboarding } from "@/components/onboarding/iniciar";
 import type { OnboardingStatus } from "@/generated/prisma/enums";
 
 // Os botões de gerar/regenerar diagnóstico rodam a IA nesta rota.
@@ -38,10 +40,21 @@ const FILTROS: { key: string; label: string }[] = [
 export default async function FormulariosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; ver?: string }>;
 }) {
   await requireModuleAccess("formularios");
-  const { status } = await searchParams;
+  const { status, ver } = await searchParams;
+  const lista = ver === "lista";
+  const resumo = await dadosDoOnboarding();
+  const abertos = resumo.filter((f) => f.coluna === "NOVO" || f.coluna === "EM_ANDAMENTO");
+  const numeros = [
+    { rotulo: "Novos", valor: resumo.filter((f) => f.coluna === "NOVO").length, emoji: "🆕", tom: "from-sky-500/15" },
+    { rotulo: "Em implantação", valor: resumo.filter((f) => f.coluna === "EM_ANDAMENTO").length, emoji: "🛠️", tom: "from-violet-500/15" },
+    { rotulo: "Atrasados (7 dias)", valor: abertos.filter((f) => f.sit.atrasado).length, emoji: "🚨", tom: "from-red-500/15" },
+    { rotulo: "Parados (+2 dias)", valor: abertos.filter((f) => f.sit.semAvanco && f.sit.diasParado >= 2).length, emoji: "⏸️", tom: "from-amber-500/15" },
+    { rotulo: "No ar", valor: resumo.filter((f) => f.coluna === "CONCLUIDO").length, emoji: "🚀", tom: "from-emerald-500/15" },
+    { rotulo: "Finalizados (30d)", valor: resumo.filter((f) => f.coluna === "FINALIZADO").length, emoji: "✅", tom: "from-zinc-500/15" },
+  ];
   const filtro = FILTROS.some((f) => f.key === status) ? status! : "aberto";
 
   const [fichas, contagem] = await Promise.all([
@@ -61,32 +74,44 @@ export default async function FormulariosPage({
     prisma.clientOnboarding.groupBy({ by: ["status"], _count: true }),
   ]);
 
-  const novas = contagem.find((c) => c.status === "NOVO")?._count ?? 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold flex items-center gap-2">
-          <ClipboardPen size={20} className="text-accent" /> Formulários de novos clientes
-        </h1>
-        <p className="text-sm text-foreground-muted mt-0.5">
-          Fichas preenchidas pelos clientes que estão entrando na operação
-          {novas > 0 && ` · ${novas} nova(s) pra olhar`}
-        </p>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-xl font-semibold flex items-center gap-2">
+            <ClipboardPen size={20} className="text-accent" /> Onboarding
+          </h1>
+          <p className="text-sm text-foreground-muted mt-0.5">Lojas novas: do formulário até a campanha no ar (prazo de 7 dias)</p>
+        </div>
+        <IniciarOnboarding />
       </div>
 
-      {/* Link que a equipe manda pro cliente */}
-      <div className="rounded-2xl border border-border bg-surface p-5 flex flex-col gap-3">
-        <p className="text-xs uppercase text-foreground-muted tracking-wide font-medium flex items-center gap-1.5">
-          <Link2 size={13} /> Link do formulário
-        </p>
-        <CopyLink />
-        <p className="text-xs text-foreground-muted">
-          É o mesmo link pra todos os clientes novos — pode mandar no WhatsApp assim que fechar a venda. Cada resposta
-          cai aqui embaixo.
-        </p>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+        {numeros.map((n) => (
+          <div key={n.rotulo} className={`rounded-2xl border border-border bg-gradient-to-br ${n.tom} to-transparent bg-surface p-3 sm:p-4`}>
+            <div className="flex items-center justify-between"><p className="text-2xl font-bold tabular-nums">{n.valor}</p><span className="text-lg">{n.emoji}</span></div>
+            <p className="text-xs text-foreground-muted font-medium">{n.rotulo}</p>
+          </div>
+        ))}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href="/formularios" className={`text-sm font-semibold px-4 py-2 rounded-xl border ${!lista ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Quadro</Link>
+        <Link href="/formularios?ver=lista" className={`text-sm font-semibold px-4 py-2 rounded-xl border ${lista ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Fichas completas</Link>
+        <details className="ml-auto">
+          <summary className="cursor-pointer text-sm font-semibold text-accent inline-flex items-center gap-1.5"><Link2 size={14} /> Link do formulário pro cliente</summary>
+          <div className="mt-2 rounded-2xl border border-border bg-surface p-4 flex flex-col gap-2 max-w-xl">
+            <CopyLink />
+            <p className="text-xs text-foreground-muted">O mesmo link pra todo cliente novo — manda no WhatsApp quando fechar. A resposta vira um cartão em “Novos”.</p>
+          </div>
+        </details>
+      </div>
+
+      {!lista ? (
+        <QuadroDeOnboarding linkDaFicha={(id) => `/formularios?ver=lista&status=todos#ficha-${id}`} />
+      ) : (
+      <>
       {/* Filtros por status */}
       <div className="flex flex-wrap gap-2">
         {FILTROS.map((f) => {
@@ -101,7 +126,7 @@ export default async function FormulariosPage({
           return (
             <Link
               key={f.key}
-              href={f.key === "aberto" ? "/formularios" : `/formularios?status=${f.key}`}
+              href={f.key === "aberto" ? "/formularios?ver=lista" : `/formularios?ver=lista&status=${f.key}`}
               className={`text-xs font-medium px-3.5 py-2 rounded-lg border transition-colors ${
                 filtro === f.key
                   ? "bg-accent text-accent-foreground border-accent"
@@ -144,7 +169,7 @@ export default async function FormulariosPage({
             const andamento = progresso(marcadas.map((m) => m.chave));
 
             return (
-              <div key={ficha.id} className="rounded-2xl border border-border bg-surface overflow-hidden">
+              <div key={ficha.id} id={`ficha-${ficha.id}`} className="rounded-2xl border border-border bg-surface overflow-hidden scroll-mt-4 target:ring-2 target:ring-accent">
                 <div className="p-5 flex flex-col gap-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -301,6 +326,8 @@ export default async function FormulariosPage({
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );

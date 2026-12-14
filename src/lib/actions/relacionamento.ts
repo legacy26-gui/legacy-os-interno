@@ -118,7 +118,7 @@ export async function salvarDono(clientId: string, d: { donoNome?: string | null
 /** Arrastar no quadro: onboarding (Novo / Em implantação / No ar / Finalizado) ou registro (aberto / andamento / resolvido). */
 export async function moverNoQuadro(quadro: "onboarding" | "registro", id: string, destino: string): Promise<{ ok: boolean }> {
   if (quadro === "registro") return atualizarRegistro(String(id), { status: destino as StatusRel });
-  await requireModuleAccess("relacionamento");
+  await podeNoOnboarding();
   const data =
     destino === "FINALIZADO" ? { status: "CONCLUIDO" as const, finalizadoEm: new Date() }
     : destino === "NOVO" || destino === "EM_ANDAMENTO" || destino === "CONCLUIDO" ? { status: destino as "NOVO" | "EM_ANDAMENTO" | "CONCLUIDO", finalizadoEm: null }
@@ -152,7 +152,7 @@ export async function salvarDatasDaLoja(clientId: string, d: { donoNome: string;
  * Nasce em "Novos"; o formulário da loja pode ser mandado depois pelos Formulários.
  */
 export async function iniciarOnboardings(texto: string): Promise<{ ok: boolean; criados: string[]; jaTinha: string[] }> {
-  await requireModuleAccess("relacionamento");
+  await podeNoOnboarding();
   const nomes = [...new Set(String(texto ?? "").split(/\n|,|;/).map((n) => n.trim()).filter((n) => n.length >= 2))].slice(0, 20);
   const criados: string[] = [];
   const jaTinha: string[] = [];
@@ -170,4 +170,13 @@ export async function iniciarOnboardings(texto: string): Promise<{ ok: boolean; 
   revalidatePath("/relacionamento", "layout");
   revalidatePath("/formularios");
   return { ok: true, criados, jaTinha };
+}
+
+/** Onboarding é mexido tanto pela aba Onboarding (módulo formularios) quanto pelo Relationship. */
+async function podeNoOnboarding() {
+  const { getCurrentUser } = await import("@/lib/dal");
+  const { canAccessModule } = await import("@/lib/permissions");
+  const u = await getCurrentUser();
+  if (!u || !(canAccessModule(u.role, "formularios", u.email) || canAccessModule(u.role, "relacionamento", u.email))) throw new Error("Sem acesso ao onboarding.");
+  return u;
 }

@@ -256,12 +256,44 @@ export async function analisarAtendimento(id: string) {
   try {
     const { z } = await import("zod");
     const { gerarJson } = await import("@/lib/ai/client");
-    const conversa = msgs.map((m) => `[${m.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}] ${m.de === "cliente" ? "CLIENTE" : m.de === "nota" ? "NOTA INTERNA" : "LOJA"}: ${m.texto}`).join("\n");
+    const autores = new Map((await prisma.lojista.findMany({ where: { clientId: x.l.clientId }, select: { id: true, nome: true } })).map((a) => [a.id, a.nome.split(" ")[0]]));
+    const quem = (m: (typeof msgs)[number]) => (m.de === "cliente" ? "CLIENTE" : m.de === "nota" ? "NOTA INTERNA" : m.via === "ia" ? "IA DA LOJA" : `VENDEDOR${m.autorId && autores.get(m.autorId) ? ` (${autores.get(m.autorId)})` : ""}`);
+    const conversa = msgs.map((m) => `[${m.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}] ${quem(m)}: ${m.texto.replace(/^\*[^*]+:\*\n/, "")}`).join("\n");
+    // Fatos medidos (a IA não precisa adivinhar): quanto a loja demorou pra responder cada vez que o cliente escreveu.
+    const esperas: number[] = []; let semResposta = 0;
+    for (let k = 0; k < msgs.length; k++) {
+      if (msgs[k].de !== "cliente" || (k > 0 && msgs[k - 1].de === "cliente")) continue;
+      const resp = msgs.slice(k + 1).find((m) => m.de === "loja");
+      if (resp) esperas.push((resp.criadoEm.getTime() - msgs[k].criadoEm.getTime()) / 60_000); else semResposta++;
+    }
+    const fmt = (m: number) => (m < 60 ? `${Math.round(m)} min` : `${(m / 60).toFixed(1).replace(".", ",")} h`);
+    const ultimaDoCliente = [...msgs].reverse().find((m) => m.de !== "nota")?.de === "cliente";
+    const fatos = [
+      esperas.length ? `Tempo de resposta da loja: média ${fmt(esperas.reduce((a, b) => a + b, 0) / esperas.length)}, pior ${fmt(Math.max(...esperas))}.` : "A loja ainda não respondeu nenhuma vez.",
+      semResposta ? `Mensagens do cliente SEM resposta: ${semResposta}.` : null,
+      ultimaDoCliente ? "A ÚLTIMA mensagem é do cliente: ele está esperando." : null,
+      `Mensagens do vendedor: ${msgs.filter((m) => m.de === "loja" && m.via !== "ia").length} · do cliente: ${msgs.filter((m) => m.de === "cliente").length}.`,
+    ].filter(Boolean).join("\n");
     const r = await gerarJson({
-      system: "Você é o FALCÃO, consultor de vendas de loja de carros. Analise o ATENDIMENTO desta conversa de WhatsApp com franqueza e linguagem simples (sem formalidade). Avalie: tempo de resposta, se apresentou o carro (vídeo/fotos), se convidou pra visita, se perguntou forma de pagamento/troca, se fez follow-up. Nunca culpe a agência ou o anúncio. Use só o que está na conversa.",
-      user: `Carro de interesse: ${x.lead.carroInteresse ?? "—"}\nEtapa: ${x.lead.etapa}\n\nCONVERSA:\n${conversa}`,
-      schema: z.object({ nota: z.number().min(0).max(10), resumo: z.string(), acertos: z.array(z.string()), erros: z.array(z.string()), proximoPasso: z.string(), mensagemSugerida: z.string() }),
-      maxTokens: 1500, funcao: "falcao-crm", nivel: "resposta",
+      system: `Você é o FALCÃO, gerente de vendas EXIGENTE de loja de carros, avaliando o atendimento de um vendedor no WhatsApp. Seja criterioso, direto e sem passar a mão na cabeça: aponte cada erro com o trecho exato. Fala simples, de gerente pra vendedor (pode ser duro, nunca ofensivo). Nunca culpe a agência, o anúncio ou o lead: o foco é o atendimento.
+
+CRITÉRIOS (cada um pesa na nota):
+1. Velocidade: até 5 min = ótimo; 5–15 = ok; 15–60 = ruim; +1h = grave; cliente esperando sem resposta = gravíssimo.
+2. Tom: educação, simpatia, chamar pelo nome. Resposta SECA ("sim", "tem", "ok", "62 mil"), grossa, impaciente, com tom de "tanto faz" ou sem cumprimentar = erro sério — cite a frase.
+3. Português e clareza: abreviação excessiva, erro feio, mensagem confusa ou picotada demais.
+4. Apresentou o carro de verdade: fotos/vídeo, diferenciais, estado — não só o preço jogado.
+5. Conduziu a venda: fez PERGUNTAS (pra quem é, uso, pagamento, entrada, troca), não só respondeu.
+6. Convite pra visita/test drive com dia e horário concreto.
+7. Contornou objeção (preço, troca, crédito) com argumento — sem dar desconto de cara nem ignorar.
+8. Fechou cada mensagem com pergunta/próximo passo (não deixou a conversa morrer).
+9. Follow-up quando o cliente sumiu.
+
+NOTA (seja rígido): 9–10 só pra atendimento exemplar em TODOS os pontos; 7–8 bom com falhas pequenas; 5–6 mediano/mecânico; 3–4 ruim (seco, lento ou sem condução); 0–2 péssimo (grosso, sumiu, deixou o cliente no vácuo). Cliente esperando sem resposta → no máximo 4. Resposta grossa → no máximo 3.
+
+"frases": as mensagens do VENDEDOR que estavam ruins — copie o trecho exato, diga o problema em poucas palavras e reescreva como deveria ter sido. Se não houver, lista vazia. "erros": o que faltou/errou, específico (nada genérico). "acertos": só o que foi bom de verdade (pode ser vazio). "mensagemSugerida": a próxima mensagem pronta pra mandar agora. Use só o que está na conversa.`,
+      user: `Carro de interesse: ${x.lead.carroInteresse ?? "—"}\nEtapa: ${x.lead.etapa}\n\nFATOS MEDIDOS:\n${fatos}\n\nCONVERSA:\n${conversa}`,
+      schema: z.object({ nota: z.number().min(0).max(10), resumo: z.string(), acertos: z.array(z.string()), erros: z.array(z.string()), frases: z.array(z.object({ trecho: z.string(), problema: z.string(), melhor: z.string() })), proximoPasso: z.string(), mensagemSugerida: z.string() }),
+      maxTokens: 2500, funcao: "falcao-crm", nivel: "resposta",
     });
     await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { analiseIa: { ...r.dados, em: new Date().toISOString() } } });
     revalidatePath(`/loja/crm/${id}`);

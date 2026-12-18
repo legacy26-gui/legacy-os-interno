@@ -6,7 +6,7 @@ import { analisarAtendimento, atualizarLead, moverLead, responderLead } from "@/
 import type { Etapa } from "@/lib/loja/crm";
 
 type Msg = { id: string; de: string; texto: string; via: string; hora: string };
-type Analise = { nota: number; resumo: string; acertos: string[]; erros: string[]; proximoPasso: string; mensagemSugerida: string } | null;
+type Analise = { nota: number; resumo: string; acertos: string[]; erros: string[]; frases?: { trecho: string; problema: string; melhor: string }[]; proximoPasso: string; mensagemSugerida: string } | null;
 const campo = "w-full px-3 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 
 export function TelaDoLead(p: { id: string; telefone: string | null; etapa: string; carro: string; valor: string; prox: string; msgs: Msg[]; analise: Analise; vendedores: { id: string; nome: string }[] | null; vendedorId: string | null; etapas: Etapa[] }) {
@@ -80,6 +80,18 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
               <p className="text-sm text-white/80">{p.analise.resumo}</p>
               {p.analise.acertos.length > 0 && <div className="text-sm"><p className="font-bold text-emerald-400">👏 Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
               {p.analise.erros.length > 0 && <div className="text-sm"><p className="font-bold text-red-400">😤 Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
+              {(p.analise.frases?.length ?? 0) > 0 && (
+                <div className="text-sm flex flex-col gap-2">
+                  <p className="font-bold text-red-400">✍️ Frases pra corrigir</p>
+                  {p.analise.frases!.map((f) => (
+                    <div key={f.trecho} className="rounded-xl bg-white/5 p-2.5 flex flex-col gap-1">
+                      <p className="text-white/80 line-through decoration-red-400/70">&ldquo;{f.trecho}&rdquo;</p>
+                      <p className="text-[12px] text-red-300">{f.problema}</p>
+                      <p className="text-emerald-300">✅ &ldquo;{f.melhor}&rdquo;</p>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p className="text-sm"><b className="text-yellow-400">👉 Próximo passo:</b> <span className="text-white/80">{p.analise.proximoPasso}</span></p>
               <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl bg-white/10 p-3 text-sm hover:bg-white/15"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-bold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
             </>

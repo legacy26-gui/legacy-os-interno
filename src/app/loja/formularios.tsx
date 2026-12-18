@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { entrarNaLoja, sairDoAppDaLoja, trocarSenhaDaLoja } from "@/lib/actions/loja";
 
-const campo = "w-full px-4 py-3 rounded-xl border border-border bg-background text-base";
+const campo = "w-full px-4 py-3 rounded-xl border border-white/15 bg-white/5 text-white placeholder:text-white/40 text-base focus:outline-none focus:ring-2 focus:ring-orange-500/60";
 
 export function FormEntrar() {
   const [st, acao, pend] = useActionState(entrarNaLoja, undefined);
@@ -30,5 +30,5 @@ export function FormSenha() {
 }
 
 export function BotaoSair() {
-  return <form action={sairDoAppDaLoja}><button className="text-xs text-white/80 hover:text-white">Sair</button></form>;
+  return <form action={sairDoAppDaLoja} className="inline"><button className="text-xs text-white/70 hover:text-white underline-offset-2 hover:underline">Sair</button></form>;
 }

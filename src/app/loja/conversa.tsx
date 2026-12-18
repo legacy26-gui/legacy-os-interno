@@ -5,7 +5,12 @@ import { Loader2, Send } from "lucide-react";
 import { perguntarFalcao } from "@/lib/actions/loja";
 
 type Msg = { de: "eu" | "falcao"; texto: string };
-const SUGESTOES = ["O que eu faço essa semana pra vender mais?", "Quais carros estão parados e o que fazer?", "Quais estão acima da FIPE?", "Qual carro devo destacar nos anúncios?", "O que mais vende aqui?"];
+const SUGESTOES = ["Monta meu plano da semana pra vender mais", "Me dá ideias de vídeo pros carros parados", "Quais carros eu ajusto o preço?", "Qual carro destacar no tráfego?", "O que mais vende aqui e devo repor?"];
+
+/** *negrito* do WhatsApp/IA vira negrito de verdade. */
+function Texto({ t }: { t: string }) {
+  return <>{t.split(/(\*[^*\n]+\*)/g).map((p, i) => (/^\*[^*]+\*$/.test(p) ? <b key={i}>{p.slice(1, -1)}</b> : p))}</>;
+}
 
 /** A conversa com o Falcão no painel. */
 export function ConversaComFalcao({ nome }: { nome: string }) {
@@ -31,14 +36,14 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
       {msgs.length === 0 && <p className="text-sm text-foreground-muted">Oi, {nome.split(" ")[0]}! Eu olho o seu estoque todo dia. Pergunta o que quiser — ou toca numa sugestão:</p>}
       <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
         {msgs.map((m, i) => (
-          <div key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.de === "eu" ? "self-end bg-orange-600 text-white rounded-br-md" : "self-start bg-surface-muted rounded-bl-md"}`}>{m.texto}</div>
+          <div key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.de === "eu" ? "self-end bg-orange-600 text-white rounded-br-md" : "self-start bg-surface-muted rounded-bl-md"}`}><Texto t={m.texto} /></div>
         ))}
         {pend && <div className="self-start rounded-2xl px-3.5 py-2.5 text-sm bg-surface-muted inline-flex gap-2 items-center"><Loader2 size={14} className="animate-spin" /> 🦅 olhando o estoque…</div>}
         <div ref={fim} />
       </div>
       {msgs.length === 0 && (
-        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none]">
-          {SUGESTOES.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="shrink-0 text-xs px-3 py-2 rounded-full border border-orange-500/40 bg-orange-500/5 hover:bg-orange-500/15">{s}</button>)}
+        <div className="flex flex-wrap gap-2">
+          {SUGESTOES.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="text-left text-xs px-3 py-2 rounded-full border border-orange-500/40 bg-orange-500/5 hover:bg-orange-500/15">{s}</button>)}
         </div>
       )}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>

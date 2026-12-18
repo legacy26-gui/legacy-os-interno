@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { exigirLojista } from "@/lib/loja/sessao";
 import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/loja/falcao";
 import { BotaoSair } from "./formularios";
@@ -6,136 +5,203 @@ import { ConversaComFalcao } from "./conversa";
 
 export const metadata = { title: "Falcão — Painel" };
 
+/** Dinheiro que cabe no card: acima de R$ 1 mi vira "R$ 2,50 mi". */
+const curto = (cents: number) => (cents >= 100_000_000 ? `R$ ${(cents / 100_000_000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi` : reais(cents));
+
 const TOM = {
-  urgente: "border-red-500/40 bg-red-500/5",
-  atencao: "border-amber-500/40 bg-amber-500/5",
-  destaque: "border-emerald-500/40 bg-emerald-500/5",
-  ok: "border-border",
+  urgente: { barra: "bg-red-500", chip: "bg-red-500/10 text-red-600 dark:text-red-400", rotulo: "Urgente" },
+  atencao: { barra: "bg-amber-500", chip: "bg-amber-500/10 text-amber-700 dark:text-amber-400", rotulo: "Atenção" },
+  destaque: { barra: "bg-emerald-500", chip: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", rotulo: "Oportunidade" },
+  ok: { barra: "bg-zinc-400", chip: "bg-zinc-500/10 text-foreground-muted", rotulo: "" },
 } as const;
 
-// O painel do dono: o estoque visto pelo Falcão. Vendedor vê o mesmo, sem os valores financeiros da loja.
+type Card = { rotulo: string; valor: string; explica: string; destaque?: "bom" | "ruim" };
+
 export default async function PainelDoFalcao() {
   const l = await exigirLojista();
   const p = await painelDoFalcao(l.clientId);
-  const cards: { rotulo: string; valor: string; sub?: string; so?: "dono" }[] = [
-    { rotulo: "Carros em estoque", valor: String(p.estoque), sub: p.ticketMedioCents ? `ticket médio ${reais(p.ticketMedioCents)}` : undefined },
-    { rotulo: "Valor do estoque", valor: p.valorEstoqueCents ? reais(p.valorEstoqueCents) : "—", so: "dono" },
-    { rotulo: "Tempo médio em estoque", valor: p.diasMedioEmEstoque !== null ? `${p.diasMedioEmEstoque} dias` : "—" },
-    { rotulo: "Giro médio (até sair)", valor: p.giroMedio !== null ? `${p.giroMedio} dias` : "—", sub: "últimos 6 meses" },
-    { rotulo: "Saídas em 30 dias", valor: String(p.saidas30), sub: p.coberturaMeses ? `estoque pra ${p.coberturaMeses} mês(es)` : undefined },
-    { rotulo: `Parados +${PARADO_DIAS} dias`, valor: String(p.parados.length) },
-    { rotulo: "Acima da FIPE", valor: String(p.acimaFipe.length), sub: p.semFipe ? `${p.semFipe} sem FIPE ainda` : undefined },
-    { rotulo: "📉 FIPE caiu", valor: String(p.fipeCaiu.length), sub: "últimos 45 dias" },
-    { rotulo: "Vendas marcadas no mês", valor: String(p.vendasNoMes), sub: p.vendidoNoMesCents && l.ehDono ? reais(p.vendidoNoMesCents) : undefined },
+  const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b));
+  const urgentes = estrategias.filter((c) => c.estrategia!.tom === "urgente").length;
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
+
+  const estoque: Card[] = [
+    { rotulo: "Carros em estoque", valor: String(p.estoque), explica: p.ticketMedioCents ? `Preço médio ${reais(p.ticketMedioCents)}` : "Carros no site hoje" },
+    ...(l.ehDono ? [{ rotulo: "Valor em estoque", valor: p.valorEstoqueCents ? curto(p.valorEstoqueCents) : "—", explica: "Soma dos preços anunciados" }] : []),
+    { rotulo: "Tempo médio parado", valor: p.diasMedioEmEstoque !== null ? `${p.diasMedioEmEstoque} dias` : "—", explica: "Há quanto tempo, em média, os carros de hoje estão no estoque" },
+    { rotulo: "Giro médio", valor: p.giroMedio !== null ? `${p.giroMedio} dias` : "—", explica: "Quanto um carro leva, em média, da entrada até sair (6 meses)", destaque: p.giroMedio !== null && p.giroMedio <= 30 ? "bom" : undefined },
   ];
-  const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b)).slice(0, 12);
+  const custoVenda = p.vendasNoMes && p.investimentoMesCents ? Math.round(p.investimentoMesCents / p.vendasNoMes) : null;
+  const retorno = p.investimentoMesCents && p.vendidoNoMesCents ? Math.round(p.vendidoNoMesCents / p.investimentoMesCents) : null;
+  const trafego: Card[] = l.ehDono
+    ? [
+        { rotulo: "Investido em tráfego", valor: reais(p.investimentoMesCents), explica: "Anúncios pagos (Meta) neste mês" },
+        { rotulo: "Leads do tráfego", valor: String(p.leadsMes), explica: "Pessoas que chamaram pelos anúncios no mês" },
+        { rotulo: "Vendas do tráfego", valor: String(p.vendasNoMes), explica: p.vendidoNoMesCents ? `${reais(p.vendidoNoMesCents)} vendidos por clientes que vieram dos anúncios` : "Vendas de clientes que vieram dos anúncios" },
+        { rotulo: retorno ? "Retorno do tráfego" : "Custo por venda", valor: retorno ? `${retorno}x` : custoVenda ? reais(custoVenda) : "—", explica: retorno ? `Cada R$ 1 investido virou R$ ${retorno} em vendas${custoVenda ? ` · ${reais(custoVenda)} por venda` : ""}` : "Investimento ÷ vendas do tráfego", destaque: retorno && retorno >= 10 ? "bom" : undefined },
+      ]
+    : [{ rotulo: "Vendas do tráfego", valor: String(p.vendasNoMes), explica: "Vendas de clientes que vieram dos anúncios no mês" }];
+  const alertas: Card[] = [
+    { rotulo: `Parados +${PARADO_DIAS} dias`, valor: String(p.parados.length), explica: "Carros que já passaram do tempo normal de venda", destaque: p.parados.length ? "ruim" : undefined },
+    { rotulo: "Acima da FIPE", valor: String(p.acimaFipe.length), explica: p.semFipe ? `Preço maior que a tabela · ${p.semFipe} ainda sem FIPE` : "Preço anunciado maior que a tabela FIPE", destaque: p.acimaFipe.length ? "ruim" : undefined },
+    { rotulo: "FIPE caiu", valor: String(p.fipeCaiu.length), explica: "Carros cuja FIPE baixou nos últimos 45 dias", destaque: p.fipeCaiu.length ? "ruim" : undefined },
+    { rotulo: "Saídas em 30 dias", valor: String(p.saidas30), explica: p.coberturaMeses ? `Nesse ritmo, o estoque gira em ${p.coberturaMeses} mês(es)` : "Carros que saíram do site (vendidos)" },
+  ];
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="bg-gradient-to-br from-zinc-900 via-zinc-900 to-orange-900 text-white px-4 sm:px-6 pt-5 pb-6">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-orange-300/80 font-semibold">Falcão · Legacy</p>
-            <h1 className="text-xl sm:text-2xl font-bold">🦅 {l.client.companyName}</h1>
-            <p className="text-xs text-white/60">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "dono" : "vendedor"}</p>
+    <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950">
+      {/* Cabeçalho: a loja + o briefing do dia do Falcão */}
+      <header className="relative overflow-hidden bg-zinc-950 text-white">
+        <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" aria-hidden />
+        <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-orange-600/30 blur-3xl" aria-hidden />
+        <div className="relative max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-7 flex flex-col lg:flex-row lg:items-end gap-5 lg:gap-10">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.25em] uppercase text-orange-400">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-orange-500 text-zinc-950 text-sm">🦅</span> Falcão
+              <span className="text-white/30">·</span><span className="text-white/50 tracking-normal normal-case font-medium">{hoje}</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-black tracking-tight mt-2 truncate">{l.client.companyName}</h1>
+            <p className="text-sm text-white/50 mt-1">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
           </div>
-          <BotaoSair />
+          <div className="lg:w-[460px] rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur p-4">
+            <p className="text-[11px] uppercase tracking-widest text-white/40 font-semibold mb-2">Briefing de hoje</p>
+            <ul className="text-sm flex flex-col gap-1.5">
+              <li>{urgentes ? <><b className="text-red-400">{urgentes} carro(s)</b> pedindo ação urgente</> : <span className="text-emerald-400">Nenhum carro em situação urgente</span>}</li>
+              <li><b className="text-orange-300">{p.saidas30}</b> saídas nos últimos 30 dias{p.giroMedio !== null && <> · giro médio de <b className="text-orange-300">{p.giroMedio} dias</b></>}</li>
+              {p.maisVendidos[0] && <li>O que mais vende aqui: <b className="text-orange-300">{p.maisVendidos[0].modelo}</b></li>}
+              {p.fipeCaiu.length > 0 && <li><b className="text-red-400">{p.fipeCaiu.length}</b> carro(s) com FIPE em queda</li>}
+            </ul>
+          </div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 -mt-3 pb-16 flex flex-col gap-5">
-        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
-          {cards.filter((c) => !c.so || l.ehDono).map((c) => (
-            <div key={c.rotulo} className="rounded-2xl border border-border bg-surface p-3 sm:p-4 shadow-sm">
-              <p className="text-2xl sm:text-3xl font-bold tabular-nums">{c.valor}</p>
-              <p className="text-xs text-foreground-muted font-medium">{c.rotulo}</p>
-              {c.sub && <p className="text-[11px] text-foreground-muted mt-0.5">{c.sub}</p>}
-            </div>
-          ))}
-        </div>
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
+        <main className="flex flex-col gap-6 min-w-0">
+          <Grupo titulo="Estoque" cards={estoque} />
+          <Grupo titulo={l.ehDono ? "Tráfego pago · este mês" : "Tráfego · este mês"} cards={trafego} />
+          <Grupo titulo="Alertas" cards={alertas} />
 
-        <ConversaComFalcao nome={l.nome} />
-
-        <section className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-orange-500/10 to-transparent bg-surface p-4 sm:p-5 flex flex-col gap-3">
-          <h2 className="font-bold">🦅 Estratégia do Falcão</h2>
-          {estrategias.length === 0 ? <p className="text-sm text-emerald-600 dark:text-emerald-400">Estoque saudável — nenhum carro pedindo ação agora.</p> : (
-            <div className="grid md:grid-cols-2 gap-2">
-              {estrategias.map((c) => <Cartao key={c.id} c={c} />)}
-            </div>
-          )}
-        </section>
-
-        <div className="grid lg:grid-cols-2 gap-5 items-start">
-          <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
-            <h2 className="font-bold">🏆 O que mais vende aqui <span className="text-xs font-normal text-foreground-muted">(saídas, 6 meses)</span></h2>
-            {p.maisVendidos.length === 0 ? <p className="text-sm text-foreground-muted">Ainda sem saídas registradas.</p> : p.maisVendidos.map((m, i) => (
-              <div key={m.modelo} className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5">
-                <span className="w-6 text-foreground-muted font-bold">{i + 1}</span>
-                <span className="flex-1 font-semibold truncate">{m.modelo}</span>
-                <span className="text-foreground-muted">{m.saidas} saída(s)</span>
-                <span className="text-xs text-foreground-muted w-20 text-right">~{m.diasMedio} dias</span>
+          {/* Estratégia do Falcão */}
+          <section className="flex flex-col gap-3">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight">Estratégia do Falcão</h2>
+                <p className="text-sm text-foreground-muted">O que fazer com cada carro, e por quê. Os mais urgentes primeiro.</p>
               </div>
-            ))}
-            {p.faixaTop && <p className="text-xs text-foreground-muted mt-1">Faixa de preço que mais sai: <b>{p.faixaTop.rotulo}</b> ({p.faixaTop.n} saídas).</p>}
+              <span className="text-xs text-foreground-muted shrink-0">{estrategias.length} carro(s)</span>
+            </div>
+            {estrategias.length === 0 ? <p className="text-sm text-emerald-600 rounded-2xl border border-border bg-surface p-4">Estoque saudável — nenhum carro pedindo ação agora.</p> : (
+              <div className="rounded-2xl border border-border bg-surface divide-y divide-border overflow-hidden">
+                {estrategias.slice(0, 15).map((c) => <LinhaDeEstrategia key={c.id} c={c} />)}
+              </div>
+            )}
           </section>
 
+          <div className="grid xl:grid-cols-2 gap-6 items-start">
+            <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
+              <h2 className="font-bold">🏆 O que mais vende aqui <span className="text-xs font-normal text-foreground-muted">(saídas, 6 meses)</span></h2>
+              {p.maisVendidos.length === 0 ? <p className="text-sm text-foreground-muted">Ainda sem saídas registradas.</p> : p.maisVendidos.map((m, i) => (
+                <div key={m.modelo} className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5">
+                  <span className="w-6 text-foreground-muted font-bold">{i + 1}</span>
+                  <span className="flex-1 font-semibold truncate">{m.modelo}</span>
+                  <span className="text-foreground-muted">{m.saidas} saída(s)</span>
+                  <span className="text-xs text-foreground-muted w-16 text-right">~{m.diasMedio} dias</span>
+                </div>
+              ))}
+              {p.faixaTop && <p className="text-xs text-foreground-muted mt-1">Faixa de preço que mais sai: <b>{p.faixaTop.rotulo}</b> ({p.faixaTop.n} saídas).</p>}
+            </section>
+            <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
+              <h2 className="font-bold">💲 Acima da FIPE</h2>
+              {p.acimaFipe.length === 0 ? <p className="text-sm text-foreground-muted">Nenhum carro acima da FIPE.</p> : p.acimaFipe.slice(0, 10).map((c) => (
+                <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5 hover:bg-surface-muted rounded min-w-0">
+                  <span className="flex-1 truncate font-semibold min-w-0">{c.titulo}</span>
+                  <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">{c.precoCents ? reais(c.precoCents) : "—"} · FIPE {c.fipeCents ? reais(c.fipeCents) : "—"}</span>
+                  <span className={`text-xs font-bold w-14 text-right shrink-0 ${c.vsFipe! >= 10 ? "text-red-500" : "text-amber-600"}`}>+{c.vsFipe}%</span>
+                </a>
+              ))}
+            </section>
+          </div>
+
           {p.fipeCaiu.length > 0 && (
-            <section className="lg:col-span-2 rounded-3xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5 flex flex-col gap-2">
-              <h2 className="font-bold">📉 Alerta: a FIPE caiu</h2>
+            <section className="rounded-2xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5 flex flex-col gap-2">
+              <h2 className="font-bold">📉 A FIPE caiu</h2>
               {p.fipeCaiu.map((c) => (
-                <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5">
-                  <span className="flex-1 truncate font-semibold">{c.titulo}</span>
-                  <span className="text-xs text-foreground-muted">FIPE {reais(c.fipeAntesCents!)} → {reais(c.fipeCents!)} · seu preço {c.precoCents ? reais(c.precoCents) : "—"}</span>
-                  <span className="text-xs font-bold text-red-500 w-14 text-right">−{c.quedaFipe}%</span>
+                <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5 min-w-0">
+                  <span className="flex-1 truncate font-semibold min-w-0">{c.titulo}</span>
+                  <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">FIPE {reais(c.fipeAntesCents!)} → {reais(c.fipeCents!)} · seu preço {c.precoCents ? reais(c.precoCents) : "—"}</span>
+                  <span className="text-xs font-bold text-red-500 w-14 text-right shrink-0">−{c.quedaFipe}%</span>
                 </a>
               ))}
             </section>
           )}
-          <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
-            <h2 className="font-bold">💲 Acima da FIPE</h2>
-            {p.acimaFipe.length === 0 ? <p className="text-sm text-foreground-muted">{p.semFipe ? "Nenhum carro acima da FIPE entre os que já têm FIPE conferida." : "Nenhum carro acima da FIPE."}</p> : p.acimaFipe.slice(0, 10).map((c) => (
-              <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5 hover:bg-surface-muted rounded">
-                <span className="flex-1 truncate font-semibold">{c.titulo}</span>
-                <span className="text-xs text-foreground-muted">{c.precoCents ? reais(c.precoCents) : "—"} · FIPE {c.fipeCents ? reais(c.fipeCents) : "—"}</span>
-                <span className={`text-xs font-bold w-14 text-right ${c.vsFipe! >= 10 ? "text-red-500" : "text-amber-600"}`}>+{c.vsFipe}%</span>
-              </a>
-            ))}
-          </section>
-        </div>
 
-        <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
-          <h2 className="font-bold">🚗 Estoque por tempo parado</h2>
-          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
-            {p.carros.map((c) => (
-              <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex gap-3 items-center rounded-2xl border border-border p-2.5 hover:shadow-md">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {c.foto ? <img src={c.foto} alt="" className="w-16 h-12 rounded-lg object-cover shrink-0" /> : <div className="w-16 h-12 rounded-lg bg-surface-muted shrink-0" />}
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold truncate">{c.titulo}</p>
-                  <p className="text-xs text-foreground-muted">{c.precoCents ? reais(c.precoCents) : "—"}{c.vsFipe !== null ? ` · FIPE ${c.vsFipe > 0 ? "+" : ""}${c.vsFipe}%` : ""}{c.baixouPreco ? " · ⬇ já baixou" : ""}</p>
-                </div>
-                <span className={`text-xs font-bold px-2 py-1 rounded-full shrink-0 ${c.dias >= 90 ? "bg-red-500/15 text-red-600" : c.dias >= PARADO_DIAS ? "bg-amber-500/15 text-amber-600" : "bg-surface-muted text-foreground-muted"}`}>{c.dias}d</span>
-              </a>
-            ))}
-          </div>
-          {p.estoque === 0 && <p className="text-sm text-foreground-muted">O estoque desta loja ainda não está ligado. Fale com a Legacy pra conectar o site/sistema de estoque.</p>}
-        </section>
-        <p className="text-[11px] text-foreground-muted text-center">“Saídas” = carros que saíram do site da loja (quase sempre vendidos). Dados lidos do estoque do site várias vezes por dia. <Link href="/loja" className="underline">atualizar</Link></p>
-      </main>
+          <section className="flex flex-col gap-3">
+            <h2 className="text-lg font-bold tracking-tight">Estoque por tempo parado</h2>
+            <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-2">
+              {p.carros.map((c) => (
+                <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex gap-3 items-center rounded-xl border border-border bg-surface p-2.5 hover:shadow-md min-w-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {c.foto ? <img src={c.foto} alt="" className="w-16 h-12 rounded-lg object-cover shrink-0" /> : <div className="w-16 h-12 rounded-lg bg-surface-muted shrink-0" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold truncate">{c.titulo}</p>
+                    <p className="text-xs text-foreground-muted truncate">{c.precoCents ? reais(c.precoCents) : "—"}{c.vsFipe !== null ? ` · FIPE ${c.vsFipe > 0 ? "+" : ""}${c.vsFipe}%` : ""}{c.baixouPreco ? " · ⬇ já baixou" : ""}</p>
+                  </div>
+                  <span className={`text-xs font-bold px-2 py-1 rounded-full shrink-0 ${c.dias >= 90 ? "bg-red-500/15 text-red-600" : c.dias >= PARADO_DIAS ? "bg-amber-500/15 text-amber-700" : "bg-surface-muted text-foreground-muted"}`}>{c.dias}d</span>
+                </a>
+              ))}
+            </div>
+            {p.estoque === 0 && <p className="text-sm text-foreground-muted">O estoque desta loja ainda não está ligado. Fale com a Legacy pra conectar o site/sistema de estoque.</p>}
+          </section>
+          <p className="text-[11px] text-foreground-muted">“Saídas” = carros que saíram do site da loja (quase sempre vendidos). “Vendas do tráfego” = vendas registradas como vindas dos anúncios.</p>
+        </main>
+
+        <aside className="lg:sticky lg:top-4 order-first lg:order-none">
+          <ConversaComFalcao nome={l.nome} />
+        </aside>
+      </div>
     </div>
   );
 }
 
-const ordem = (c: CarroDoFalcao) => ({ urgente: 0, atencao: 1, destaque: 2, ok: 3 })[c.estrategia?.tom ?? "ok"];
+const ordem = (c: CarroDoFalcao) => ({ urgente: 0, atencao: 1, destaque: 2, ok: 3 })[c.estrategia?.tom ?? "ok"] * 1000 - c.dias;
 
-function Cartao({ c }: { c: CarroDoFalcao }) {
+function Grupo({ titulo, cards }: { titulo: string; cards: Card[] }) {
   return (
-    <a href={c.url} target="_blank" rel="noreferrer" className={`rounded-2xl border p-3 flex gap-3 hover:shadow-md ${TOM[c.estrategia!.tom]}`}>
+    <section className="flex flex-col gap-2">
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{titulo}</h2>
+      <div className={`grid grid-cols-2 ${cards.length >= 4 ? "xl:grid-cols-4" : cards.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-2"} gap-2 sm:gap-3`}>
+        {cards.map((c) => (
+          <div key={c.rotulo} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-1 min-w-0">
+            <p className="text-xs font-semibold text-foreground-muted">{c.rotulo}</p>
+            <p className={`text-xl sm:text-2xl font-black tabular-nums tracking-tight leading-tight break-words ${c.destaque === "ruim" ? "text-red-600 dark:text-red-400" : c.destaque === "bom" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{c.valor}</p>
+            <p className="text-[11px] leading-snug text-foreground-muted">{c.explica}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function LinhaDeEstrategia({ c }: { c: CarroDoFalcao }) {
+  const e = c.estrategia!;
+  const t = TOM[e.tom];
+  return (
+    <a href={c.url} target="_blank" rel="noreferrer" className="relative flex gap-3 sm:gap-4 p-3 sm:p-4 hover:bg-surface-muted/60 transition-colors">
+      <span className={`absolute left-0 top-0 bottom-0 w-1 ${t.barra}`} aria-hidden />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {c.foto ? <img src={c.foto} alt="" className="w-20 h-16 rounded-xl object-cover shrink-0" /> : <div className="w-20 h-16 rounded-xl bg-surface-muted shrink-0" />}
-      <div className="min-w-0">
-        <p className="text-sm font-semibold truncate">{c.titulo}</p>
-        <p className="text-xs mt-0.5">{c.estrategia!.texto}</p>
+      {c.foto ? <img src={c.foto} alt="" className="w-20 h-16 sm:w-24 sm:h-[72px] rounded-xl object-cover shrink-0" /> : <div className="w-20 h-16 rounded-xl bg-surface-muted shrink-0" />}
+      <div className="min-w-0 flex-1 flex flex-col gap-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${t.chip}`}>{t.rotulo}</span>
+          <span className="text-sm font-bold">{e.titulo}</span>
+        </div>
+        <p className="text-sm font-semibold leading-snug line-clamp-1">{c.titulo}</p>
+        <div className="flex flex-wrap gap-1.5 text-[11px]">
+          <span className="px-1.5 py-0.5 rounded bg-surface-muted">{c.dias} dias</span>
+          {c.precoCents && <span className="px-1.5 py-0.5 rounded bg-surface-muted">{reais(c.precoCents)}</span>}
+          {c.vsFipe !== null && <span className={`px-1.5 py-0.5 rounded ${c.vsFipe > 0 ? "bg-red-500/10 text-red-600" : "bg-surface-muted"}`}>FIPE {c.vsFipe > 0 ? "+" : ""}{c.vsFipe}%</span>}
+        </div>
+        <p className="text-xs text-foreground-muted leading-relaxed"><b className="text-foreground">Por quê:</b> {e.porque}</p>
+        <p className="text-xs leading-relaxed"><b>👉 O que fazer:</b> {e.acao}</p>
       </div>
     </a>
   );

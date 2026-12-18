@@ -14,8 +14,8 @@ export default async function Conversa({ params }: { params: Promise<{ id: strin
   if (!lead || (!l.ehDono && lead.vendedorId && lead.vendedorId !== l.id)) notFound();
   const carros = await prisma.estoqueCarro.findMany({ where: { clientId: l.clientId, sumiuEm: null }, orderBy: { primeiraVezEm: "desc" }, take: 150, select: { id: true, titulo: true, precoCents: true, foto: true, anoModelo: true, url: true } });
   return (
-    <CascaDaLoja>
-      <div className="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] h-[calc(100dvh-5rem)] lg:h-dvh">
+    <CascaDaLoja telaCheia>
+      <div className="lg:grid lg:grid-cols-[380px_minmax(0,1fr)] h-dvh">
         <div className="hidden lg:block h-full border-r border-zinc-200 dark:border-zinc-800 min-h-0"><ListaDeConversas l={l} ativo={id} /></div>
         <Chat
           id={lead.id} nome={lead.nome} telefone={lead.telefone} carro={lead.carroInteresse ?? ""} valorCents={lead.valorCents ?? 0}

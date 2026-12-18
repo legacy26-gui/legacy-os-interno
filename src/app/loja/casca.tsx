@@ -2,11 +2,11 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { MenuDaLoja } from "./menu";
 
 /** A casca das telas do app da loja: menu lateral (computador) / barra de baixo (celular). */
-export async function CascaDaLoja({ children }: { children: React.ReactNode }) {
+export async function CascaDaLoja({ children, telaCheia }: { children: React.ReactNode; telaCheia?: boolean }) {
   const l = await exigirLojista();
   return (
-    <div className="casca-loja min-h-dvh bg-zinc-100 dark:bg-zinc-950 lg:pl-60 pb-20 lg:pb-0">
-      <MenuDaLoja loja={l.client.nomeNoApp || l.client.companyName} nome={l.nome} papel={l.ehDono ? "Dono" : "Vendedor"} />
+    <div className={`casca-loja min-h-dvh bg-zinc-100 dark:bg-zinc-950 lg:pl-60 ${telaCheia ? "" : "pb-20"} lg:pb-0`}>
+      <MenuDaLoja loja={l.client.nomeNoApp || l.client.companyName} nome={l.nome} papel={l.ehDono ? "Dono" : "Vendedor"} semBarraNoCelular={telaCheia} />
       {children}
     </div>
   );

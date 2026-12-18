@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
-import { assumirLead, enviarNoChat, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
+import { assumirLead, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
 
 type Msg = Awaited<ReturnType<typeof mensagensDoChat>>[number] & { pendente?: boolean; falhou?: string };
 type CarroDoEstoque = { id: string; titulo: string; precoCents: number | null; foto: string | null; ano: number | null; url: string };
@@ -24,13 +24,28 @@ function carroDoInteresse(carros: CarroDoEstoque[], texto: string): CarroDoEstoq
 const R = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const hora = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const dia = (s: string) => new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "long" });
-const RAPIDAS = [
-  "Oi! Tudo bem? Aqui é da loja, vi que você se interessou no carro. Posso te ajudar?",
-  "Esse carro ainda está disponível! Quer vir ver pessoalmente? Qual o melhor dia pra você?",
-  "Consigo fazer uma simulação de financiamento pra você. Me passa seu CPF e data de nascimento?",
-  "Aceitamos seu carro na troca! Me manda o modelo, ano e quilometragem que eu te passo uma avaliação.",
-  "Te mando a localização da loja. Estamos te esperando!",
-];
+// Respostas rápidas que mudam conforme a última mensagem do cliente. Por regra (palavras-chave), sem IA: sai na hora e
+// não custa nada. A primeira da lista é a que mais combina.
+function respostasRapidas(ultima: string, carro: string, nome: string): string[] {
+  const n = nome.split(" ")[0].replace(/[^\p{L}]/gu, "") || "";
+  const oi = n && !/cliente|teste/i.test(n) ? `${n}, ` : "";
+  const c = carro ? carro.split(" ").slice(0, 2).map((w) => w[0] + w.slice(1).toLowerCase()).join(" ") : "o carro";
+  const t = ultima.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const regras: [RegExp, string[]][] = [
+    [/foto|imagem|video/, [`${oi}te mandei as fotos do ${c}! Quer vir ver ele pessoalmente? 😊`, `Claro! Já te mando mais fotos e um vídeo do ${c}.`]],
+    [/disponivel|ainda tem|tem ainda|vendeu/, [`${oi}tá disponível sim! Quer vir ver o ${c} hoje ou amanhã?`, `Disponível! Quer que eu reserve um horário pra você ver?`]],
+    [/preco|valor|desconto|menor|baixa|negoci|ultimo/, [`${oi}pra fechar hoje consigo melhorar a condição! Vai ser à vista, financiado ou com troca?`, `Vem ver o ${c} que a gente senta e chega num valor bom pros dois 🤝`]],
+    [/troca|meu carro|avalia/, [`Aceitamos sim! Me manda modelo, ano, km e umas fotos do seu carro que eu te passo a avaliação.`, `${oi}traz seu carro aqui que a gente avalia na hora e já sai com a proposta.`]],
+    [/financ|parcela|simul|entrada|credito|cpf|\d+x/, [`${oi}consigo simular em 9 bancos agora! Me passa seu CPF e data de nascimento?`, `Qual valor de entrada você pensa em dar? Aí já te mando as parcelas.`]],
+    [/visita|passar ai|ir ai|endereco|onde fica|localiza|amanha|hoje|horario|sabado/, [`Perfeito! Te espero. Qual horário fica melhor pra você?`, `Te mando a localização da loja. Chegando aqui é só chamar meu nome 😉`]],
+    [/km|quilometr|revis|laudo|dono|batid|motor|cambio|consumo/, [`${oi}o ${c} tá revisado e com tudo em dia. Quer que eu te mande os detalhes?`, `Pode vir ver e fazer um test drive, a gente mostra tudo.`]],
+    [/obrigad|valeu|blz|beleza|ok\b|fechado|combinado/, [`Eu que agradeço! Qualquer coisa me chama aqui 🙌`, `Combinado! Te espero então.`]],
+  ];
+  const r: string[] = [];
+  for (const [re, xs] of regras) if (re.test(t)) r.push(...xs);
+  r.push(`Oi${n && !/cliente|teste/i.test(n) ? ` ${n}` : ""}! Tudo bem? Vi que você se interessou no ${c}. Posso te ajudar?`, `Quer vir ver o ${c} pessoalmente? Qual o melhor dia pra você?`, `Consigo fazer uma simulação de financiamento pra você. Me passa seu CPF e data de nascimento?`, `Aceitamos seu carro na troca! Me manda modelo, ano e km.`);
+  return [...new Set(r)];
+}
 
 // Comprime a foto no aparelho antes de mandar (≤1280px, JPEG) — fica leve no 4G.
 async function comprimir(f: File): Promise<string> {
@@ -105,8 +120,13 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
   }
   const parar = (descartar = false) => { cancelar.current = descartar; rec.current?.stop(); rec.current = null; };
 
+  const ultimaDoCliente = [...msgs].reverse().find((m) => m.de === "cliente");
+  const rapidas = respostasRapidas(ultimaDoCliente?.texto ?? "", p.carro, p.nome);
+  const [menuAnexo, setMenuAnexo] = useState(false);
+  const [carroEscolhido, setCarroEscolhido] = useState<CarroDoEstoque | null>(null);
+  const pegarFoto = async (e: React.ChangeEvent<HTMLInputElement>) => { const f = e.target.files?.[0]; e.target.value = ""; setMenuAnexo(false); if (f) setFoto(await comprimir(f)); };
   return (
-    <div className="flex flex-col h-full min-h-0 bg-[#efeae2] dark:bg-zinc-950">
+    <div className="flex flex-col h-full min-h-0 bg-[#efeae2] dark:bg-[#0b141a]">
       {/* Topo da conversa */}
       <header className="flex items-center gap-3 px-3 py-2.5 bg-black text-white border-b-2 border-yellow-400">
         <Link href="/loja/conversas" className="lg:hidden p-1 -ml-1" aria-label="Voltar"><ArrowLeft size={22} /></Link>
@@ -129,7 +149,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
               {m.de === "nota" ? (
                 <p className="self-center max-w-[90%] text-center text-xs bg-yellow-100 dark:bg-yellow-400/15 text-yellow-900 dark:text-yellow-200 px-3 py-1.5 rounded-lg my-1">📝 {m.autor ? `${m.autor}: ` : ""}{corpo}</p>
               ) : (
-                <div className={`max-w-[85%] sm:max-w-[65%] rounded-xl px-2.5 py-1.5 shadow-sm text-[15px] ${minha ? "self-end bg-[#d9fdd3] dark:bg-emerald-900 rounded-tr-sm" : "self-start bg-white dark:bg-zinc-800 rounded-tl-sm"}`}>
+                <div className={`max-w-[85%] sm:max-w-[65%] rounded-xl px-2.5 py-1.5 shadow-sm text-[15px] ${minha ? "self-end bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none" : "self-start bg-white dark:bg-[#202c33] rounded-tl-none"}`}>
                   {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "🤖 IA da loja" : m.autor}</p>}
                   {m.midiaUrl && (m.midiaTipo === "imagem" ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -139,7 +159,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
                     : <a href={m.midiaUrl} target="_blank" rel="noreferrer" className="underline text-sm">📎 Abrir arquivo</a>)}
                   {corpo && <p className="whitespace-pre-wrap break-words">{corpo}</p>}
                   <p className="text-[10px] text-zinc-500 text-right -mb-0.5">
-                    {m.falhou ? <span className="text-rose-600 font-semibold">não foi · {m.falhou}</span> : <>{m.via === "registro" ? "só registrado · " : ""}{hora(m.em)}{minha && (m.pendente ? " 🕓" : " ✓✓")}</>}
+                    {m.falhou ? <span className="text-rose-600 font-semibold">não foi · {m.falhou}</span> : <>{m.via === "registro" ? "só registrado · " : ""}{hora(m.em)}{minha && (m.pendente ? " 🕓" : <span className={m.via === "registro" ? "" : "text-[#53bdeb]"}> ✓✓</span>)}</>}
                   </p>
                 </div>
               )}
@@ -156,17 +176,23 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
         const c = carroDoInteresse(p.carros, `${p.carro} ${ult.texto}`);
         if (!c) return null;
         const video = /v[ií]deo/i.test(ult.texto);
-        const legenda = `🚗 *${c.titulo}*${c.ano ? ` ${c.ano}` : ""}${c.precoCents ? `\n💰 ${R(c.precoCents)}` : ""}\n\n${video ? "Vídeo e todas as fotos aqui" : "Mais fotos aqui"}: ${c.url}`;
-        return (
+                return (
           <div className="bg-yellow-50 dark:bg-yellow-400/10 border-t border-yellow-300 dark:border-yellow-400/30 px-3 py-2 flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {c.foto ? <img src={c.foto} alt="" className="w-12 h-12 rounded-lg object-cover" /> : <span className="text-2xl">🚗</span>}
             <p className="text-xs flex-1 min-w-0"><b>O cliente pediu {video ? "vídeo" : "foto"}.</b> <span className="block truncate text-zinc-600 dark:text-zinc-300">{c.titulo}</span></p>
-            <button onClick={() => { setDispensado(ult.id); if (c.foto) mandar({ imagem: c.foto, legenda }); else mandar({ texto: legenda }); }} className="text-xs font-bold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Mandar do estoque</button>
+            <button onClick={() => { setDispensado(ult.id); setCarroEscolhido(c); }} className="text-xs font-bold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Escolher fotos</button>
             <button onClick={() => setDispensado(ult.id)} aria-label="Dispensar"><X size={16} /></button>
           </div>
         );
       })()}
+
+      {carroEscolhido && <EnviarCarro carro={carroEscolhido} fechar={() => setCarroEscolhido(null)} enviar={async (fotos, legenda) => {
+        setCarroEscolhido(null);
+        if (!fotos.length) { if (legenda) await mandar({ texto: legenda }); return; }
+        // A legenda vai na primeira foto; as outras vão sem texto (igual mandar várias no WhatsApp).
+        for (let i = 0; i < fotos.length; i++) await mandar(i === 0 && legenda ? { imagem: fotos[i], legenda } : { imagem: fotos[i] });
+      }} />}
 
       {/* Gavetas: respostas rápidas, carros, simulação */}
       {painel && (
@@ -175,8 +201,8 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
             <p className="font-bold text-sm">{painel === "rapidas" ? "Respostas rápidas" : painel === "carros" ? "Mandar carro do estoque" : "Simular financiamento"}</p>
             <button onClick={() => setPainel(null)} aria-label="Fechar"><X size={18} /></button>
           </div>
-          {painel === "rapidas" && RAPIDAS.map((r) => <button key={r} onClick={() => { setTexto(r); setPainel(null); }} className="block w-full text-left px-4 py-3 text-sm border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800">{r}</button>)}
-          {painel === "carros" && <Carros carros={p.carros} escolher={(c) => { setPainel(null); const t = `🚗 *${c.titulo}*${c.ano ? ` ${c.ano}` : ""}${c.precoCents ? `\n💰 ${R(c.precoCents)}` : ""}\n\nQuer agendar uma visita ou fazer uma simulação?`; if (c.foto) mandar({ imagem: c.foto, legenda: t }); else mandar({ texto: t }); }} />}
+          {painel === "rapidas" && rapidas.map((r) => <button key={r} onClick={() => { setTexto(r); setPainel(null); }} className="block w-full text-left px-4 py-3 text-sm border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800">{r}</button>)}
+          {painel === "carros" && <Carros carros={p.carros} escolher={(c) => { setPainel(null); setCarroEscolhido(c); }} />}
           {painel === "simular" && <Simular p={p} enviar={(t) => { setPainel(null); mandar({ texto: t }); buscar(); }} />}
         </div>
       )}
@@ -197,36 +223,66 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
           <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-bold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
         </div>
       )}
-      {/* Barra de escrever */}
-      <div className={`${semDono ? "hidden" : "flex"} items-end gap-2 px-2 py-2 bg-[#f0f2f5] dark:bg-zinc-900 pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
+      {/* Sugestões (mudam conforme a última mensagem do cliente) */}
+      {!semDono && !gravando && !texto && !foto && !painel && !carroEscolhido && (
+        <div className="flex gap-2 overflow-x-auto px-2 pt-2 bg-[#f0f2f5] dark:bg-[#202c33] [scrollbar-width:none]">
+          {rapidas.slice(0, 3).map((r) => <button key={r} onClick={() => setTexto(r)} className="shrink-0 max-w-[75%] truncate text-[13px] bg-white dark:bg-[#2a3942] text-[#008069] dark:text-[#00a884] font-medium rounded-full px-3 py-1.5 border border-[#d1d7db] dark:border-transparent">{r}</button>)}
+        </div>
+      )}
+      {/* Menu do clipe (igual ao WhatsApp) */}
+      {menuAnexo && !semDono && (
+        <div className="grid grid-cols-5 gap-2 px-3 py-3 bg-[#f0f2f5] dark:bg-[#202c33]">
+          {[
+            { r: "Galeria", cor: "bg-[#7f66ff]", i: <Paperclip size={22} />, arquivo: false },
+            { r: "Câmera", cor: "bg-[#ff2e74]", i: <Camera size={22} />, arquivo: true },
+          ].map((x) => (
+            <label key={x.r} className="flex flex-col items-center gap-1 cursor-pointer text-[11px] text-zinc-600 dark:text-zinc-300">
+              <span className={`w-12 h-12 rounded-full ${x.cor} text-white flex items-center justify-center`}>{x.i}</span>{x.r}
+              <input type="file" accept="image/*" {...(x.arquivo ? { capture: "environment" as const } : {})} className="hidden" onChange={pegarFoto} />
+            </label>
+          ))}
+          {[
+            { r: "Estoque", cor: "bg-[#02a698]", i: <Car size={22} />, on: () => setPainel("carros") },
+            { r: "Simular", cor: "bg-[#ffbc38]", i: <Calculator size={22} />, on: () => setPainel("simular") },
+            { r: "Rápidas", cor: "bg-[#0795dc]", i: <Zap size={22} />, on: () => setPainel("rapidas") },
+          ].map((x) => (
+            <button key={x.r} onClick={() => { setMenuAnexo(false); x.on(); }} className="flex flex-col items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-300">
+              <span className={`w-12 h-12 rounded-full ${x.cor} text-white flex items-center justify-center`}>{x.i}</span>{x.r}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Barra de escrever (igual ao WhatsApp: + | caixa com câmera | microfone/enviar) */}
+      <div className={`${semDono ? "hidden" : "flex"} items-end gap-1.5 px-2 py-2 bg-[#f0f2f5] dark:bg-[#202c33] pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
         {gravando ? (
-          <div className="flex-1 flex items-center gap-3 bg-white dark:bg-zinc-800 rounded-full px-4 py-2.5">
+          <div className="flex-1 flex items-center gap-3 bg-white dark:bg-[#2a3942] rounded-full px-4 py-3">
             <button onClick={() => parar(true)} aria-label="Descartar"><Trash2 size={20} className="text-zinc-500" /></button>
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-            <span className="text-sm font-mono flex-1">{Math.floor(gravando / 60)}:{String(gravando % 60).padStart(2, "0")} gravando…</span>
+            <span className="text-sm tabular-nums flex-1">{Math.floor(gravando / 60)}:{String(gravando % 60).padStart(2, "0")}</span>
+            <span className="text-xs text-zinc-500">gravando…</span>
           </div>
         ) : (
-          <div className="flex-1 min-w-0 flex items-end bg-white dark:bg-zinc-800 rounded-3xl pl-1">
-            <div className={`items-center shrink-0 py-1.5 ${texto ? "hidden sm:flex" : "flex"}`}>
-              <Icone t="Respostas rápidas" on={() => setPainel(painel === "rapidas" ? null : "rapidas")}><Zap size={20} /></Icone>
-              <Icone t="Carro do estoque" on={() => setPainel(painel === "carros" ? null : "carros")}><Car size={20} /></Icone>
-              <Icone t="Simular" on={() => setPainel(painel === "simular" ? null : "simular")}><Calculator size={20} /></Icone>
+          <>
+            <button onClick={() => setMenuAnexo(!menuAnexo)} className={`w-11 h-11 shrink-0 flex items-center justify-center text-[#54656f] dark:text-[#aebac1] text-3xl font-light transition-transform ${menuAnexo ? "rotate-45" : ""}`} aria-label="Anexar">+</button>
+            <div className="flex-1 min-w-0 flex items-end bg-white dark:bg-[#2a3942] rounded-3xl">
+              <button onClick={() => setPainel(painel === "rapidas" ? null : "rapidas")} className="p-2.5 pl-3 text-[#54656f] dark:text-[#aebac1]" aria-label="Respostas rápidas" title="Respostas rápidas"><Zap size={20} /></button>
+              <textarea
+                value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} placeholder="Mensagem"
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); enviarTexto(); } }}
+                className="flex-1 min-w-0 resize-none bg-transparent outline-none py-3 px-1 text-base max-h-32 field-sizing-content"
+              />
+              {!texto && (
+                <label className="p-2.5 pr-3 cursor-pointer text-[#54656f] dark:text-[#aebac1]" title="Câmera"><Camera size={20} /><input type="file" accept="image/*" capture="environment" className="hidden" onChange={pegarFoto} /></label>
+              )}
             </div>
-            <textarea
-              value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} placeholder="Mensagem"
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); enviarTexto(); } }}
-              className="flex-1 min-w-0 resize-none bg-transparent outline-none py-3 px-1 text-base max-h-32"
-            />
-            <label className="p-2 py-3 cursor-pointer text-zinc-500" title="Foto da galeria"><Paperclip size={20} /><input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setFoto(await comprimir(f)); }} /></label>
-            <label className={`p-2 py-3 pr-3 cursor-pointer text-zinc-500 ${texto ? "hidden sm:block" : ""}`} title="Câmera"><Camera size={20} /><input type="file" accept="image/*" capture="environment" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) setFoto(await comprimir(f)); }} /></label>
-          </div>
+          </>
         )}
         {texto.trim() || foto ? (
-          <button onClick={enviarTexto} className="w-12 h-12 rounded-full bg-yellow-400 text-black flex items-center justify-center shrink-0" aria-label="Enviar"><Send size={20} /></button>
+          <button onClick={enviarTexto} className="w-12 h-12 rounded-full bg-[#00a884] text-white flex items-center justify-center shrink-0" aria-label="Enviar"><Send size={20} /></button>
         ) : gravando ? (
-          <button onClick={() => parar()} className="w-12 h-12 rounded-full bg-yellow-400 text-black flex items-center justify-center shrink-0" aria-label="Enviar áudio"><Send size={20} /></button>
+          <button onClick={() => parar()} className="w-12 h-12 rounded-full bg-[#00a884] text-white flex items-center justify-center shrink-0" aria-label="Enviar áudio"><Send size={20} /></button>
         ) : (
-          <button onClick={gravar} className="w-12 h-12 rounded-full bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black flex items-center justify-center shrink-0" aria-label="Gravar áudio"><Mic size={20} /></button>
+          <button onClick={gravar} className="w-12 h-12 rounded-full bg-[#00a884] text-white flex items-center justify-center shrink-0 shadow" aria-label="Gravar áudio" title="Gravar áudio"><Mic size={22} /></button>
         )}
       </div>
       {gravando > 0 && <button onClick={() => parar(true)} className="sr-only"><Square /></button>}
@@ -234,9 +290,6 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
   );
 }
 
-function Icone({ t, on, children }: { t: string; on: () => void; children: React.ReactNode }) {
-  return <button type="button" title={t} aria-label={t} onClick={on} className="p-2 text-zinc-500 hover:text-black dark:hover:text-white">{children}</button>;
-}
 
 function Carros({ carros, escolher }: { carros: CarroDoEstoque[]; escolher: (c: CarroDoEstoque) => void }) {
   const [q, setQ] = useState("");
@@ -299,6 +352,57 @@ function Simular({ p, enviar }: { p: { id: string; nome: string; telefone: strin
       <label className="text-xs flex items-center gap-2"><input type="checkbox" checked={f.ok} onChange={(e) => setF({ ...f, ok: e.target.checked })} /> Cliente autorizou a consulta</label>
       {erro && <p className="col-span-2 text-sm text-rose-600">{erro}</p>}
       <button disabled={indo} onClick={rodar} className="col-span-2 bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-bold rounded-lg py-2.5 disabled:opacity-50">{indo ? "Simulando…" : "Simular nos 9 bancos (teste)"}</button>
+    </div>
+  );
+}
+
+// Escolher QUAIS fotos do carro mandar (todas as do site) e se vai texto junto — o vendedor decide.
+function EnviarCarro({ carro, fechar, enviar }: { carro: CarroDoEstoque; fechar: () => void; enviar: (fotos: string[], legenda: string) => void }) {
+  const [fotos, setFotos] = useState<string[] | null>(null);
+  const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [comTexto, setComTexto] = useState(true);
+  const [legenda, setLegenda] = useState(`🚗 *${carro.titulo}*${carro.precoCents ? `\n💰 ${R(carro.precoCents)}` : ""}`);
+  useEffect(() => {
+    let vivo = true;
+    fotosDoCarroNoSite(carro.id).then((u) => { if (!vivo) return; const l = u.length ? u : carro.foto ? [carro.foto] : []; setFotos(l); setMarcadas(l.slice(0, 1)); });
+    return () => { vivo = false; };
+  }, [carro.id, carro.foto]);
+  const alternar = (u: string) => setMarcadas((m) => (m.includes(u) ? m.filter((x) => x !== u) : [...m, u]));
+  return (
+    <div className="bg-white dark:bg-[#111b21] border-t border-zinc-200 dark:border-zinc-800 max-h-[70dvh] overflow-y-auto">
+      <div className="flex items-center justify-between px-4 py-2 sticky top-0 bg-white dark:bg-[#111b21] border-b border-zinc-100 dark:border-zinc-800 z-10">
+        <p className="font-bold text-sm truncate pr-2">Mandar {carro.titulo}</p>
+        <button onClick={fechar} aria-label="Fechar"><X size={18} /></button>
+      </div>
+      <div className="p-3 flex flex-col gap-3">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-zinc-500">{fotos === null ? "Buscando as fotos no site…" : `Toque pra escolher · ${marcadas.length} de ${fotos.length} selecionada${marcadas.length === 1 ? "" : "s"}`}</span>
+          {fotos && fotos.length > 1 && <button onClick={() => setMarcadas(marcadas.length === fotos.length ? [] : fotos)} className="font-semibold text-[#008069] dark:text-[#00a884]">{marcadas.length === fotos.length ? "Limpar" : "Todas"}</button>}
+        </div>
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+          {(fotos ?? []).map((u) => {
+            const n = marcadas.indexOf(u);
+            return (
+              <button key={u} onClick={() => alternar(u)} className={`relative aspect-square rounded-lg overflow-hidden ring-2 ${n >= 0 ? "ring-[#00a884]" : "ring-transparent opacity-70"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={u} alt="" className="w-full h-full object-cover" />
+                {n >= 0 && <span className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#00a884] text-white text-xs font-bold flex items-center justify-center">{n + 1}</span>}
+              </button>
+            );
+          })}
+          {fotos === null && [0, 1, 2].map((i) => <div key={i} className="aspect-square rounded-lg bg-zinc-100 dark:bg-zinc-800 animate-pulse" />)}
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={comTexto} onChange={(e) => setComTexto(e.target.checked)} className="accent-[#00a884] w-4 h-4" /> Mandar texto junto</label>
+        {comTexto && <textarea value={legenda} onChange={(e) => setLegenda(e.target.value)} rows={3} className="w-full rounded-lg bg-zinc-100 dark:bg-zinc-800 p-2.5 text-base sm:text-sm outline-none resize-none" />}
+        {comTexto && (
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {[["+ Link do anúncio", `\n\nTodas as fotos: ${carro.url}`], ["+ Convite pra visita", "\n\nQuer vir ver ele pessoalmente?"], ["+ Simulação", "\n\nQuer que eu simule o financiamento pra você?"]].map(([r, t]) => <button key={r} onClick={() => setLegenda((l) => l + t)} className="px-2.5 py-1 rounded-full border border-zinc-300 dark:border-zinc-700">{r}</button>)}
+          </div>
+        )}
+        <button disabled={!marcadas.length && !(comTexto && legenda.trim())} onClick={() => enviar(marcadas, comTexto ? legenda.trim() : "")} className="py-3 rounded-xl bg-[#00a884] text-white font-bold disabled:opacity-40">
+          Enviar {marcadas.length ? `${marcadas.length} foto${marcadas.length === 1 ? "" : "s"}` : "texto"}{comTexto && marcadas.length && legenda.trim() ? " com texto" : ""}
+        </button>
+      </div>
     </div>
   );
 }

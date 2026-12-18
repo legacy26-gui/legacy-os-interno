@@ -43,7 +43,7 @@ function useAvisos() {
   return n;
 }
 
-export function MenuDaLoja({ loja, nome, papel }: { loja: string; nome: string; papel: string }) {
+export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: string; nome: string; papel: string; semBarraNoCelular?: boolean }) {
   const p = usePathname();
   const ativo = (h: string) => (h === "/loja" ? p === h : p.startsWith(h));
   const naoLidas = useAvisos();
@@ -96,7 +96,7 @@ export function MenuDaLoja({ loja, nome, papel }: { loja: string; nome: string; 
         </button>
       </aside>
       {/* Celular: barra de baixo */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t-2 border-yellow-400 flex overflow-x-auto pb-[env(safe-area-inset-bottom)]">
+      <nav className={`${semBarraNoCelular ? "hidden" : ""} lg:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t-2 border-yellow-400 flex overflow-x-auto pb-[env(safe-area-inset-bottom)]`}>
         {itens.map((i) => (
           <Link key={i.href} href={i.href} className={`relative flex-1 min-w-[4.25rem] shrink-0 flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold ${ativo(i.href) ? "text-yellow-400" : "text-white/60"}`}>
             <i.icone size={20} /> {i.rotulo}

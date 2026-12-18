@@ -9,7 +9,7 @@ import { Share, Plus, X } from "lucide-react";
 // Páginas abertas ao público (o formulário que o cliente responde) não são o
 // nosso app: não faz sentido convidar o cliente a instalar o sistema interno,
 // e o aviso ainda tapava o botão de enviar no celular.
-const ROTAS_PUBLICAS = ["/formulario"];
+const ROTAS_PUBLICAS = ["/loja", "/formulario"];
 
 export function PwaSetup() {
   const [showIosHint, setShowIosHint] = useState(false);

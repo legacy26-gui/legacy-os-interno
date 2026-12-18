@@ -456,3 +456,14 @@ async function responderComoClienteDeTeste(leadId: string) {
     await prisma.lojaLead.update({ where: { id: leadId }, data: { ultimaMensagemEm: new Date(), naoLidas: { increment: 1 } } });
   });
 }
+
+/** As fotos do carro na página do site da loja (até 6), pro vendedor escolher quais mandar no chat. */
+export async function fotosDoCarroNoSite(carroId: string) {
+  const l = await exigirLojista();
+  const c = await prisma.estoqueCarro.findFirst({ where: { id: String(carroId), clientId: l.clientId }, select: { url: true, foto: true } });
+  if (!c) return [];
+  const { enderecosDasFotos } = await import("@/lib/estoque/fotos");
+  const r = await enderecosDasFotos(c.url).catch(() => null);
+  const urls = r?.ok ? r.urls.filter((u) => u.startsWith("https://")) : [];
+  return urls.length ? urls : c.foto?.startsWith("https://") ? [c.foto] : [];
+}

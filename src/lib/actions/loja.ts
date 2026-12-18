@@ -333,7 +333,7 @@ export async function enviarNoChat(id: string, d: { texto?: string; imagem?: str
   const { enviarPelaLoja } = await import("@/lib/loja/zap");
   let r: Awaited<ReturnType<typeof enviarPelaLoja>> = { ok: false, erro: "Sem telefone" };
   if (x.lead.telefone) {
-    r = imagem ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { imagem, legenda: `${assinatura}${String(d.legenda ?? texto)}`.trim() })
+    r = imagem ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { imagem, legenda: String(d.legenda ?? texto).trim() ? `${assinatura}${String(d.legenda ?? texto).trim()}` : "" })
       : audio ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { audio })
       : await enviarPelaLoja(x.l.clientId, x.lead.telefone, { texto: `${assinatura}${texto}` });
   }

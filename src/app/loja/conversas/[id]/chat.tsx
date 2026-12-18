@@ -147,7 +147,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
         {msgs.map((m, i) => {
           const d = dia(m.em); const sep = i === 0 || d !== dia(msgs[i - 1].em);
           const minha = m.de === "loja";
-          const corpo = m.texto.replace(/^\*[^*]+:\*\n/, "").replace(m.midiaUrl ? /^(🎤 Áudio|📷|🎥|📎)\s*/u : /^$/, "");
+          const corpo = m.texto.replace(/^\*[^*]+:\*\n/, "").replace(m.midiaUrl ? /^(🎤 Áudio|📷 Foto|🎬 Vídeo|📷|🎬|🎥|📎)\s*$|^(📷|🎬|🎥|📎)\s*/u : /^$/, "");
           return (
             <div key={m.id} className="contents">
               {sep && <p className="self-center my-2 text-[11px] font-semibold bg-white/90 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-3 py-1 rounded-lg shadow-sm">{d}</p>}

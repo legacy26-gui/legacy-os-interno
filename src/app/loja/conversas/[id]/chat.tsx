@@ -193,7 +193,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
 
       {semDono && (
         <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center gap-3">
-          <p className="text-sm flex-1">Esse lead ainda <b>não tem vendedor</b>. Assuma pra conversar — depois ele fica só com você.</p>
+          <p className="text-sm flex-1">Lead novo! Toque em <b>Assumir</b> pra começar o atendimento — aí ele fica com você.</p>
           <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-bold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
         </div>
       )}

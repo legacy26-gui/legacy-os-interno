@@ -7,8 +7,8 @@ import { simularFinanciamento } from "@/lib/actions/loja";
 type Res = { banco: string; status: "aprovado" | "parcial" | "recusado"; taxaMes: number; prazo: number; financiadoCents: number; parcelaCents: number | null; entradaMinimaCents: number | null; motivo: string | null; retornoPct?: number; retornoCents?: number; bonusCents?: number; pontos?: number };
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const num = (s: string) => Math.round(Number(s.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "")) * 100) || 0;
-const campo = "w-full px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
-const rot = "text-xs font-semibold text-zinc-500 flex flex-col gap-1";
+const campo = "w-full min-w-0 appearance-none px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
+const rot = "text-xs font-semibold text-zinc-500 flex flex-col gap-1 min-w-0";
 
 export function Simulador({ carros, lead, retornoPadrao, verGanho }: { carros: { titulo: string; precoCents: number | null }[]; lead: { id: string; nome: string; telefone: string; valorCents: number | null } | null; retornoPadrao: number; verGanho: boolean }) {
   const [retorno, setRetorno] = useState(retornoPadrao);

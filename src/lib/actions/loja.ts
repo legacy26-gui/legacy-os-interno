@@ -315,6 +315,7 @@ export async function enviarNoChat(id: string, d: { texto?: string; imagem?: str
   });
   await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? x.l.id, iaAtiva: false } });
   revalidatePath(`/loja/conversas/${id}`);
+  if (x.lead.nome === NOME_DE_TESTE && !x.lead.telefone) await responderComoClienteDeTeste(x.lead.id);
   return { ok: true as const, enviado: r.ok, aviso: r.ok ? null : r.erro };
 }
 
@@ -353,8 +354,10 @@ export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: strin
 export async function assumirLead(id: string) {
   const x = await leadDoLojista(id);
   if (!x) return { ok: false };
-  if (!x.lead.vendedorId) await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { vendedorId: x.l.id, iaAtiva: false } });
-  revalidatePath(`/loja/conversas/${id}`);
+  // Assumir = o lead é meu e o atendimento começou (sai de "Novos").
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { vendedorId: x.lead.vendedorId ?? x.l.id, iaAtiva: false, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } });
+  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: "nota", via: "nota", autorId: x.l.id, texto: `${x.l.nome.split(" ")[0]} assumiu o atendimento.` } });
+  revalidatePath(`/loja/conversas/${id}`); revalidatePath("/loja/conversas"); revalidatePath("/loja/crm");
   return { ok: true };
 }
 
@@ -367,4 +370,89 @@ export async function avisosDaLoja() {
     prisma.lojaLead.findFirst({ where, orderBy: { ultimaMensagemEm: { sort: "desc", nulls: "last" } }, select: { id: true, nome: true, ultimaMensagemEm: true, mensagens: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true } } } }),
   ]);
   return { naoLidas: soma._sum.naoLidas ?? 0, ultimo: ultimo ? { id: ultimo.id, nome: ultimo.nome, texto: ultimo.mensagens[0]?.texto ?? "", em: ultimo.ultimaMensagemEm?.toISOString() ?? null } : null };
+}
+
+// ── Estoque e financeiro (custos, vendas, DRE) ──────────────────────────────
+
+async function carroDaLoja(clientId: string, id: string | null | undefined) {
+  if (!id) return null;
+  return prisma.estoqueCarro.findFirst({ where: { id: String(id), clientId }, select: { id: true, titulo: true } });
+}
+const centavos = (v: unknown) => Math.round(Number(String(v ?? "").replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, "")) * 100) || 0;
+
+export async function lancarCusto(d: { carroId?: string | null; categoria: string; descricao?: string; valor: string | number; data?: string }) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false as const, erro: "Só o dono lança custos." };
+  const { CATEGORIAS_DO_CARRO, CATEGORIAS_DA_LOJA } = await import("@/lib/loja/financeiro-tipos");
+  const carro = await carroDaLoja(l.clientId, d.carroId);
+  if (d.carroId && !carro) return { ok: false as const, erro: "Carro não encontrado." };
+  const cats = carro ? CATEGORIAS_DO_CARRO : CATEGORIAS_DA_LOJA;
+  const categoria = cats.includes(d.categoria) ? d.categoria : "Outros";
+  const valorCents = centavos(d.valor);
+  if (valorCents <= 0) return { ok: false as const, erro: "Informe o valor." };
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(String(d.data ?? "")) ? new Date(`${d.data}T12:00:00-03:00`) : new Date();
+  await prisma.lojaCusto.create({ data: { clientId: l.clientId, carroId: carro?.id ?? null, categoria, descricao: String(d.descricao ?? "").trim().slice(0, 200) || null, valorCents, data, lojistaId: l.id } });
+  revalidatePath("/loja/estoque", "layout"); revalidatePath("/loja/financeiro");
+  return { ok: true as const };
+}
+
+export async function apagarCusto(id: string) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false };
+  await prisma.lojaCusto.deleteMany({ where: { id: String(id), clientId: l.clientId } });
+  revalidatePath("/loja/estoque", "layout"); revalidatePath("/loja/financeiro");
+  return { ok: true };
+}
+
+export async function registrarVendaDoCarro(d: { carroId: string; valor: string | number; retorno?: string | number; forma: string; data?: string }) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false as const, erro: "Só o dono registra a venda." };
+  const carro = await carroDaLoja(l.clientId, d.carroId);
+  if (!carro) return { ok: false as const, erro: "Carro não encontrado." };
+  const vendaCents = centavos(d.valor);
+  if (vendaCents <= 0) return { ok: false as const, erro: "Informe por quanto vendeu." };
+  const vendidoEm = /^\d{4}-\d{2}-\d{2}$/.test(String(d.data ?? "")) ? new Date(`${d.data}T12:00:00-03:00`) : new Date();
+  const dados = { titulo: carro.titulo, vendaCents, retornoCents: centavos(d.retorno), forma: ["avista", "financiado", "troca"].includes(d.forma) ? d.forma : "avista", vendidoEm, vendedorId: l.id };
+  await prisma.lojaVendaCarro.upsert({ where: { carroId: carro.id }, create: { clientId: l.clientId, carroId: carro.id, ...dados }, update: dados });
+  revalidatePath("/loja/estoque", "layout"); revalidatePath("/loja/financeiro");
+  return { ok: true as const };
+}
+
+export async function desfazerVenda(carroId: string) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false };
+  await prisma.lojaVendaCarro.deleteMany({ where: { carroId: String(carroId), clientId: l.clientId } });
+  revalidatePath("/loja/estoque", "layout"); revalidatePath("/loja/financeiro");
+  return { ok: true };
+}
+
+// ── Conversa de teste (pra loja testar o chat sem WhatsApp ligado) ─────────
+const NOME_DE_TESTE = "Cliente teste 🧪";
+const RESPOSTAS_DE_TESTE = [
+  "Legal! E qual o menor preço que vocês fazem nele?",
+  "Aceita meu carro na troca? Tenho um Onix 2019 com 60 mil km.",
+  "Consegue simular em 48x? Tenho uns 20 mil de entrada.",
+  "Me manda mais fotos dele, por favor 🙏",
+  "Posso passar aí amanhã à tarde pra ver?",
+  "Fechado! Vou levar minha esposa pra ver também 😄",
+];
+
+export async function criarConversaDeTeste() {
+  const l = await exigirLojista();
+  const carro = await prisma.estoqueCarro.findFirst({ where: { clientId: l.clientId, sumiuEm: null }, orderBy: { primeiraVezEm: "desc" }, select: { titulo: true, precoCents: true } });
+  const lead = await prisma.lojaLead.create({ data: { clientId: l.clientId, nome: NOME_DE_TESTE, telefone: null, origem: "whatsapp", carroInteresse: carro?.titulo ?? "Jeep Compass", valorCents: carro?.precoCents ?? null, vendedorId: l.id, ultimaMensagemEm: new Date(), naoLidas: 1 } });
+  await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "cliente", via: "whatsapp", texto: `Oi! Vi o anúncio do ${carro?.titulo ?? "Compass"}, ainda tá disponível? Tem foto?` } });
+  revalidatePath("/loja/conversas");
+  return { ok: true as const, id: lead.id };
+}
+
+/** Na conversa de teste, o "cliente" responde sozinho uns segundos depois. */
+async function responderComoClienteDeTeste(leadId: string) {
+  const { after } = await import("next/server");
+  after(async () => {
+    await new Promise((r) => setTimeout(r, 3500));
+    const n = await prisma.lojaLeadMensagem.count({ where: { leadId, de: "cliente" } });
+    await prisma.lojaLeadMensagem.create({ data: { leadId, de: "cliente", via: "whatsapp", texto: RESPOSTAS_DE_TESTE[(n - 1) % RESPOSTAS_DE_TESTE.length] } });
+    await prisma.lojaLead.update({ where: { id: leadId }, data: { ultimaMensagemEm: new Date(), naoLidas: { increment: 1 } } });
+  });
 }

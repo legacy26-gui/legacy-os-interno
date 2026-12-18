@@ -21,7 +21,7 @@ export default async function Conversa({ params }: { params: Promise<{ id: strin
           id={lead.id} nome={lead.nome} telefone={lead.telefone} carro={lead.carroInteresse ?? ""} valorCents={lead.valorCents ?? 0}
           vendedor={lead.vendedor?.nome.split(" ")[0] ?? null} eu={l.nome.split(" ")[0]}
           carros={carros.map((c) => ({ id: c.id, titulo: c.titulo, precoCents: c.precoCents, foto: c.foto?.startsWith("https://") ? c.foto : null, ano: c.anoModelo, url: c.url }))}
-          semDono={!lead.vendedorId && !l.ehDono}
+          semDono={!l.ehDono && (!lead.vendedorId || lead.etapa === "novo")}
         />
       </div>
     </CascaDaLoja>

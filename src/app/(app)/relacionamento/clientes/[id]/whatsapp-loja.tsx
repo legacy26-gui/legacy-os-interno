@@ -20,6 +20,8 @@ export function WhatsappDaLoja({ clientId, ligado, numero }: { clientId: string;
       </div>
       <button disabled={pend} onClick={() => start(async () => { const r = await ligarWhatsappDaLoja(clientId, f); if (r.ok) setUrl(`${window.location.origin}${r.caminho}`); setF({ ...f, zapiToken: "" }); })} className="self-start px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold disabled:opacity-50">{ligado ? "Atualizar" : "Ligar espelhamento"}</button>
       {url && <p className="text-xs break-all rounded-xl bg-surface-muted p-2.5">Na Z-API da loja, em <b>Webhooks</b>, cole este endereço em <b>“Ao receber”</b> e <b>“Ao enviar”</b>:<br /><code className="text-accent">{url}</code></p>}
+      {url && <p className="text-xs break-all rounded-xl bg-surface-muted p-2.5">🤖 <b>Loja com a Áquila?</b> Na Áquila, em <b>Configurações → Ponte com o Legacy One</b>, cole:<br /><code className="text-accent">{url.replace("/api/loja/whatsapp/", "/api/loja/aquila/")}</code><br />Aí toda conversa da Áquila aparece no app da loja (e o webhook da Z-API continua apontando pra Áquila).</p>}
+      {url && <p className="text-xs break-all rounded-xl bg-surface-muted p-2.5">📥 <b>Leads dos portais</b> (Webmotors, OLX, Mobiauto, iCarros, site, Revenda Mais…): no integrador/portal, configure o envio de leads (webhook) para:<br /><code className="text-accent">{url.replace("/api/loja/whatsapp/", "/api/loja/leads/")}?origem=webmotors</code><br />Troque <code>webmotors</code> pelo portal (olx, mobiauto, icarros, socarrao, napista, site).</p>}
     </div>
   );
 }

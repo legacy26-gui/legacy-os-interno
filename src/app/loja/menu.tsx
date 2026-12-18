@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Calculator, KanbanSquare, LayoutDashboard, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { Calculator, Car, KanbanSquare, Wallet, LayoutDashboard, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import { avisosDaLoja } from "@/lib/actions/loja";
 
 const ITENS = [
   { href: "/loja", rotulo: "Painel", icone: LayoutDashboard },
   { href: "/loja/conversas", rotulo: "Conversas", icone: MessageCircle },
   { href: "/loja/crm", rotulo: "CRM", icone: KanbanSquare },
+  { href: "/loja/estoque", rotulo: "Estoque", icone: Car },
   { href: "/loja/integrador", rotulo: "Integrador", icone: Megaphone },
   { href: "/loja/simulacao", rotulo: "Simulação", icone: Calculator },
 ];
@@ -59,7 +60,7 @@ export function MenuDaLoja({ loja, nome, papel }: { loja: string; nome: string; 
     document.documentElement.dataset.menu = fechado ? "fechado" : "aberto";
     try { localStorage.setItem("loja-menu", fechado ? "fechado" : "aberto"); } catch {}
   }, [fechado]);
-  const itens = papel === "Dono" ? [...ITENS, { href: "/loja/ajustes", rotulo: "Ajustes", icone: Settings }] : ITENS;
+  const itens = papel === "Dono" ? [...ITENS, { href: "/loja/financeiro", rotulo: "Financeiro", icone: Wallet }, { href: "/loja/ajustes", rotulo: "Ajustes", icone: Settings }] : ITENS;
   const selo = (h: string) => (h === "/loja/conversas" && naoLidas > 0 ? <span className="ml-auto text-[10px] font-black bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center">{naoLidas > 99 ? "99+" : naoLidas}</span> : null);
   return (
     <>
@@ -67,7 +68,10 @@ export function MenuDaLoja({ loja, nome, papel }: { loja: string; nome: string; 
       {/* Computador: barra lateral preta (recolhe pra só ícones) */}
       <aside className={`hidden lg:flex fixed inset-y-0 left-0 ${fechado ? "w-[4.5rem]" : "w-60"} bg-black text-white flex-col z-30 border-r border-white/10 transition-[width]`}>
         <div className={`pt-6 pb-5 border-b border-white/10 ${fechado ? "px-3" : "px-5"}`}>
-          {fechado ? <p className="text-yellow-400 font-black text-center">L1</p> : (
+          {fechado ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/loja/l1.webp" alt="Legacy One" className="w-9 h-9 mx-auto" />
+          ) : (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-4 w-auto" />
@@ -92,9 +96,9 @@ export function MenuDaLoja({ loja, nome, papel }: { loja: string; nome: string; 
         </button>
       </aside>
       {/* Celular: barra de baixo */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t-2 border-yellow-400 flex pb-[env(safe-area-inset-bottom)]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t-2 border-yellow-400 flex overflow-x-auto pb-[env(safe-area-inset-bottom)]">
         {itens.map((i) => (
-          <Link key={i.href} href={i.href} className={`relative flex-1 flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold ${ativo(i.href) ? "text-yellow-400" : "text-white/60"}`}>
+          <Link key={i.href} href={i.href} className={`relative flex-1 min-w-[4.25rem] shrink-0 flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-semibold ${ativo(i.href) ? "text-yellow-400" : "text-white/60"}`}>
             <i.icone size={20} /> {i.rotulo}
             {i.href === "/loja/conversas" && naoLidas > 0 && <span className="absolute top-1 left-1/2 ml-2 text-[9px] font-black bg-emerald-500 text-white rounded-full min-w-4 h-4 px-1 flex items-center justify-center">{naoLidas > 99 ? "99+" : naoLidas}</span>}
           </Link>

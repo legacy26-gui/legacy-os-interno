@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { configDaLoja } from "@/lib/loja/config";
+import { AssumirAqui } from "./assumir";
 
 // A lista de conversas (estilo WhatsApp). Usada sozinha no celular e na coluna da esquerda no computador.
 const hora = (d: Date) => {
@@ -17,7 +18,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
       clientId: l.clientId,
       AND: [
         ...(l.ehDono ? [] : [{ OR: [{ vendedorId: l.id }, { vendedorId: null }] }]),
-        ...(filtro === "naolidas" ? [{ naoLidas: { gt: 0 } }] : filtro === "minhas" ? [{ vendedorId: l.id }] : []),
+        ...(filtro === "naolidas" ? [{ naoLidas: { gt: 0 } }] : filtro === "minhas" ? [{ vendedorId: l.id }] : filtro === "novos" ? [{ OR: [{ vendedorId: null }, { etapa: "novo" }] }] : []),
         ...(busca ? [{ OR: [{ nome: { contains: busca, mode: "insensitive" as const } }, { telefone: { contains: busca.replace(/\D/g, "") || "x" } }, { carroInteresse: { contains: busca, mode: "insensitive" as const } }] }] : []),
         { etapa: { notIn: ["perdido"] } },
       ],
@@ -27,7 +28,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
     take: 200,
   });
   const { etapas: ETAPAS } = await configDaLoja(l.clientId);
-  const abas = [{ v: "", r: "Todas" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
+  const abas = [{ v: "", r: "Todas" }, { v: "novos", r: "🆕 Novos" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
   return (
     <div className="flex flex-col h-full bg-white dark:bg-zinc-900">
       <div className="p-3 flex flex-col gap-2 border-b border-zinc-200 dark:border-zinc-800">
@@ -53,8 +54,9 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
                   <p className="text-sm text-zinc-500 truncate flex-1">{ult ? `${ult.de === "loja" ? "✓ " : ult.de === "nota" ? "📝 " : ""}${ult.texto.replace(/^\*[^*]+:\*\n/, "")}` : x.carroInteresse ? `🚗 ${x.carroInteresse}` : "Sem mensagens"}</p>
                   {x.naoLidas > 0 && <span className="text-[11px] font-black bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">{x.naoLidas}</span>}
                 </div>
-                <p className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${etapa?.cor ?? "bg-zinc-400"}`} />{etapa?.nome}{x.vendedor ? ` · ${x.vendedor.nome.split(" ")[0]}` : " · sem vendedor"}</p>
+                <p className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${etapa?.cor ?? "bg-zinc-400"}`} />{etapa?.nome}{x.vendedor ? ` · ${x.vendedor.nome.split(" ")[0]}` : " · sem vendedor"}{x.origem !== "whatsapp" ? ` · ${x.origem}` : ""}</p>
               </div>
+              {(!x.vendedorId || (x.vendedorId === l.id && x.etapa === "novo")) && <AssumirAqui id={x.id} />}
             </Link>
           );
         })}

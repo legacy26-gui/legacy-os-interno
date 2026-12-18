@@ -167,3 +167,7 @@ body {
   }
 }
 
+
+/* iPhone: campo de data estourava a largura do grid (Safari dá largura mínima própria pro input date). */
+input[type="date"], input[type="datetime-local"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+input[type="date"]::-webkit-date-and-time-value, input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }

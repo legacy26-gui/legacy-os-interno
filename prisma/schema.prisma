@@ -756,6 +756,8 @@ model Client {
   lojistas  Lojista[]
   lojaLeads      LojaLead[]
   lojaConfig   LojaConfig?
+  lojaCustos   LojaCusto[]
+  lojaVendasCarro LojaVendaCarro[]
   lojaWhatsapp   LojaWhatsapp?
   lojaAnuncios   LojaAnuncio[]
   lojaSimulacoes LojaSimulacao[]
@@ -2227,6 +2229,8 @@ model EstoqueCarro {
   precos        EstoquePreco[]
   fipes         EstoqueFipe[]
   arte          ArteDoCarro?
+  custos        LojaCusto[]
+  venda         LojaVendaCarro?
 
   @@unique([clientId, codigo])
   @@index([clientId, sumiuEm])
@@ -2733,4 +2737,47 @@ model LojaSimulacao {
 
   @@index([clientId, criadoEm])
   @@map("loja_simulacoes")
+}
+
+/// Custo lançado pela loja no app (Legacy One). Com carroId = custo do carro (compra, funilaria, documentação…);
+/// sem carroId = despesa da loja (aluguel, salários…). Entra na margem do carro e no DRE do mês.
+model LojaCusto {
+  id         String        @id @default(cuid())
+  clientId   String
+  client     Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  carroId    String?
+  carro      EstoqueCarro? @relation(fields: [carroId], references: [id], onDelete: SetNull)
+  categoria  String
+  descricao  String?
+  valorCents Int
+  data       DateTime      @default(now())
+  lojistaId  String?
+  /// app | whatsapp
+  origem     String        @default("app")
+  criadoEm   DateTime      @default(now())
+
+  @@index([clientId, data])
+  @@index([carroId])
+  @@map("loja_custos")
+}
+
+/// Venda de um carro registrada pela loja (preço real de venda, retorno do financiamento, forma).
+model LojaVendaCarro {
+  id           String        @id @default(cuid())
+  clientId     String
+  client       Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  carroId      String?       @unique
+  carro        EstoqueCarro? @relation(fields: [carroId], references: [id], onDelete: SetNull)
+  titulo       String
+  vendaCents   Int
+  retornoCents Int           @default(0)
+  /// avista | financiado | troca
+  forma        String        @default("avista")
+  vendidoEm    DateTime      @default(now())
+  vendedorId   String?
+  leadId       String?
+  criadoEm     DateTime      @default(now())
+
+  @@index([clientId, vendidoEm])
+  @@map("loja_vendas_carro")
 }

@@ -308,8 +308,10 @@ export async function atenderMensagemPrivada(
       await anotar(m.messageId, `privado ${ponta}`, "privado-falcao", l.papel);
       let resposta: string;
       try {
+        const { comandoFinanceiro } = await import("@/lib/loja/zap-financeiro");
+        const fin = await comandoFinanceiro({ clientId: l.clientId, lojistaId: l.id, ehDono: l.papel === "dono", texto: m.texto });
         const { perguntarAoFalcao } = await import("@/lib/loja/falcao-ia");
-        resposta = `🦅 ${await perguntarAoFalcao({ clientId: l.clientId, ehDono: l.papel === "dono", nome: l.nome, pergunta: m.texto, canal: "whatsapp" })}`;
+        resposta = fin ? `🦅 ${fin}` : `🦅 ${await perguntarAoFalcao({ clientId: l.clientId, ehDono: l.papel === "dono", nome: l.nome, pergunta: m.texto, canal: "whatsapp" })}`;
       } catch (e) {
         console.error("[falcao whatsapp]", e);
         resposta = "🦅 Não consegui olhar o estoque agora. Tenta de novo em instantes.";

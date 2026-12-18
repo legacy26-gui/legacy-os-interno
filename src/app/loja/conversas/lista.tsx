@@ -47,7 +47,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
               <span className={`w-12 h-12 rounded-full ${COR[i % COR.length]} text-white font-bold flex items-center justify-center shrink-0`}>{iniciais(x.nome)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  <p className="font-semibold truncate flex-1">{x.nome}</p>
+                  <p className="font-semibold truncate flex-1">{x.nome}{x.nota !== null && <span className="ml-1.5 text-[11px] font-black" title={x.notaMotivo ?? ""}>{x.nota >= 7 ? "🔥" : x.nota >= 4 ? "🌤️" : "🧊"}{x.nota}</span>}</p>
                   <span className={`text-[11px] shrink-0 ${x.naoLidas ? "text-emerald-600 font-bold" : "text-zinc-500"}`}>{x.ultimaMensagemEm ? hora(x.ultimaMensagemEm) : ""}</span>
                 </div>
                 <div className="flex items-center gap-2">

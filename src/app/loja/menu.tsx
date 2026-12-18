@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Calculator, Car, KanbanSquare, Wallet, LayoutDashboard, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { CalendarDays, Calculator, Car, KanbanSquare, Wallet, LayoutDashboard, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 import { avisosDaLoja } from "@/lib/actions/loja";
 
 const ITENS = [
   { href: "/loja", rotulo: "Painel", icone: LayoutDashboard },
   { href: "/loja/conversas", rotulo: "Conversas", icone: MessageCircle },
   { href: "/loja/crm", rotulo: "CRM", icone: KanbanSquare },
+  { href: "/loja/agenda", rotulo: "Agenda", icone: CalendarDays },
   { href: "/loja/estoque", rotulo: "Estoque", icone: Car },
   { href: "/loja/integrador", rotulo: "Integrador", icone: Megaphone },
   { href: "/loja/simulacao", rotulo: "Simulação", icone: Calculator },
@@ -64,7 +65,7 @@ export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: str
   const selo = (h: string) => (h === "/loja/conversas" && naoLidas > 0 ? <span className="ml-auto text-[10px] font-black bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center">{naoLidas > 99 ? "99+" : naoLidas}</span> : null);
   return (
     <>
-      <style>{`@media (min-width:1024px){html[data-menu=fechado] .casca-loja{padding-left:4.5rem}}`}</style>
+      <style>{`@media (min-width:1024px){html[data-menu=fechado] .casca-loja{padding-left:4.5rem}} @media print{.casca-loja{padding-left:0!important;padding-bottom:0!important;background:#fff!important} aside,nav{display:none!important}}`}</style>
       {/* Computador: barra lateral preta (recolhe pra só ícones) */}
       <aside className={`hidden lg:flex fixed inset-y-0 left-0 ${fechado ? "w-[4.5rem]" : "w-60"} bg-black text-white flex-col z-30 border-r border-white/10 transition-[width]`}>
         <div className={`pt-6 pb-5 border-b border-white/10 ${fechado ? "px-3" : "px-5"}`}>

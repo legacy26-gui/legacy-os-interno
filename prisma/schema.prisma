@@ -756,6 +756,7 @@ model Client {
   lojistas  Lojista[]
   lojaLeads      LojaLead[]
   lojaConfig   LojaConfig?
+  lojaVisitas  LojaVisita[]
   lojaCustos   LojaCusto[]
   lojaVendasCarro LojaVendaCarro[]
   lojaWhatsapp   LojaWhatsapp?
@@ -2635,6 +2636,13 @@ model LojaLead {
   naoLidas         Int                @default(0)
   /// A IA está fazendo o primeiro atendimento (desliga quando passa pro vendedor ou alguém responde).
   iaAtiva          Boolean            @default(false)
+  /// Temperatura do lead (0–10), lida da conversa pela IA: chance de comprar.
+  nota             Int?
+  notaMotivo       String?
+  /// Ficha do cliente preenchida sozinha a partir da conversa (cpf, nascimento, email, cidade, pagamento, entrada, troca…).
+  ficha            Json?
+  lidoPelaIaEm     DateTime?
+  visitas          LojaVisita[]
   criadoEm         DateTime           @default(now())
   atualizadoEm     DateTime           @default(now()) @updatedAt
   mensagens        LojaLeadMensagem[]
@@ -2689,6 +2697,8 @@ model LojaConfig {
   acordos          Json?
   iaAtende         Boolean  @default(false)
   rodizio          Boolean  @default(true)
+  /// Pedir confirmação da visita (véspera) e lembrar (2h antes) pelo WhatsApp da loja.
+  confirmarVisitas Boolean  @default(false)
   /// Comissão padrão do vendedor, que entra sozinha como custo de cada carro: nenhuma | valor (centavos) | pct (centésimos de %, 150 = 1,5%).
   comissaoTipo     String   @default("nenhuma")
   comissaoValor    Int      @default(0)
@@ -2785,4 +2795,28 @@ model LojaVendaCarro {
 
   @@index([clientId, vendidoEm])
   @@map("loja_vendas_carro")
+}
+
+/// Visita / test drive agendado (Legacy One). status: agendada | confirmada | veio | nao_veio | cancelada.
+model LojaVisita {
+  id                  String    @id @default(cuid())
+  clientId            String
+  client              Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  leadId              String
+  lead                LojaLead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  vendedorId          String?
+  quando              DateTime
+  carro               String?
+  status              String    @default("agendada")
+  /// app | ia | aquila
+  origem              String    @default("app")
+  obs                 String?
+  confirmacaoPedidaEm DateTime?
+  lembreteEm          DateTime?
+  criadoEm            DateTime  @default(now())
+  atualizadoEm        DateTime  @default(now()) @updatedAt
+
+  @@index([clientId, quando])
+  @@index([leadId])
+  @@map("loja_visitas")
 }

@@ -5,6 +5,7 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { ORIGENS } from "@/lib/loja/crm";
 import { CascaDaLoja, TopoDaTela } from "../../casca";
 import { TelaDoLead } from "./conversa";
+import { FichaDoCliente } from "./ficha-cliente";
 import { configDaLoja } from "@/lib/loja/config";
 
 export default async function Lead({ params }: { params: Promise<{ id: string }> }) {
@@ -23,8 +24,9 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
         <TelaDoLead
           id={lead.id} telefone={lead.telefone} etapa={lead.etapa} carro={lead.carroInteresse ?? ""} valor={lead.valorCents ? String(lead.valorCents / 100) : ""} prox={local(lead.proximoContato)}
           msgs={lead.mensagens.map((m) => ({ id: m.id, de: m.de, texto: m.texto, via: m.via, hora: m.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }))}
-          analise={(lead.analiseIa as never) ?? null} vendedores={vendedores} vendedorId={lead.vendedorId} etapas={etapas}
+          analise={lead.analiseIa && Array.isArray((lead.analiseIa as { erros?: unknown }).erros) ? (lead.analiseIa as never) : null} vendedores={vendedores} vendedorId={lead.vendedorId} etapas={etapas}
         />
+        <FichaDoCliente id={lead.id} ficha={(lead.ficha as Record<string, unknown>) ?? {}} nota={lead.nota} notaMotivo={lead.notaMotivo} />
       </div>
     </CascaDaLoja>
   );

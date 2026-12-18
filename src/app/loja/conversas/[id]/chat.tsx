@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
-import { assumirLead, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
+import { agendarVisita, assumirLead, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
 
 type Msg = Awaited<ReturnType<typeof mensagensDoChat>>[number] & { pendente?: boolean; falhou?: string };
 type CarroDoEstoque = { id: string; titulo: string; precoCents: number | null; foto: string | null; ano: number | null; url: string };
@@ -60,7 +60,8 @@ async function comprimir(f: File): Promise<string> {
 }
 const paraDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 
-export function Chat(p: { id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[]; semDono: boolean }) {
+export function Chat(p: { id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[]; semDono: boolean; nota: number | null; notaMotivo: string | null; visita: { quando: string; status: string } | null }) {
+  const [agendando, setAgendando] = useState(false);
   const [semDono, setSemDono] = useState(p.semDono);
   const [dispensado, setDispensado] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -134,9 +135,13 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
           <p className="font-bold truncate">{p.nome}</p>
           <p className="text-[11px] text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · 🚗 ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
         </div>
+        {p.nota !== null && <span title={p.notaMotivo ?? ""} className="text-xs font-black shrink-0 bg-white/10 rounded-lg px-2 py-1">{p.nota >= 7 ? "🔥" : p.nota >= 4 ? "🌤️" : "🧊"} {p.nota}</span>}
+        <button onClick={() => setAgendando(!agendando)} className="text-lg shrink-0" aria-label="Agendar visita" title="Agendar visita">📅</button>
         <Link href={`/loja/crm/${p.id}`} className="text-xs font-semibold text-yellow-400 shrink-0">Ficha</Link>
       </header>
 
+      {p.visita && !agendando && <button onClick={() => setAgendando(true)} className={`text-xs font-semibold px-3 py-1.5 text-left ${p.visita.status === "confirmada" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"}`}>📅 Visita {p.visita.quando} · {p.visita.status === "confirmada" ? "confirmada ✅" : "aguardando confirmação"}</button>}
+      {agendando && <Agendar id={p.id} fechar={() => setAgendando(false)} />}
       {/* Mensagens */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col gap-1">
         {msgs.map((m, i) => {
@@ -409,6 +414,23 @@ function EnviarCarro({ carro, fechar, enviar }: { carro: CarroDoEstoque; fechar:
           Enviar {marcadas.length ? `${marcadas.length} foto${marcadas.length === 1 ? "" : "s"}` : "texto"}{comTexto && marcadas.length && legenda.trim() ? " com texto" : ""}
         </button>
       </div>
+    </div>
+  );
+}
+
+function Agendar({ id, fechar }: { id: string; fechar: () => void }) {
+  const [d, setD] = useState(() => ({ dia: new Date(Date.now() - 3 * 3600_000 + 86_400_000).toISOString().slice(0, 10), hora: "10:00" }));
+  const [erro, setErro] = useState<string | null>(null);
+  const [pend, setPend] = useState(false);
+  const campo = "min-w-0 px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none";
+  return (
+    <div className="bg-white dark:bg-[#111b21] border-b border-zinc-200 dark:border-zinc-800 px-3 py-2.5 flex flex-wrap items-center gap-2">
+      <span className="text-sm font-bold">📅 Visita</span>
+      <input type="date" className={campo} value={d.dia} onChange={(e) => setD({ ...d, dia: e.target.value })} />
+      <input type="time" className={campo} value={d.hora} onChange={(e) => setD({ ...d, hora: e.target.value })} />
+      <button disabled={pend} onClick={async () => { setPend(true); setErro(null); const r = await agendarVisita(id, d); setPend(false); if (!r.ok) setErro(r.erro); else { fechar(); location.reload(); } }} className="text-sm font-bold bg-[#00a884] text-white rounded-lg px-4 py-2 disabled:opacity-50">{pend ? "…" : "Marcar"}</button>
+      <button onClick={fechar} className="text-sm text-zinc-500">Cancelar</button>
+      {erro && <p className="w-full text-xs text-red-600">{erro}</p>}
     </div>
   );
 }

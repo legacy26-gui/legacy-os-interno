@@ -70,6 +70,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ or
           prox: x.proximoContato ? x.proximoContato.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null,
           atrasado: !!x.proximoContato && x.proximoContato.getTime() < agora,
           nota: (x.analiseIa as { nota?: number } | null)?.nota ?? null,
+          temperatura: x.nota,
         }))} />
       </div>
     </CascaDaLoja>

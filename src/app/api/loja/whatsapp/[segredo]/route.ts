@@ -1,6 +1,8 @@
 import { NextResponse, after } from "next/server";
 import { configDaLoja } from "@/lib/loja/config";
 import { atenderComIa, proximoVendedor } from "@/lib/loja/ia-atendente";
+import { lerConversa } from "@/lib/loja/leitor";
+import { respostaDeConfirmacao } from "@/lib/loja/visitas";
 import { prisma } from "@/lib/prisma";
 
 // ESPELHAMENTO DO WHATSAPP DA LOJA no CRM (Legacy One). A Z-API da loja manda cada mensagem pra cá
@@ -60,6 +62,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   // Alguém da loja respondeu pelo celular: a IA sai da conversa.
   await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), ...(deLoja ? { naoLidas: 0, iaAtiva: false, ...(lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } : { naoLidas: { increment: 1 } }) } });
   if (!deLoja && lead.iaAtiva) { const id = lead.id; after(() => atenderComIa(id).catch(() => {})); }
+  if (!deLoja) {
+    const id = lead.id;
+    await respostaDeConfirmacao(id, texto); // "sim, confirmo" depois do pedido de confirmação da visita
+    after(() => lerConversa(id).catch(() => false)); // nota do lead + ficha + visita combinada
+  }
   await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
   return NextResponse.json({ ok: true });
 }

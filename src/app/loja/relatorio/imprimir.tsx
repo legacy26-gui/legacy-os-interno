@@ -1,0 +1,5 @@
+"use client";
+
+export function Imprimir() {
+  return <button onClick={() => window.print()} className="px-4 py-2 rounded-lg bg-yellow-400 text-black text-sm font-bold">📄 Baixar PDF</button>;
+}

@@ -366,7 +366,7 @@ export async function mensagensDoChat(id: string, depoisDe?: string | null) {
 
 // ── Ajustes da loja (só o dono) ─────────────────────────────────────────────
 
-export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean; comissao?: { tipo: string; valor: number } }) {
+export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean; confirmarVisitas?: boolean; comissao?: { tipo: string; valor: number } }) {
   const l = await exigirLojista();
   if (!l.ehDono) return { ok: false as const, erro: "Só o dono mexe nos ajustes." };
   const { etapasDe } = await import("@/lib/loja/crm");
@@ -374,7 +374,7 @@ export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: strin
   // ids novos viram slug; etapas que somem levam os leads delas pra "novo" (nada some do funil).
   const etapas = etapasDe((Array.isArray(d.etapas) ? d.etapas : []).slice(0, 15).map((e) => ({ ...e, id: /^[a-z0-9_]{2,30}$/.test(e.id) ? e.id : `e_${Math.random().toString(36).slice(2, 8)}` })));
   const ids = etapas.map((e) => e.id);
-  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio,
+  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio, confirmarVisitas: !!d.confirmarVisitas,
     comissaoTipo: ["valor", "pct"].includes(d.comissao?.tipo ?? "") ? d.comissao!.tipo : "nenhuma",
     comissaoValor: Math.max(0, Math.min(d.comissao?.tipo === "pct" ? 2000 : 10_000_000, Math.round(Number(d.comissao?.valor) || 0))) };
   await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, ...dados }, update: dados });
@@ -511,4 +511,54 @@ export async function salvarDespesasFixas(lista: { categoria: string; descricao:
   await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, despesasFixas }, update: { despesasFixas } });
   revalidatePath("/loja/financeiro");
   return { ok: true as const };
+}
+
+// ── Agenda de visitas, nota e ficha do lead ─────────────────────────────────
+
+export async function agendarVisita(leadId: string, d: { dia: string; hora: string; obs?: string }) {
+  const x = await leadDoLojista(leadId);
+  if (!x) return { ok: false as const, erro: "Lead não encontrado." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.dia) || !/^\d{2}:\d{2}$/.test(d.hora)) return { ok: false as const, erro: "Escolha dia e horário." };
+  const { marcarVisita, quandoDe } = await import("@/lib/loja/leitor");
+  const quando = quandoDe(d.dia, d.hora);
+  if (quando.getTime() < Date.now() - 3600_000) return { ok: false as const, erro: "Essa data já passou." };
+  await marcarVisita({ clientId: x.l.clientId, leadId: x.lead.id, quando, origem: "app", vendedorId: x.lead.vendedorId ?? x.l.id, carro: x.lead.carroInteresse, obs: String(d.obs ?? "").slice(0, 200) || null });
+  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: "nota", via: "nota", autorId: x.l.id, texto: `📅 Visita marcada: ${quando.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` } });
+  revalidatePath("/loja/agenda"); revalidatePath(`/loja/conversas/${leadId}`); revalidatePath("/loja/crm");
+  return { ok: true as const };
+}
+
+export async function mudarVisita(id: string, status: string) {
+  const l = await exigirLojista();
+  if (!["agendada", "confirmada", "veio", "nao_veio", "cancelada"].includes(status)) return { ok: false };
+  const v = await prisma.lojaVisita.findFirst({ where: { id: String(id), clientId: l.clientId }, include: { lead: { select: { etapa: true, vendedorId: true } } } });
+  if (!v || (!l.ehDono && v.lead.vendedorId && v.lead.vendedorId !== l.id)) return { ok: false };
+  await prisma.lojaVisita.update({ where: { id: v.id }, data: { status } });
+  const txt: Record<string, string> = { confirmada: "✅ Visita confirmada", veio: "🙌 Cliente veio na loja", nao_veio: "❌ Cliente não veio na visita", cancelada: "Visita cancelada", agendada: "Visita reaberta" };
+  await prisma.lojaLeadMensagem.create({ data: { leadId: v.leadId, de: "nota", via: "nota", autorId: l.id, texto: txt[status] } });
+  if (status === "veio" && ["novo", "atendimento", "visita"].includes(v.lead.etapa)) await prisma.lojaLead.update({ where: { id: v.leadId }, data: { etapa: "proposta" } });
+  revalidatePath("/loja/agenda");
+  return { ok: true };
+}
+
+/** Relê a conversa agora (nota do lead + ficha + visita combinada). */
+export async function lerConversaAgora(leadId: string) {
+  const x = await leadDoLojista(leadId);
+  if (!x) return { ok: false as const, erro: "Lead não encontrado." };
+  const { lerConversa } = await import("@/lib/loja/leitor");
+  const ok = await lerConversa(x.lead.id, true);
+  revalidatePath(`/loja/crm/${leadId}`); revalidatePath(`/loja/conversas/${leadId}`);
+  return ok ? { ok: true as const } : { ok: false as const, erro: "Não deu pra ler a conversa agora." };
+}
+
+export async function salvarFicha(leadId: string, ficha: Record<string, unknown>) {
+  const x = await leadDoLojista(leadId);
+  if (!x) return { ok: false };
+  const { juntarFicha } = await import("@/lib/loja/leitor");
+  const limpa = Object.fromEntries(Object.entries(ficha).map(([k, v]) => [k, v === "" ? undefined : k === "entradaReais" ? Number(String(v).replace(/\./g, "").replace(",", ".")) || undefined : v]));
+  // Campo apagado na tela = apaga mesmo (por isso não usa a antiga como base pro que veio vazio).
+  const base = Object.fromEntries(Object.entries((x.lead.ficha as object) ?? {}).filter(([k]) => !(k in ficha)));
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ficha: juntarFicha(base, limpa) as never } });
+  revalidatePath(`/loja/crm/${leadId}`);
+  return { ok: true };
 }

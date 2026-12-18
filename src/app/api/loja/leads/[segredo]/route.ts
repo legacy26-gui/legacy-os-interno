@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { lerConversa } from "@/lib/loja/leitor";
 import { prisma } from "@/lib/prisma";
 import { ORIGENS } from "@/lib/loja/crm";
 import { configDaLoja } from "@/lib/loja/config";
@@ -48,5 +49,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   const texto = [`📥 Lead ${ORIGENS[origem]}${carro ? ` — ${carro}` : ""}`, mensagem && `"${mensagem}"`, email && `✉️ ${email}`].filter(Boolean).join("\n");
   await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "cliente", via: "portal", texto } });
   await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: { increment: 1 }, ...(!novo && ["perdido"].includes(lead.etapa) ? { etapa: "novo" } : {}) } });
+  const id = lead.id;
+  if (mensagem) after(() => lerConversa(id).catch(() => false));
   return NextResponse.json({ ok: true, id: lead.id, novo });
 }

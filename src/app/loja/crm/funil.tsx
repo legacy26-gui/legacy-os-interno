@@ -6,7 +6,7 @@ import { Plus, X } from "lucide-react";
 import { criarLead, moverLead } from "@/lib/actions/loja";
 import { ORIGENS, MOTIVOS_DE_PERDA, type Etapa } from "@/lib/loja/crm";
 
-export type LeadNoFunil = { id: string; nome: string; telefone: string | null; origem: string; carro: string | null; etapa: string; valorCents: number | null; vendedor: string | null; ultima: string | null; naoLidas: number; prox: string | null; atrasado: boolean; nota: number | null };
+export type LeadNoFunil = { id: string; nome: string; telefone: string | null; origem: string; carro: string | null; etapa: string; valorCents: number | null; vendedor: string | null; ultima: string | null; naoLidas: number; prox: string | null; atrasado: boolean; nota: number | null; temperatura: number | null };
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const campo = "w-full px-3 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 
@@ -40,6 +40,7 @@ export function Funil({ leads, etapas: ETAPAS }: { leads: LeadNoFunil[]; etapas:
                   className="rounded-xl bg-white dark:bg-zinc-800 p-3 flex flex-col gap-1.5 shadow-sm hover:shadow-md transition-shadow cursor-grab active:cursor-grabbing border border-transparent hover:border-yellow-400">
                   <div className="flex items-start gap-2">
                     <p className="font-semibold text-sm flex-1 leading-tight">{x.nome}</p>
+                    {x.temperatura !== null && <span className="text-[11px] font-black shrink-0" title="Nota do lead (chance de comprar)">{x.temperatura >= 7 ? "🔥" : x.temperatura >= 4 ? "🌤️" : "🧊"}{x.temperatura}</span>}
                     {x.naoLidas > 0 && <span className="text-[10px] font-black bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center">{x.naoLidas}</span>}
                   </div>
                   {x.carro && <p className="text-xs text-zinc-600 dark:text-zinc-300 truncate">🚗 {x.carro}</p>}

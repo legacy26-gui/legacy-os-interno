@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { configDaLoja } from "@/lib/loja/config";
 import { proximoVendedor } from "@/lib/loja/ia-atendente";
+import { juntarFicha, marcarVisita, quandoDe } from "@/lib/loja/leitor";
 
 // PONTE ÁQUILA → LEGACY ONE. A Áquila (nossa IA de atendimento, que já roda no WhatsApp das lojas) manda cada conversa
 // pra cá depois de salvar. Aqui ela vira lead + mensagens no CRM / Conversas da loja: o que a Áquila respondeu aparece como
@@ -10,7 +11,7 @@ import { proximoVendedor } from "@/lib/loja/ia-atendente";
 export const dynamic = "force-dynamic";
 
 type Msg = { id?: unknown; role?: unknown; texto?: unknown; em?: unknown; imagem?: unknown; audio?: unknown };
-type Corpo = { id?: unknown; phone?: unknown; name?: unknown; status?: unknown; score?: unknown; scoreReason?: unknown; carro?: unknown; orcamento?: unknown; origem?: unknown; mensagens?: unknown };
+type Corpo = { visita?: { dia?: unknown; hora?: unknown } | null; dados?: Record<string, unknown> | null; id?: unknown; phone?: unknown; name?: unknown; status?: unknown; score?: unknown; scoreReason?: unknown; carro?: unknown; orcamento?: unknown; origem?: unknown; mensagens?: unknown };
 const str = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
 const ETAPA_DO_STATUS: Record<string, string> = { qualified: "atendimento", in_contact: "atendimento", scheduled: "visita", converted: "vendido", lost: "perdido" };
@@ -74,9 +75,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
       ...(avanca ? { etapa: nova } : {}),
       ...(carro && !lead.carroInteresse ? { carroInteresse: carro } : {}),
       ...(orcamento && !lead.valorCents ? { valorCents: orcamento } : {}),
-      ...(typeof c.score === "number" ? { analiseIa: { ...((lead.analiseIa as object) ?? {}), nota: Math.max(0, Math.min(10, Math.round(c.score))), resumo: str(c.scoreReason, 500) || "Nota da Áquila" } as never } : {}),
     },
   });
+  // Ficha que a Áquila já colheu + nota dela como nota do lead.
+  const d = c.dados && typeof c.dados === "object" ? c.dados : {};
+  await prisma.lojaLead.update({ where: { id: lead.id }, data: {
+    ficha: juntarFicha(lead.ficha, { cpf: d.cpf, email: d.email, cidade: d.cidade, pagamento: d.pagamento, entradaReais: typeof d.entrada === "number" ? d.entrada : undefined, troca: d.troca, nascimento: d.nascimento, cnh: typeof d.cnh === "boolean" ? d.cnh : undefined }) as never,
+    ...(typeof c.score === "number" ? { nota: Math.max(0, Math.min(10, Math.round(c.score))), notaMotivo: str(c.scoreReason, 300) || null } : {}),
+  } });
+  // Visita que a Áquila agendou → agenda do app.
+  const dia = typeof c.visita?.dia === "string" && /^\d{4}-\d{2}-\d{2}/.test(c.visita.dia) ? c.visita.dia : null;
+  if (dia) {
+    const quando = quandoDe(dia, typeof c.visita?.hora === "string" ? c.visita.hora : null);
+    if (quando.getTime() > Date.now() - 3600_000) await marcarVisita({ clientId: w.clientId, leadId: lead.id, quando, origem: "aquila", vendedorId: lead.vendedorId, carro: carro ?? lead.carroInteresse });
+  }
   await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
   return NextResponse.json({ ok: true });
 }

@@ -7,7 +7,8 @@ import { canAccessPath, ehIgor, moduleForPath, moduleHasPersonalGrant } from "@/
 // sem login e não pode redirecionar quem já está logado (o Guilherme conferindo
 // o link também tem que ver o formulário).
 const PUBLIC_ROUTES = ["/login"];
-const OPEN_ROUTES = ["/formulario"];
+// /loja é o app do lojista (Falcão): tem login próprio (src/lib/loja/sessao.ts), fora do login da equipe.
+const OPEN_ROUTES = ["/formulario", "/loja"];
 
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

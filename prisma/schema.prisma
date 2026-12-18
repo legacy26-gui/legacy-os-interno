@@ -751,6 +751,7 @@ model Client {
   estoqueDaLoja EstoqueDaLoja?
   estoqueCarros EstoqueCarro[]
   artesDosCarros ArteDoCarro[]
+  lojistas  Lojista[]
 }
 
 /// O que o sistema MANDOU a Meta fazer, e o que ela respondeu.
@@ -2564,4 +2565,24 @@ model RelRegistro {
   @@index([clientId, criadoEm])
   @@index([quando])
   @@map("rel_registros")
+}
+
+/// App da loja (Falcão): quem da loja entra no app — o dono e os vendedores. Login separado da equipe da agência.
+model Lojista {
+  id             String    @id @default(cuid())
+  clientId       String
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  nome           String
+  email          String    @unique
+  whatsapp       String?
+  senhaHash      String
+  /// "dono" vê tudo; "vendedor" não vê valores financeiros da loja.
+  papel          String    @default("vendedor")
+  ativo          Boolean   @default(true)
+  trocarSenha    Boolean   @default(true)
+  ultimoAcessoEm DateTime?
+  criadoEm       DateTime  @default(now())
+
+  @@index([clientId])
+  @@map("lojistas")
 }

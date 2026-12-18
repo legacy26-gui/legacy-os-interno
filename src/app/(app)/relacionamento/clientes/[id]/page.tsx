@@ -7,6 +7,7 @@ import { Cartao, NovoRegistro } from "../../componentes";
 import { opcoes, registrosNaTela } from "../../servidor";
 import { Anel } from "../../anel";
 import { FormDono } from "./dono";
+import { AcessosDaLoja } from "./acessos";
 
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 const br = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -27,6 +28,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
     prisma.clientHistory.findMany({ where: { clientId: id }, orderBy: { createdAt: "desc" }, take: 20, include: { author: { select: { name: true } } } }),
     prisma.clientSale.findMany({ where: { clientId: id, soldAt: { gte: noventa } }, select: { value: true, adSpend: true, soldAt: true } }),
   ]);
+  const acessos = await prisma.lojista.findMany({ where: { clientId: id }, orderBy: [{ papel: "asc" }, { criadoEm: "asc" }], select: { id: true, nome: true, email: true, papel: true, ativo: true, ultimoAcessoEm: true } });
   const eu = carteira.find((x) => x.id === id);
   const abertos = (t: string) => registros.filter((r) => r.tipo === t && (r.status === "aberto" || r.status === "andamento"));
   const agenda = registros.filter((r) => (TIPOS_DA_AGENDA as string[]).includes(r.tipo) && r.status === "aberto").sort((a, b) => (a.quando ?? "9").localeCompare(b.quando ?? "9"));
@@ -75,6 +77,10 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
             <h2 className="font-bold">👤 Loja e proprietário</h2>
             <p className="text-sm">Contato: <b>{c.contactName}</b>{c.whatsapp || c.phone ? ` · ${c.whatsapp ?? c.phone}` : ""}{c.email ? ` · ${c.email}` : ""}</p>
             <FormDono clientId={c.id} donoNome={c.donoNome ?? ""} donoAniversario={iso(c.donoAniversario)} lojaAniversario={iso(c.lojaAniversario)} />
+          </section>
+          <section className={bloco}>
+            <h2 className="font-bold">🦅 App da loja (Falcão)</h2>
+            <AcessosDaLoja clientId={c.id} acessos={acessos.map((a) => ({ id: a.id, nome: a.nome, email: a.email, papel: a.papel, ativo: a.ativo, ultimoAcesso: a.ultimoAcessoEm ? br(a.ultimoAcessoEm) : null }))} />
           </section>
           <section className={bloco}>
             <h2 className="font-bold">📅 Próximos compromissos</h2>

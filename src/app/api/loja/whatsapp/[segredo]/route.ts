@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 interface Corpo {
   phone?: unknown; isGroup?: unknown; fromMe?: unknown; senderName?: unknown; chatName?: unknown; messageId?: unknown; type?: unknown;
-  text?: { message?: unknown }; image?: { caption?: unknown }; video?: { caption?: unknown }; audio?: unknown; document?: { fileName?: unknown };
+  text?: { message?: unknown }; image?: { caption?: unknown; imageUrl?: unknown }; video?: { caption?: unknown; videoUrl?: unknown }; audio?: { audioUrl?: unknown }; document?: { fileName?: unknown; documentUrl?: unknown };
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ segredo: string }> }) {
@@ -28,6 +28,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     : typeof c.video?.caption === "string" && c.video.caption ? `🎬 ${c.video.caption}` : c.video ? "🎬 Vídeo"
     : c.audio ? "🎤 Áudio" : c.document ? `📎 ${typeof c.document.fileName === "string" ? c.document.fileName : "Documento"}` : null;
   if (!texto) return NextResponse.json({ ok: true });
+  const url = (v: unknown) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
+  const midia = url(c.image?.imageUrl) ? { midiaUrl: url(c.image?.imageUrl), midiaTipo: "imagem" } : url(c.audio?.audioUrl) ? { midiaUrl: url(c.audio?.audioUrl), midiaTipo: "audio" } : url(c.video?.videoUrl) ? { midiaUrl: url(c.video?.videoUrl), midiaTipo: "video" } : url(c.document?.documentUrl) ? { midiaUrl: url(c.document?.documentUrl), midiaTipo: "documento" } : {};
   const deLoja = c.fromMe === true;
   const fim = telefone.slice(-8);
   let lead = await prisma.lojaLead.findFirst({ where: { clientId: w.clientId, telefone: { endsWith: fim } }, orderBy: { criadoEm: "desc" } });
@@ -38,7 +40,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   }
   const externoId = typeof c.messageId === "string" ? `${w.clientId}:${c.messageId}` : null;
   try {
-    await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: deLoja ? "loja" : "cliente", texto: texto.slice(0, 4000), via: "whatsapp", externoId } });
+    await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: deLoja ? "loja" : "cliente", texto: texto.slice(0, 4000), via: "whatsapp", externoId, ...midia } });
   } catch {
     return NextResponse.json({ ok: true }); // mesma mensagem duas vezes (Z-API reenviou): ignora
   }

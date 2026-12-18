@@ -2647,6 +2647,10 @@ model LojaLeadMensagem {
   via       String   @default("whatsapp")
   autorId   String?
   externoId String?  @unique
+  /// Foto/áudio/vídeo/documento: URL (da Z-API, quando chega) ou data URL (quando a loja manda pelo app).
+  midiaUrl  String?
+  /// imagem | audio | video | documento
+  midiaTipo String?
   criadoEm  DateTime @default(now())
 
   @@index([leadId, criadoEm])
@@ -2661,6 +2665,8 @@ model LojaWhatsapp {
   numero         String?
   zapiInstancia  String?
   zapiToken      String?
+  /// Assinar as mensagens mandadas pelo app com o nome do vendedor ("*Carlos:* ...").
+  assinar        Boolean   @default(true)
   ultimoEventoEm DateTime?
   criadoEm       DateTime  @default(now())
 

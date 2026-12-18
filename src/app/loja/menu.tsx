@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Calculator, LayoutDashboard, Megaphone, MessagesSquare } from "lucide-react";
+import { Calculator, KanbanSquare, LayoutDashboard, Megaphone, MessageCircle } from "lucide-react";
 
 const ITENS = [
   { href: "/loja", rotulo: "Painel", icone: LayoutDashboard },
-  { href: "/loja/crm", rotulo: "CRM", icone: MessagesSquare },
+  { href: "/loja/conversas", rotulo: "Conversas", icone: MessageCircle },
+  { href: "/loja/crm", rotulo: "CRM", icone: KanbanSquare },
   { href: "/loja/integrador", rotulo: "Integrador", icone: Megaphone },
   { href: "/loja/simulacao", rotulo: "Simulação", icone: Calculator },
 ];

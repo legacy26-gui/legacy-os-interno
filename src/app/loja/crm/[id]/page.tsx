@@ -16,7 +16,7 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
   const local = (d: Date | null) => (d ? new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 16) : "");
   return (
     <CascaDaLoja>
-      <TopoDaTela titulo={lead.nome} sub={[ORIGENS[lead.origem] ?? lead.origem, lead.telefone ? `+${lead.telefone}` : null].filter(Boolean).join(" · ")} acao={<Link href="/loja/crm" className="text-sm text-yellow-400 font-semibold shrink-0">← Funil</Link>} />
+      <TopoDaTela titulo={lead.nome} sub={[ORIGENS[lead.origem] ?? lead.origem, lead.telefone ? `+${lead.telefone}` : null].filter(Boolean).join(" · ")} acao={<div className="flex gap-3 shrink-0"><Link href={`/loja/conversas/${lead.id}`} className="text-sm bg-yellow-400 text-black font-bold rounded-lg px-3 py-1.5">💬 Abrir chat</Link><Link href="/loja/crm" className="text-sm text-yellow-400 font-semibold self-center">← Funil</Link></div>} />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5">
         <TelaDoLead
           id={lead.id} telefone={lead.telefone} etapa={lead.etapa} carro={lead.carroInteresse ?? ""} valor={lead.valorCents ? String(lead.valorCents / 100) : ""} prox={local(lead.proximoContato)}

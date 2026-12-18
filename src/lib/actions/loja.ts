@@ -279,3 +279,51 @@ export async function ligarWhatsappDaLoja(clientId: string, d: { numero?: string
   revalidatePath(`/relacionamento/clientes/${clientId}`);
   return { ok: true, caminho: `/api/loja/whatsapp/${segredo}` };
 }
+
+// ── Chat do vendedor ─────────────────────────────────────────────────────────
+
+/**
+ * Manda no chat do lead: texto, foto (data URL jpeg) ou áudio (data URL). Sai pelo WhatsApp da loja assinado com o nome do
+ * vendedor ("*Carlos:*") quando a loja quer; fica espelhado na conversa com o autor (o identificador interno).
+ */
+export async function enviarNoChat(id: string, d: { texto?: string; imagem?: string; audio?: string; legenda?: string }) {
+  const x = await leadDoLojista(id);
+  if (!x) return { ok: false as const, erro: "Conversa não encontrada." };
+  const texto = String(d.texto ?? "").trim().slice(0, 4000);
+  const imagem = typeof d.imagem === "string" && (/^data:image\/(jpeg|png|webp);base64,/.test(d.imagem) || /^https:\/\/\S+$/.test(d.imagem)) && d.imagem.length < 3_000_000 ? d.imagem : null;
+  const audio = typeof d.audio === "string" && /^data:audio\/[\w.+-]+(;codecs=[\w.]+)?;base64,/.test(d.audio) && d.audio.length < 4_000_000 ? d.audio : null;
+  if (!texto && !imagem && !audio) return { ok: false as const, erro: "Nada pra mandar." };
+  const w = await prisma.lojaWhatsapp.findUnique({ where: { clientId: x.l.clientId }, select: { assinar: true } });
+  const assinatura = w?.assinar !== false ? `*${x.l.nome.split(" ")[0]}:*\n` : "";
+  const { enviarPelaLoja } = await import("@/lib/loja/zap");
+  let r: Awaited<ReturnType<typeof enviarPelaLoja>> = { ok: false, erro: "Sem telefone" };
+  if (x.lead.telefone) {
+    r = imagem ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { imagem, legenda: `${assinatura}${String(d.legenda ?? texto)}`.trim() })
+      : audio ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { audio })
+      : await enviarPelaLoja(x.l.clientId, x.lead.telefone, { texto: `${assinatura}${texto}` });
+  }
+  await prisma.lojaLeadMensagem.create({
+    data: {
+      leadId: x.lead.id, de: "loja", autorId: x.l.id, via: r.ok ? "whatsapp" : "registro",
+      texto: imagem ? (String(d.legenda ?? texto) || "📷 Foto") : audio ? "🎤 Áudio" : texto,
+      midiaUrl: imagem ?? audio, midiaTipo: imagem ? "imagem" : audio ? "audio" : null,
+      externoId: r.ok && r.id ? `${x.l.clientId}:${r.id}` : null,
+    },
+  });
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? x.l.id } });
+  revalidatePath(`/loja/conversas/${id}`);
+  return { ok: true as const, enviado: r.ok, aviso: r.ok ? null : r.erro };
+}
+
+/** Mensagens novas da conversa (o chat pergunta de tempos em tempos). */
+export async function mensagensDoChat(id: string, depoisDe?: string | null) {
+  const x = await leadDoLojista(id);
+  if (!x) return [];
+  const ms = await prisma.lojaLeadMensagem.findMany({
+    where: { leadId: x.lead.id, ...(depoisDe ? { criadoEm: { gt: new Date(depoisDe) } } : {}) },
+    orderBy: { criadoEm: "asc" }, take: 300,
+  });
+  if (x.lead.naoLidas) await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { naoLidas: 0 } });
+  const autores = new Map((await prisma.lojista.findMany({ where: { clientId: x.l.clientId }, select: { id: true, nome: true } })).map((a) => [a.id, a.nome.split(" ")[0]]));
+  return ms.map((m) => ({ id: m.id, de: m.de, texto: m.texto, via: m.via, midiaUrl: m.midiaUrl, midiaTipo: m.midiaTipo, autor: m.autorId ? autores.get(m.autorId) ?? null : null, em: m.criadoEm.toISOString() }));
+}

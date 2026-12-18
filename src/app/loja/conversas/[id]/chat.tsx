@@ -265,7 +265,13 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
           <>
             <button onClick={() => setMenuAnexo(!menuAnexo)} className={`w-11 h-11 shrink-0 flex items-center justify-center text-[#54656f] dark:text-[#aebac1] text-3xl font-light transition-transform ${menuAnexo ? "rotate-45" : ""}`} aria-label="Anexar">+</button>
             <div className="flex-1 min-w-0 flex items-end bg-white dark:bg-[#2a3942] rounded-3xl">
-              <button onClick={() => setPainel(painel === "rapidas" ? null : "rapidas")} className="p-2.5 pl-3 text-[#54656f] dark:text-[#aebac1]" aria-label="Respostas rápidas" title="Respostas rápidas"><Zap size={20} /></button>
+              <div className={`items-center shrink-0 pl-1.5 ${texto ? "hidden sm:flex" : "flex"}`}>
+                {[
+                  { t: "Respostas rápidas", k: "rapidas" as const, i: <Zap size={20} /> },
+                  { t: "Carro do estoque", k: "carros" as const, i: <Car size={20} /> },
+                  { t: "Simular", k: "simular" as const, i: <Calculator size={20} /> },
+                ].map((b) => <button key={b.k} onClick={() => setPainel(painel === b.k ? null : b.k)} className="p-2 py-3 text-[#54656f] dark:text-[#aebac1] hover:text-black dark:hover:text-white" aria-label={b.t} title={b.t}>{b.i}</button>)}
+              </div>
               <textarea
                 value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} placeholder="Mensagem"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(min-width: 1024px)").matches) { e.preventDefault(); enviarTexto(); } }}

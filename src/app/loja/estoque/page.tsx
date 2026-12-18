@@ -23,7 +23,7 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
     select: { id: true, titulo: true, anoModelo: true, km: true, precoCents: true, foto: true, primeiraVezEm: true, sumiuEm: true, fipeCents: true, venda: { select: { vendaCents: true, retornoCents: true, vendidoEm: true } } },
     take: 400,
   });
-  const custos = l.ehDono ? await custosPorCarro(l.clientId, carros.map((c) => c.id)) : new Map();
+  const custos = l.ehDono ? await custosPorCarro(l.clientId, carros.map((c) => c.id), new Map(carros.map((c) => [c.id, c.venda?.vendaCents ?? c.precoCents]))) : new Map();
   const agora = agoraMs();
   const lista = carros.map((c) => {
     const k = custos.get(c.id) ?? { compraCents: 0, gastosCents: 0 };
@@ -58,7 +58,9 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
               <div className="p-3 min-w-0 flex-1 flex flex-col gap-1">
                 <p className="font-bold text-sm leading-tight line-clamp-2">{c.titulo}</p>
                 <p className="text-xs text-zinc-500">{[c.anoModelo, c.km ? `${c.km.toLocaleString("pt-BR")} km` : null].filter(Boolean).join(" · ")}</p>
-                <p className="font-black">{c.venda ? <span className="text-emerald-600">vendido {R(c.venda.vendaCents)}</span> : c.precoCents ? R(c.precoCents) : "sem preço"}</p>
+                <p className="font-black flex items-baseline gap-2 flex-wrap">{c.venda ? <span className="text-emerald-600">vendido {R(c.venda.vendaCents)}</span> : c.precoCents ? R(c.precoCents) : "sem preço"}
+                  {c.fipeCents && (c.venda?.vendaCents ?? c.precoCents) ? (() => { const d = Math.round((((c.venda?.vendaCents ?? c.precoCents)! - c.fipeCents) / c.fipeCents) * 100); return <span className="text-[11px] font-semibold text-zinc-500">FIPE {R(c.fipeCents)} <span className={d > 5 ? "text-red-600" : d < -5 ? "text-emerald-600" : ""}>({d > 0 ? "+" : ""}{d}%)</span></span>; })() : null}
+                </p>
                 <div className="flex flex-wrap gap-1 text-[10px] font-bold mt-auto">
                   <span className={`px-1.5 py-0.5 rounded ${c.dias > 60 && !c.venda ? "bg-red-500/15 text-red-600" : "bg-zinc-100 dark:bg-zinc-800"}`}>{c.dias} dias</span>
                   {l.ehDono && (c.compra ? <span className={`px-1.5 py-0.5 rounded ${(c.margem ?? 0) >= 0 ? "bg-emerald-500/15 text-emerald-700" : "bg-red-500/15 text-red-600"}`}>margem {R(c.margem ?? 0)}</span> : <span className="px-1.5 py-0.5 rounded bg-yellow-400/25 text-yellow-800 dark:text-yellow-300">lançar compra</span>)}

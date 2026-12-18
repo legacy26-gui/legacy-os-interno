@@ -6,7 +6,7 @@ import { salvarAjustesDaLoja } from "@/lib/actions/loja";
 import { CORES_DE_ETAPA, ETAPAS_FIXAS, type Etapa } from "@/lib/loja/crm";
 import { BANCOS_DA_SIMULACAO, type Acordo } from "@/lib/loja/acordos";
 
-type Inicial = { etapas: Etapa[]; retornoPct: number; acordos: Record<string, Acordo>; iaAtende: boolean; rodizio: boolean; assinar: boolean };
+type Inicial = { etapas: Etapa[]; retornoPct: number; acordos: Record<string, Acordo>; iaAtende: boolean; rodizio: boolean; assinar: boolean; comissao: { tipo: "nenhuma" | "valor" | "pct"; valor: number } };
 const campo = "w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 const bloco = "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-col gap-3";
 
@@ -58,6 +58,18 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
         <Chave on={f.rodizio} set={(v) => setF({ ...f, rodizio: v })} titulo="Rodízio de leads" sub={vendedores.length ? `Cada lead novo do WhatsApp vai pro próximo vendedor (${vendedores.join(", ")}), que recebe o aviso no app.` : "Cadastre vendedores pra usar o rodízio."} />
         <Chave on={f.iaAtende} set={(v) => setF({ ...f, iaAtende: v })} titulo="IA faz o primeiro atendimento" sub="A IA responde o cliente na hora, manda foto e preço do estoque, e passa pro vendedor quando o cliente quer visitar, simular ou negociar. Para sozinha quando alguém da loja responde." />
         <Chave on={f.assinar} set={(v) => setF({ ...f, assinar: v })} titulo="Assinar mensagens com o nome do vendedor" sub="O cliente vê &quot;Carlos:&quot; em cima da mensagem." />
+      </section>
+
+      <section className={bloco}>
+        <div><h2 className="font-bold text-lg">Comissão do vendedor</h2><p className="text-xs text-zinc-500">Entra sozinha como custo em todo carro (margem e DRE). Em um carro específico dá pra tirar ou lançar outro valor.</p></div>
+        <div className="flex flex-wrap gap-1.5">
+          {([["nenhuma", "Sem comissão"], ["pct", "% do preço de venda"], ["valor", "Valor fixo por carro"]] as const).map(([k, r]) => <button key={k} type="button" onClick={() => setF({ ...f, comissao: { tipo: k, valor: k === f.comissao.tipo ? f.comissao.valor : 0 } })} className={`text-sm font-semibold px-3 py-2 rounded-lg border ${f.comissao.tipo === k ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{r}</button>)}
+        </div>
+        {f.comissao.tipo !== "nenhuma" && (
+          <label className="text-xs font-semibold text-zinc-500 flex flex-col gap-1 max-w-xs">{f.comissao.tipo === "pct" ? "Porcentagem (%)" : "Valor por carro (R$)"}
+            <input className={campo} inputMode="decimal" defaultValue={f.comissao.valor ? String(f.comissao.valor / 100).replace(".", ",") : ""} key={f.comissao.tipo} placeholder={f.comissao.tipo === "pct" ? "1,5" : "500"} onChange={(e) => setF({ ...f, comissao: { ...f.comissao, valor: Math.round((Number(e.target.value.replace(/\./g, "").replace(",", ".")) || 0) * 100) } })} />
+          </label>
+        )}
       </section>
 
       <section className={bloco}>

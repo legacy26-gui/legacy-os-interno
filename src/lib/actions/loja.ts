@@ -334,7 +334,7 @@ export async function mensagensDoChat(id: string, depoisDe?: string | null) {
 
 // ── Ajustes da loja (só o dono) ─────────────────────────────────────────────
 
-export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean }) {
+export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean; comissao?: { tipo: string; valor: number } }) {
   const l = await exigirLojista();
   if (!l.ehDono) return { ok: false as const, erro: "Só o dono mexe nos ajustes." };
   const { etapasDe } = await import("@/lib/loja/crm");
@@ -342,7 +342,9 @@ export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: strin
   // ids novos viram slug; etapas que somem levam os leads delas pra "novo" (nada some do funil).
   const etapas = etapasDe((Array.isArray(d.etapas) ? d.etapas : []).slice(0, 15).map((e) => ({ ...e, id: /^[a-z0-9_]{2,30}$/.test(e.id) ? e.id : `e_${Math.random().toString(36).slice(2, 8)}` })));
   const ids = etapas.map((e) => e.id);
-  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio };
+  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio,
+    comissaoTipo: ["valor", "pct"].includes(d.comissao?.tipo ?? "") ? d.comissao!.tipo : "nenhuma",
+    comissaoValor: Math.max(0, Math.min(d.comissao?.tipo === "pct" ? 2000 : 10_000_000, Math.round(Number(d.comissao?.valor) || 0))) };
   await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, ...dados }, update: dados });
   await prisma.lojaLead.updateMany({ where: { clientId: l.clientId, etapa: { notIn: ids } }, data: { etapa: "novo" } });
   await prisma.lojaWhatsapp.updateMany({ where: { clientId: l.clientId }, data: { assinar: !!d.assinar } });
@@ -389,7 +391,7 @@ export async function lancarCusto(d: { carroId?: string | null; categoria: strin
   const cats = carro ? CATEGORIAS_DO_CARRO : CATEGORIAS_DA_LOJA;
   const categoria = cats.includes(d.categoria) ? d.categoria : "Outros";
   const valorCents = centavos(d.valor);
-  if (valorCents <= 0) return { ok: false as const, erro: "Informe o valor." };
+  if (valorCents <= 0 && !(categoria === "Comissão" && carro)) return { ok: false as const, erro: "Informe o valor." };
   const data = /^\d{4}-\d{2}-\d{2}$/.test(String(d.data ?? "")) ? new Date(`${d.data}T12:00:00-03:00`) : new Date();
   await prisma.lojaCusto.create({ data: { clientId: l.clientId, carroId: carro?.id ?? null, categoria, descricao: String(d.descricao ?? "").trim().slice(0, 200) || null, valorCents, data, lojistaId: l.id } });
   revalidatePath("/loja/estoque", "layout"); revalidatePath("/loja/financeiro");
@@ -466,4 +468,15 @@ export async function fotosDoCarroNoSite(carroId: string) {
   const r = await enderecosDasFotos(c.url).catch(() => null);
   const urls = r?.ok ? r.urls.filter((u) => u.startsWith("https://")) : [];
   return urls.length ? urls : c.foto?.startsWith("https://") ? [c.foto] : [];
+}
+
+/** Despesas fixas do mês (aluguel, salários…): entram no DRE de todo mês sozinhas. */
+export async function salvarDespesasFixas(lista: { categoria: string; descricao: string; valorCents: number }[]) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false as const, erro: "Só o dono." };
+  const { despesasFixasDe } = await import("@/lib/loja/financeiro-tipos");
+  const despesasFixas = despesasFixasDe(lista) as never;
+  await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, despesasFixas }, update: { despesasFixas } });
+  revalidatePath("/loja/financeiro");
+  return { ok: true as const };
 }

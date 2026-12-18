@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { exigirLojista } from "@/lib/loja/sessao";
 import { CascaDaLoja, TopoDaTela } from "../../casca";
 import { FichaDoCarro } from "./ficha";
+import { configDaLoja } from "@/lib/loja/config";
+import { comissaoDoCarro } from "@/lib/loja/financeiro-tipos";
 
 const R = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
@@ -12,6 +14,8 @@ export default async function Carro({ params }: { params: Promise<{ id: string }
   const { id } = await params;
   const c = await prisma.estoqueCarro.findFirst({ where: { id, clientId: l.clientId }, include: { custos: { orderBy: { data: "desc" } }, venda: true } });
   if (!c) notFound();
+  const cfg = await configDaLoja(l.clientId);
+  const comissaoAuto = c.custos.some((x) => x.categoria === "Comissão") ? 0 : comissaoDoCarro(cfg.comissao, c.venda?.vendaCents ?? c.precoCents);
   const dias = Math.round(((c.venda?.vendidoEm ?? c.sumiuEm ?? new Date()).getTime() - c.primeiraVezEm.getTime()) / 86_400_000);
   const info = [
     { r: "Preço no site", v: c.precoCents ? R(c.precoCents) : "—" },
@@ -33,7 +37,7 @@ export default async function Carro({ params }: { params: Promise<{ id: string }
         </section>
         {l.ehDono ? (
           <FichaDoCarro
-            carroId={c.id} precoCents={c.precoCents}
+            carroId={c.id} precoCents={c.precoCents} fipeCents={c.fipeCents} comissaoAutoCents={comissaoAuto} comissaoRegra={cfg.comissao.tipo === "pct" ? `${String(cfg.comissao.valor / 100).replace(".", ",")}% do preço` : cfg.comissao.tipo === "valor" ? "valor fixo da loja" : null}
             custos={c.custos.map((x) => ({ id: x.id, categoria: x.categoria, descricao: x.descricao, valorCents: x.valorCents, data: x.data.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }), origem: x.origem }))}
             venda={c.venda ? { vendaCents: c.venda.vendaCents, retornoCents: c.venda.retornoCents, forma: c.venda.forma, data: c.venda.vendidoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) } : null}
           />

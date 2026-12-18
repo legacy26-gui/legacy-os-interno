@@ -6,6 +6,8 @@ import { dreDoMes, limitesDoMes, mesAtual } from "@/lib/loja/financeiro";
 import { FORMAS_DE_VENDA } from "@/lib/loja/financeiro-tipos";
 import { CascaDaLoja, TopoDaTela } from "../casca";
 import { DespesaDaLoja, ApagarDespesa } from "./despesa";
+import { DespesasFixas } from "./fixas";
+import { configDaLoja } from "@/lib/loja/config";
 
 export const metadata = { title: "Financeiro — Legacy One" };
 const R = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -18,16 +20,17 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const [ano, mes] = /^\d{4}-\d{2}$/.test(m ?? "") ? m!.split("-").map(Number) : [atual.ano, atual.mes];
   const d = await dreDoMes(l.clientId, ano, mes);
   const { de, ate } = limitesDoMes(ano, mes);
+  const cfg = await configDaLoja(l.clientId);
   const despesas = await prisma.lojaCusto.findMany({ where: { clientId: l.clientId, carroId: null, data: { gte: de, lt: ate } }, orderBy: { data: "desc" } });
   const ant = mes === 1 ? `${ano - 1}-12` : `${ano}-${String(mes - 1).padStart(2, "0")}`;
   const prox = mes === 12 ? `${ano + 1}-01` : `${ano}-${String(mes + 1).padStart(2, "0")}`;
   const ehAtual = ano === atual.ano && mes === atual.mes;
   const linhas: { r: string; v: number; forte?: boolean; menos?: boolean; sub?: string }[] = [
     { r: "Receita de vendas", v: d.receitaCents, sub: `${d.vendas.length} carro${d.vendas.length === 1 ? "" : "s"}` },
-    { r: "Custo dos carros vendidos", v: -d.cmvCents, menos: true, sub: "compra + gastos de cada carro" },
+    { r: "Custo dos carros vendidos", v: -d.cmvCents, menos: true, sub: `compra + gastos${cfg.comissao.tipo !== "nenhuma" ? " + comissão" : ""} de cada carro` },
     { r: "Lucro bruto", v: d.lucroBrutoCents, forte: true },
     { r: "Retorno de financiamento", v: d.retornoCents },
-    ...d.despesas.map((x) => ({ r: x.categoria, v: -x.valorCents, menos: true, sub: "despesa da loja" })),
+    ...d.despesas.map((x) => ({ r: x.categoria, v: -x.valorCents, menos: true, sub: cfg.despesasFixas.some((f) => f.categoria === x.categoria) ? "despesa da loja (inclui fixa)" : "despesa da loja" })),
     { r: "Tráfego pago (Meta)", v: -d.trafegoCents, menos: true, sub: "investido em anúncios" },
     { r: "Lucro líquido", v: d.lucroLiquidoCents, forte: true },
   ];
@@ -72,6 +75,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
         </div>
         <aside className="flex flex-col gap-4">
           <DespesaDaLoja />
+          <DespesasFixas inicial={cfg.despesasFixas} />
           <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
             <h2 className="font-bold mb-1">Despesas do mês</h2>
             {despesas.length === 0 && <p className="text-sm text-zinc-500">Nenhuma ainda.</p>}

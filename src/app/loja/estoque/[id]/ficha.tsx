@@ -12,26 +12,27 @@ const hoje = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10
 
 type Custo = { id: string; categoria: string; descricao: string | null; valorCents: number; data: string; origem: string };
 
-export function FichaDoCarro(p: { carroId: string; precoCents: number | null; custos: Custo[]; venda: { vendaCents: number; retornoCents: number; forma: string; data: string } | null }) {
+export function FichaDoCarro(p: { carroId: string; precoCents: number | null; fipeCents: number | null; comissaoAutoCents: number; comissaoRegra: string | null; custos: Custo[]; venda: { vendaCents: number; retornoCents: number; forma: string; data: string } | null }) {
   const [f, setF] = useState({ categoria: p.custos.some((c) => c.categoria === "Compra") ? "Funilaria" : "Compra", valor: "", descricao: "", data: hoje() });
   const [v, setV] = useState({ valor: p.precoCents ? String(p.precoCents / 100) : "", retorno: "", forma: "avista", data: hoje() });
   const [erro, setErro] = useState<string | null>(null);
   const [pend, start] = useTransition();
   const compra = p.custos.filter((c) => c.categoria === "Compra").reduce((s, c) => s + c.valorCents, 0);
-  const gastos = p.custos.filter((c) => c.categoria !== "Compra").reduce((s, c) => s + c.valorCents, 0);
+  const gastos = p.custos.filter((c) => c.categoria !== "Compra").reduce((s, c) => s + c.valorCents, 0) + p.comissaoAutoCents;
   const receita = p.venda ? p.venda.vendaCents + p.venda.retornoCents : p.precoCents ?? 0;
   const lucro = receita - compra - gastos;
   const go = (fn: () => Promise<{ ok: boolean; erro?: string }>, depois?: () => void) => start(async () => { setErro(null); const r = await fn(); if (!r.ok) setErro(r.erro ?? "Não deu."); else depois?.(); });
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl bg-black text-white p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 border-b-4 border-yellow-400">
+      <section className="rounded-2xl bg-black text-white p-5 grid grid-cols-2 sm:grid-cols-5 gap-3 border-b-4 border-yellow-400">
         {[
+          { r: "FIPE", v: p.fipeCents ? R(p.fipeCents) : "—", sub: p.fipeCents && receita ? (() => { const d = Math.round(((receita - p.fipeCents) / p.fipeCents) * 100); return `${d > 0 ? "+" : ""}${d}% vs ${p.venda ? "venda" : "site"}`; })() : undefined },
           { r: "Entrou por", v: compra ? R(compra) : "—" },
           { r: "Gastos no carro", v: R(gastos) },
           { r: p.venda ? "Vendeu por" : "Preço no site", v: receita ? R(receita) : "—" },
           { r: p.venda ? "Lucro" : "Lucro previsto", v: compra ? R(lucro) : "lance a compra", cor: compra ? (lucro >= 0 ? "text-emerald-400" : "text-red-400") : "text-yellow-400" },
-        ].map((x) => <div key={x.r}><p className="text-[11px] text-white/50 font-semibold">{x.r}</p><p className={`text-xl font-black ${x.cor ?? ""}`}>{x.v}</p></div>)}
+        ].map((x: { r: string; v: string; cor?: string; sub?: string }) => <div key={x.r}><p className="text-[11px] text-white/50 font-semibold">{x.r}</p><p className={`text-xl font-black ${x.cor ?? ""}`}>{x.v}</p>{x.sub && <p className="text-[11px] text-white/50">{x.sub}</p>}</div>)}
       </section>
 
       <section className={bloco}>
@@ -43,8 +44,15 @@ export function FichaDoCarro(p: { carroId: string; precoCents: number | null; cu
           <input className={`${campo} col-span-2 sm:col-span-1`} placeholder={f.categoria === "Compra" ? "De quem comprou (opcional)" : "O que foi feito (opcional)"} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} />
         </div>
         <button disabled={pend} onClick={() => go(() => lancarCusto({ carroId: p.carroId, ...f }), () => setF({ ...f, valor: "", descricao: "", categoria: f.categoria === "Compra" ? "Funilaria" : f.categoria }))} className="py-3 rounded-xl bg-yellow-400 text-black font-black disabled:opacity-50">Lançar {f.categoria.toLowerCase()}</button>
-        {p.custos.length > 0 && (
+        {(p.custos.length > 0 || p.comissaoAutoCents > 0) && (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {p.comissaoAutoCents > 0 && (
+              <div className="flex items-center gap-3 py-2 text-sm">
+                <span className="flex-1 min-w-0"><b>Comissão</b> <span className="text-zinc-500">· automática ({p.comissaoRegra})</span><span className="block text-[11px] text-zinc-500">Padrão da loja, em Ajustes</span></span>
+                <span className="font-bold">{R(p.comissaoAutoCents)}</span>
+                <button onClick={() => go(() => lancarCusto({ carroId: p.carroId, categoria: "Comissão", valor: "0", descricao: "sem comissão neste carro" }))} className="text-xs font-semibold text-red-600" title="Tirar a comissão deste carro">Tirar</button>
+              </div>
+            )}
             {p.custos.map((c) => (
               <div key={c.id} className="flex items-center gap-3 py-2 text-sm">
                 <span className="flex-1 min-w-0"><b>{c.categoria}</b>{c.descricao ? <span className="text-zinc-500"> · {c.descricao}</span> : null}<span className="block text-[11px] text-zinc-500">{c.data}{c.origem === "whatsapp" ? " · pelo WhatsApp" : ""}</span></span>

@@ -2689,6 +2689,11 @@ model LojaConfig {
   acordos          Json?
   iaAtende         Boolean  @default(false)
   rodizio          Boolean  @default(true)
+  /// Comissão padrão do vendedor, que entra sozinha como custo de cada carro: nenhuma | valor (centavos) | pct (centésimos de %, 150 = 1,5%).
+  comissaoTipo     String   @default("nenhuma")
+  comissaoValor    Int      @default(0)
+  /// Despesas fixas do mês ([{categoria, descricao, valorCents}]): entram no DRE de todo mês sem lançar.
+  despesasFixas    Json?
   ultimoVendedorId String?
   atualizadoEm     DateTime @default(now()) @updatedAt
 

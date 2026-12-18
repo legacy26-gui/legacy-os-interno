@@ -1,0 +1,3 @@
+ALTER TABLE "loja_config" ADD COLUMN IF NOT EXISTS "comissaoTipo" TEXT NOT NULL DEFAULT 'nenhuma';
+ALTER TABLE "loja_config" ADD COLUMN IF NOT EXISTS "comissaoValor" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "loja_config" ADD COLUMN IF NOT EXISTS "despesasFixas" JSONB;

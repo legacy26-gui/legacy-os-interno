@@ -29,7 +29,8 @@ export async function atenderComIa(leadId: string): Promise<void> {
   const loja = lead.client.nomeNoApp || lead.client.companyName;
 
   const passar = async (motivo: string) => {
-    await prisma.lojaLead.update({ where: { id: lead.id }, data: { iaAtiva: false, naoLidas: { increment: 1 }, ...(lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } });
+    await prisma.lojaLead.update({ where: { id: lead.id }, data: { iaAtiva: false, atribuidoEm: new Date(), naoLidas: { increment: 1 } } }); // fica em "Novo" até o vendedor assumir
+    await (await import("./repasse")).avisarVendedor(lead.id, "a IA passou o lead");
     await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "nota", via: "nota", texto: `🤖 IA passou pro ${lead.vendedor ? lead.vendedor.nome.split(" ")[0] : "vendedor"}: ${motivo}` } });
   };
   if (jaRespondeu >= LIMITE_DE_RESPOSTAS) return passar("conversa já rendeu, hora do vendedor assumir.");

@@ -22,6 +22,10 @@
       "schedule": "30 12,18 * * *"
     },
     {
+      "path": "/api/loja/repasse",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/loja/visitas/lembrar",
       "schedule": "*/30 * * * *"
     },

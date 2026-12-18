@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { lerConversa } from "@/lib/loja/leitor";
+import { avisarVendedor } from "@/lib/loja/repasse";
 import { prisma } from "@/lib/prisma";
 import { ORIGENS } from "@/lib/loja/crm";
 import { configDaLoja } from "@/lib/loja/config";
@@ -44,12 +45,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const conf = cfg.rodizio ? await prisma.lojaConfig.findUnique({ where: { clientId: w.clientId }, select: { ultimoVendedorId: true } }) : null;
     const vendedorId = cfg.rodizio ? await proximoVendedor(w.clientId, conf?.ultimoVendedorId ?? null) : null;
     if (vendedorId) await prisma.lojaConfig.upsert({ where: { clientId: w.clientId }, create: { clientId: w.clientId, ultimoVendedorId: vendedorId }, update: { ultimoVendedorId: vendedorId } });
-    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome, telefone: telefone || null, origem, carroInteresse: carro || null, valorCents: valor, vendedorId } });
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome, telefone: telefone || null, origem, carroInteresse: carro || null, valorCents: valor, vendedorId, atribuidoEm: vendedorId ? new Date() : null } });
   }
   const texto = [`📥 Lead ${ORIGENS[origem]}${carro ? ` — ${carro}` : ""}`, mensagem && `"${mensagem}"`, email && `✉️ ${email}`].filter(Boolean).join("\n");
   await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "cliente", via: "portal", texto } });
   await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: { increment: 1 }, ...(!novo && ["perdido"].includes(lead.etapa) ? { etapa: "novo" } : {}) } });
   const id = lead.id;
   if (mensagem) after(() => lerConversa(id).catch(() => false));
+  if (novo && lead.vendedorId) after(() => avisarVendedor(id, `lead do ${ORIGENS[origem]}`));
   return NextResponse.json({ ok: true, id: lead.id, novo });
 }

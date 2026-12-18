@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { avisarVendedor } from "@/lib/loja/repasse";
 import { prisma } from "@/lib/prisma";
 import { configDaLoja } from "@/lib/loja/config";
 import { proximoVendedor } from "@/lib/loja/ia-atendente";
@@ -14,7 +15,8 @@ type Msg = { id?: unknown; role?: unknown; texto?: unknown; em?: unknown; imagem
 type Corpo = { visita?: { dia?: unknown; hora?: unknown } | null; dados?: Record<string, unknown> | null; id?: unknown; phone?: unknown; name?: unknown; status?: unknown; score?: unknown; scoreReason?: unknown; carro?: unknown; orcamento?: unknown; origem?: unknown; mensagens?: unknown };
 const str = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
-const ETAPA_DO_STATUS: Record<string, string> = { qualified: "atendimento", in_contact: "atendimento", scheduled: "visita", converted: "vendido", lost: "perdido" };
+// qualificado/passado NÃO muda a etapa: o lead fica em "Novo" até o vendedor assumir (aí conta o repasse).
+const ETAPA_DO_STATUS: Record<string, string> = { scheduled: "visita", converted: "vendido", lost: "perdido" };
 const AVISO_DO_STATUS: Record<string, string> = { qualified: "🤖 Áquila qualificou o lead — hora do vendedor assumir.", scheduled: "🤖 Áquila agendou uma visita.", in_contact: "🤖 Áquila passou o lead pro vendedor." };
 
 export async function POST(req: Request, { params }: { params: Promise<{ segredo: string }> }) {
@@ -36,7 +38,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const vendedorId = cfg.rodizio ? await proximoVendedor(w.clientId, conf?.ultimoVendedorId ?? null) : null;
     if (vendedorId) await prisma.lojaConfig.upsert({ where: { clientId: w.clientId }, create: { clientId: w.clientId, ultimoVendedorId: vendedorId }, update: { ultimoVendedorId: vendedorId } });
     const origem = str(c.origem, 30);
-    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: str(c.name, 120) || `Cliente ${telefone.slice(-4)}`, telefone, origem: ["whatsapp", "trafego", "site", "webmotors", "olx", "mobiauto", "icarros"].includes(origem) ? origem : "whatsapp", carroInteresse: carro, valorCents: orcamento, vendedorId } });
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: str(c.name, 120) || `Cliente ${telefone.slice(-4)}`, telefone, origem: ["whatsapp", "trafego", "site", "webmotors", "olx", "mobiauto", "icarros"].includes(origem) ? origem : "whatsapp", carroInteresse: carro, valorCents: orcamento, vendedorId, iaAtiva: !AVISO_DO_STATUS[status] } });
   }
 
   // Mensagens novas (cada uma uma vez só, pelo id da Áquila).
@@ -62,8 +64,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   // Status da Áquila → etapa do funil (só avança, nunca volta) + aviso pro vendedor.
   const ordem = ["novo", "atendimento", "visita", "proposta", "vendido"];
   const nova = ETAPA_DO_STATUS[status];
-  const avanca = nova && (nova === "perdido" ? lead.etapa !== "vendido" && lead.etapa !== "perdido" : ordem.indexOf(nova) > ordem.indexOf(lead.etapa) && ordem.includes(lead.etapa));
-  if (avanca && AVISO_DO_STATUS[status]) {
+  const avanca = !!nova && (nova === "perdido" ? lead.etapa !== "vendido" && lead.etapa !== "perdido" : ordem.indexOf(nova) > ordem.indexOf(lead.etapa) && ordem.includes(lead.etapa));
+  if (AVISO_DO_STATUS[status] && lead.iaAtiva) {
     const motivo = str(c.scoreReason, 300);
     await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "nota", via: "nota", texto: `${AVISO_DO_STATUS[status]}${motivo ? ` ${motivo}` : ""}` } });
   }
@@ -71,8 +73,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     where: { id: lead.id },
     data: {
       ...(ultima ? { ultimaMensagemEm: ultima } : {}),
-      ...(doCliente || (avanca && AVISO_DO_STATUS[status]) ? { naoLidas: { increment: Math.max(1, doCliente) } } : {}),
+      ...(doCliente || (AVISO_DO_STATUS[status] && lead.iaAtiva) ? { naoLidas: { increment: Math.max(1, doCliente) } } : {}),
       ...(avanca ? { etapa: nova } : {}),
+      // A Áquila passou o lead (qualificou/agendou/passou pro vendedor): a IA sai e o repasse começa a contar.
+      ...(AVISO_DO_STATUS[status] && lead.iaAtiva ? { iaAtiva: false, atribuidoEm: new Date() } : {}),
       ...(carro && !lead.carroInteresse ? { carroInteresse: carro } : {}),
       ...(orcamento && !lead.valorCents ? { valorCents: orcamento } : {}),
     },
@@ -89,6 +93,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const quando = quandoDe(dia, typeof c.visita?.hora === "string" ? c.visita.hora : null);
     if (quando.getTime() > Date.now() - 3600_000) await marcarVisita({ clientId: w.clientId, leadId: lead.id, quando, origem: "aquila", vendedorId: lead.vendedorId, carro: carro ?? lead.carroInteresse });
   }
+  if (AVISO_DO_STATUS[status] && lead.iaAtiva && lead.vendedorId) { const id = lead.id; after(() => avisarVendedor(id, "a Áquila passou o lead")); }
   await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
   return NextResponse.json({ ok: true });
 }

@@ -2,6 +2,7 @@ import { NextResponse, after } from "next/server";
 import { configDaLoja } from "@/lib/loja/config";
 import { atenderComIa, proximoVendedor } from "@/lib/loja/ia-atendente";
 import { lerConversa } from "@/lib/loja/leitor";
+import { avisarVendedor } from "@/lib/loja/repasse";
 import { respostaDeConfirmacao } from "@/lib/loja/visitas";
 import { prisma } from "@/lib/prisma";
 
@@ -45,7 +46,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const conf = cfg.rodizio ? await prisma.lojaConfig.findUnique({ where: { clientId: w.clientId }, select: { ultimoVendedorId: true } }) : null;
     const vendedorId = cfg.rodizio ? await proximoVendedor(w.clientId, conf?.ultimoVendedorId ?? null) : null;
     if (vendedorId) await prisma.lojaConfig.upsert({ where: { clientId: w.clientId }, create: { clientId: w.clientId, ultimoVendedorId: vendedorId }, update: { ultimoVendedorId: vendedorId } });
-    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: nome.slice(0, 120), telefone, origem: "whatsapp", vendedorId, iaAtiva: cfg.iaAtende } });
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: nome.slice(0, 120), telefone, origem: "whatsapp", vendedorId, iaAtiva: cfg.iaAtende, atribuidoEm: vendedorId ? new Date() : null } });
+    if (vendedorId && !cfg.iaAtende) { const id = lead.id; after(() => avisarVendedor(id)); }
   }
   // Eco do que o próprio app/IA mandou (a Z-API devolve como "fromMe"): já está guardado, ignora.
   if (deLoja) {

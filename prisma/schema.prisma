@@ -2642,6 +2642,9 @@ model LojaLead {
   /// Ficha do cliente preenchida sozinha a partir da conversa (cpf, nascimento, email, cidade, pagamento, entrada, troca…).
   ficha            Json?
   lidoPelaIaEm     DateTime?
+  /// Quando o lead caiu pro vendedor atual (o repasse conta daqui) e por quem ele já passou sem ser atendido.
+  atribuidoEm      DateTime?
+  repassadoDe      Json?
   visitas          LojaVisita[]
   criadoEm         DateTime           @default(now())
   atualizadoEm     DateTime           @default(now()) @updatedAt
@@ -2699,6 +2702,9 @@ model LojaConfig {
   rodizio          Boolean  @default(true)
   /// Pedir confirmação da visita (véspera) e lembrar (2h antes) pelo WhatsApp da loja.
   confirmarVisitas Boolean  @default(false)
+  /// Repasse: vendedor não assumiu/respondeu em N minutos → próximo vendedor (0 = desligado). Só em horário comercial (8h–20h) se repasseHorario.
+  repasseMin       Int      @default(0)
+  repasseHorario   Boolean  @default(true)
   /// Comissão padrão do vendedor, que entra sozinha como custo de cada carro: nenhuma | valor (centavos) | pct (centésimos de %, 150 = 1,5%).
   comissaoTipo     String   @default("nenhuma")
   comissaoValor    Int      @default(0)

@@ -6,7 +6,7 @@ import { salvarAjustesDaLoja } from "@/lib/actions/loja";
 import { CORES_DE_ETAPA, ETAPAS_FIXAS, type Etapa } from "@/lib/loja/crm";
 import { BANCOS_DA_SIMULACAO, type Acordo } from "@/lib/loja/acordos";
 
-type Inicial = { etapas: Etapa[]; retornoPct: number; acordos: Record<string, Acordo>; iaAtende: boolean; rodizio: boolean; assinar: boolean; confirmarVisitas: boolean; comissao: { tipo: "nenhuma" | "valor" | "pct"; valor: number } };
+type Inicial = { etapas: Etapa[]; retornoPct: number; acordos: Record<string, Acordo>; iaAtende: boolean; rodizio: boolean; assinar: boolean; confirmarVisitas: boolean; repasseMin: number; repasseHorario: boolean; comissao: { tipo: "nenhuma" | "valor" | "pct"; valor: number } };
 const campo = "w-full px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 const bloco = "rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-col gap-3";
 
@@ -56,6 +56,14 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
       <section className={bloco}>
         <h2 className="font-bold text-lg">Atendimento</h2>
         <Chave on={f.rodizio} set={(v) => setF({ ...f, rodizio: v })} titulo="Rodízio de leads" sub={vendedores.length ? `Cada lead novo do WhatsApp vai pro próximo vendedor (${vendedores.join(", ")}), que recebe o aviso no app.` : "Cadastre vendedores pra usar o rodízio."} />
+        <div className="flex flex-col gap-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3">
+          <p className="text-sm font-bold">Repasse de lead <span className="font-normal text-xs text-zinc-500">— vendedor não atendeu a tempo, o lead vai pro próximo</span></p>
+          <div className="flex flex-wrap gap-1.5">
+            {[0, 5, 10, 15, 30, 60].map((m) => <button key={m} type="button" onClick={() => setF({ ...f, repasseMin: m })} className={`text-sm font-semibold px-3 py-1.5 rounded-lg border ${f.repasseMin === m ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{m ? `${m} min` : "Desligado"}</button>)}
+          </div>
+          {f.repasseMin > 0 && <p className="text-xs text-zinc-500">Se o vendedor não <b>assumir</b> nem <b>responder</b> o lead novo em {f.repasseMin} minutos, ele passa pro próximo vendedor (que recebe o aviso), e assim por diante. Se ninguém pegar, o dono é avisado.</p>}
+          {f.repasseMin > 0 && <Chave on={f.repasseHorario} set={(v) => setF({ ...f, repasseHorario: v })} titulo="Só em horário comercial (8h às 20h)" sub="Lead que chega de madrugada espera a loja abrir antes de começar a contar." />}
+        </div>
         <Chave on={f.iaAtende} set={(v) => setF({ ...f, iaAtende: v })} titulo="IA faz o primeiro atendimento" sub="A IA responde o cliente na hora, manda foto e preço do estoque, e passa pro vendedor quando o cliente quer visitar, simular ou negociar. Para sozinha quando alguém da loja responde." />
         <Chave on={f.confirmarVisitas} set={(v) => setF({ ...f, confirmarVisitas: v })} titulo="Confirmar visitas pelo WhatsApp" sub="Na véspera a loja pergunta &quot;posso confirmar sua visita amanhã às 15h?&quot; e 2h antes manda um lembrete. Se o cliente responder que não vem, o vendedor é avisado. (Se a loja usa a Áquila pra isso, deixe desligado.)" />
         <Chave on={f.assinar} set={(v) => setF({ ...f, assinar: v })} titulo="Assinar mensagens com o nome do vendedor" sub="O cliente vê &quot;Carlos:&quot; em cima da mensagem." />

@@ -366,7 +366,7 @@ export async function mensagensDoChat(id: string, depoisDe?: string | null) {
 
 // ── Ajustes da loja (só o dono) ─────────────────────────────────────────────
 
-export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean; confirmarVisitas?: boolean; comissao?: { tipo: string; valor: number } }) {
+export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean; confirmarVisitas?: boolean; repasseMin?: number; repasseHorario?: boolean; comissao?: { tipo: string; valor: number } }) {
   const l = await exigirLojista();
   if (!l.ehDono) return { ok: false as const, erro: "Só o dono mexe nos ajustes." };
   const { etapasDe } = await import("@/lib/loja/crm");
@@ -374,7 +374,7 @@ export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: strin
   // ids novos viram slug; etapas que somem levam os leads delas pra "novo" (nada some do funil).
   const etapas = etapasDe((Array.isArray(d.etapas) ? d.etapas : []).slice(0, 15).map((e) => ({ ...e, id: /^[a-z0-9_]{2,30}$/.test(e.id) ? e.id : `e_${Math.random().toString(36).slice(2, 8)}` })));
   const ids = etapas.map((e) => e.id);
-  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio, confirmarVisitas: !!d.confirmarVisitas,
+  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio, confirmarVisitas: !!d.confirmarVisitas, repasseMin: Math.max(0, Math.min(240, Math.round(Number(d.repasseMin) || 0))), repasseHorario: d.repasseHorario !== false,
     comissaoTipo: ["valor", "pct"].includes(d.comissao?.tipo ?? "") ? d.comissao!.tipo : "nenhuma",
     comissaoValor: Math.max(0, Math.min(d.comissao?.tipo === "pct" ? 2000 : 10_000_000, Math.round(Number(d.comissao?.valor) || 0))) };
   await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, ...dados }, update: dados });
@@ -396,8 +396,13 @@ export async function assumirLead(id: string) {
 }
 
 /** Pro sininho do app: quantas mensagens não lidas e quais leads chegaram pra mim. */
+const ultimoRepasse = new Map<string, number>();
 export async function avisosDaLoja() {
   const l = await exigirLojista();
+  if (Date.now() - (ultimoRepasse.get(l.clientId) ?? 0) > 60_000) {
+    ultimoRepasse.set(l.clientId, Date.now());
+    await (await import("@/lib/loja/repasse")).rodarRepasse(l.clientId).catch(() => 0);
+  }
   const where = { clientId: l.clientId, naoLidas: { gt: 0 }, ...(l.ehDono ? {} : { OR: [{ vendedorId: l.id }, { vendedorId: null }] }) };
   const [soma, ultimo] = await Promise.all([
     prisma.lojaLead.aggregate({ where, _sum: { naoLidas: true } }),

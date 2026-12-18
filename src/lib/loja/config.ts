@@ -15,6 +15,8 @@ export async function configDaLoja(clientId: string) {
     iaAtende: c?.iaAtende ?? false,
     rodizio: c?.rodizio ?? true,
     confirmarVisitas: c?.confirmarVisitas ?? false,
+    repasseMin: c?.repasseMin ?? 0,
+    repasseHorario: c?.repasseHorario ?? true,
     comissao: { tipo: (["valor", "pct"].includes(c?.comissaoTipo ?? "") ? c!.comissaoTipo : "nenhuma") as Comissao["tipo"], valor: c?.comissaoValor ?? 0 } satisfies Comissao,
     despesasFixas: despesasFixasDe(c?.despesasFixas),
   };

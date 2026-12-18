@@ -31,24 +31,24 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
     });
   };
   return (
-    <section className="rounded-3xl border border-orange-500/40 bg-surface p-4 sm:p-5 flex flex-col gap-3 shadow-sm">
+    <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-sm">
       <h2 className="font-bold">💬 Pergunte ao Falcão</h2>
       {msgs.length === 0 && <p className="text-sm text-foreground-muted">Oi, {nome.split(" ")[0]}! Eu olho o seu estoque todo dia. Pergunta o que quiser — ou toca numa sugestão:</p>}
       <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
         {msgs.map((m, i) => (
-          <div key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.de === "eu" ? "self-end bg-orange-600 text-white rounded-br-md" : "self-start bg-surface-muted rounded-bl-md"}`}><Texto t={m.texto} /></div>
+          <div key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.de === "eu" ? "self-end bg-black text-white rounded-br-md" : "self-start bg-surface-muted rounded-bl-md"}`}><Texto t={m.texto} /></div>
         ))}
         {pend && <div className="self-start rounded-2xl px-3.5 py-2.5 text-sm bg-surface-muted inline-flex gap-2 items-center"><Loader2 size={14} className="animate-spin" /> 🦅 olhando o estoque…</div>}
         <div ref={fim} />
       </div>
       {msgs.length === 0 && (
         <div className="flex flex-wrap gap-2">
-          {SUGESTOES.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="text-left text-xs px-3 py-2 rounded-full border border-orange-500/40 bg-orange-500/5 hover:bg-orange-500/15">{s}</button>)}
+          {SUGESTOES.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="text-left text-xs px-3 py-2 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-400/10">{s}</button>)}
         </div>
       )}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: qual carro baixo o preço primeiro?" className="flex-1 px-4 py-3 rounded-xl border border-border bg-background text-base sm:text-sm" />
-        <button disabled={pend || !texto.trim()} aria-label="Enviar" className="px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white disabled:opacity-50"><Send size={18} /></button>
+        <button disabled={pend || !texto.trim()} aria-label="Enviar" className="px-4 rounded-xl bg-yellow-400 text-black disabled:opacity-50"><Send size={18} /></button>
       </form>
     </section>
   );

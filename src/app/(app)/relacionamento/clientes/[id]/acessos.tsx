@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ativarLojista, criarAcessoDaLoja, novaSenhaDoLojista } from "@/lib/actions/loja";
+import { ativarLojista, criarAcessoDaLoja, novaSenhaDoLojista, salvarNomeNoApp } from "@/lib/actions/loja";
 
 export interface AcessoNaTela { id: string; nome: string; email: string; papel: string; ativo: boolean; ultimoAcesso: string | null }
 
 const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm";
 
 /** Acessos do app da loja (Falcão): a equipe cria o do dono e dos vendedores; a senha provisória aparece uma vez. */
-export function AcessosDaLoja({ clientId, acessos }: { clientId: string; acessos: AcessoNaTela[] }) {
+export function AcessosDaLoja({ clientId, acessos, nomeNoApp }: { clientId: string; acessos: AcessoNaTela[]; nomeNoApp: string }) {
+  const [nome, setNome] = useState(nomeNoApp);
   const [f, setF] = useState({ nome: "", email: "", whatsapp: "", papel: "dono" as "dono" | "vendedor" });
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [pend, start] = useTransition();
@@ -18,6 +19,10 @@ export function AcessosDaLoja({ clientId, acessos }: { clientId: string; acessos
 
   return (
     <div className="flex flex-col gap-3">
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); start(async () => { await salvarNomeNoApp(clientId, nome); setMsg({ tipo: "ok", texto: "Nome da loja no app salvo." }); }); }}>
+        <input className={campo} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome da loja no app (ex.: R2 Multimarcas)" />
+        <button disabled={pend} className="px-3 rounded-xl border border-border text-sm font-semibold shrink-0">Salvar</button>
+      </form>
       {acessos.length === 0 && <p className="text-sm text-foreground-muted">Nenhum acesso ainda. Crie o do dono primeiro.</p>}
       {acessos.map((a) => (
         <div key={a.id} className={`flex items-center gap-2 flex-wrap rounded-xl border border-border p-2.5 text-sm ${a.ativo ? "" : "opacity-50"}`}>

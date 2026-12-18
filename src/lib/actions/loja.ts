@@ -89,3 +89,11 @@ export async function perguntarFalcao(pergunta: string, historico: { de: "eu" | 
     return { ok: false, erro: "O Falcão não conseguiu responder agora. Tenta de novo em instantes." };
   }
 }
+
+/** O nome da loja como aparece no app (ex.: "R2 Multimarcas"). */
+export async function salvarNomeNoApp(clientId: string, nome: string) {
+  await podeGerenciar();
+  await prisma.client.update({ where: { id: clientId }, data: { nomeNoApp: String(nome ?? "").trim().slice(0, 80) || null } });
+  revalidatePath(`/relacionamento/clientes/${clientId}`);
+  return { ok: true };
+}

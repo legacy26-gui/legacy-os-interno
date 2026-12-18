@@ -2,6 +2,7 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/loja/falcao";
 import { BotaoSair } from "./formularios";
 import { ConversaComFalcao } from "./conversa";
+import { recadosDoFalcao } from "@/lib/loja/recado";
 
 export const metadata = { title: "Falcão — Painel" };
 
@@ -22,6 +23,8 @@ export default async function PainelDoFalcao() {
   const p = await painelDoFalcao(l.clientId);
   const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b));
   const urgentes = estrategias.filter((c) => c.estrategia!.tom === "urgente").length;
+  const recados = recadosDoFalcao(p, l.ehDono);
+  const nomeLoja = l.client.nomeNoApp || l.client.companyName;
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
 
   const estoque: Card[] = [
@@ -48,34 +51,48 @@ export default async function PainelDoFalcao() {
   ];
 
   return (
-    <div className="min-h-dvh bg-zinc-50 dark:bg-zinc-950">
-      {/* Cabeçalho: a loja + o briefing do dia do Falcão */}
-      <header className="relative overflow-hidden bg-zinc-950 text-white">
-        <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:32px_32px]" aria-hidden />
-        <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-orange-600/30 blur-3xl" aria-hidden />
-        <div className="relative max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-7 flex flex-col lg:flex-row lg:items-end gap-5 lg:gap-10">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.25em] uppercase text-orange-400">
-              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-orange-500 text-zinc-950 text-sm">🦅</span> Falcão
-              <span className="text-white/30">·</span><span className="text-white/50 tracking-normal normal-case font-medium">{hoje}</span>
+    <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950">
+      {/* Cabeçalho: preto com detalhe amarelo Legacy */}
+      <header className="bg-black text-white border-b-2 border-yellow-400">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-400 text-black flex items-center justify-center text-3xl shrink-0" aria-hidden>🦅</div>
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold tracking-[0.3em] uppercase text-yellow-400">Falcão <span className="text-white/30 tracking-normal font-medium normal-case">· {hoje}</span></p>
+              <h1 className="text-2xl sm:text-4xl font-black tracking-tight truncate">{nomeLoja}</h1>
+              <p className="text-sm text-white/50">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tight mt-2 truncate">{l.client.companyName}</h1>
-            <p className="text-sm text-white/50 mt-1">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
           </div>
-          <div className="lg:w-[460px] rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur p-4">
-            <p className="text-[11px] uppercase tracking-widest text-white/40 font-semibold mb-2">Briefing de hoje</p>
-            <ul className="text-sm flex flex-col gap-1.5">
-              <li>{urgentes ? <><b className="text-red-400">{urgentes} carro(s)</b> pedindo ação urgente</> : <span className="text-emerald-400">Nenhum carro em situação urgente</span>}</li>
-              <li><b className="text-orange-300">{p.saidas30}</b> saídas nos últimos 30 dias{p.giroMedio !== null && <> · giro médio de <b className="text-orange-300">{p.giroMedio} dias</b></>}</li>
-              {p.maisVendidos[0] && <li>O que mais vende aqui: <b className="text-orange-300">{p.maisVendidos[0].modelo}</b></li>}
-              {p.fipeCaiu.length > 0 && <li><b className="text-red-400">{p.fipeCaiu.length}</b> carro(s) com FIPE em queda</li>}
-            </ul>
+          <div className="flex gap-2 sm:gap-3 overflow-x-auto [scrollbar-width:none]">
+            {[
+              { n: urgentes, r: "urgentes", cor: urgentes ? "text-red-400" : "text-white" },
+              { n: p.saidas30, r: "saídas / 30 dias", cor: "text-yellow-400" },
+              { n: p.giroMedio ?? "—", r: "dias de giro", cor: "text-yellow-400" },
+            ].map((x) => (
+              <div key={x.r} className="rounded-xl bg-white/[0.06] px-4 py-2.5 min-w-[104px] shrink-0">
+                <p className={`text-2xl font-black tabular-nums ${x.cor}`}>{x.n}</p>
+                <p className="text-[11px] text-white/50">{x.r}</p>
+              </div>
+            ))}
           </div>
         </div>
       </header>
 
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
         <main className="flex flex-col gap-6 min-w-0">
+          {recados.length > 0 && (
+            <section className="rounded-2xl bg-black text-white p-4 sm:p-5 flex flex-col gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-widest text-yellow-400">🦅 Recado do Falcão</h2>
+              <div className="grid md:grid-cols-2 gap-3">
+                {recados.map((x) => (
+                  <div key={x.titulo} className={`rounded-xl p-3.5 border-l-4 bg-white/[0.05] ${x.tipo === "puxao" ? "border-red-500" : x.tipo === "elogio" ? "border-emerald-400" : "border-yellow-400"}`}>
+                    <p className="font-bold text-sm">{x.tipo === "puxao" ? "😤 " : x.tipo === "elogio" ? "👏 " : "💡 "}{x.titulo}</p>
+                    <p className="text-sm text-white/75 mt-1 leading-relaxed">{x.texto}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <Grupo titulo="Estoque" cards={estoque} />
           <Grupo titulo={l.ehDono ? "Tráfego pago · este mês" : "Tráfego · este mês"} cards={trafego} />
           <Grupo titulo="Alertas" cards={alertas} />
@@ -165,15 +182,16 @@ export default async function PainelDoFalcao() {
 const ordem = (c: CarroDoFalcao) => ({ urgente: 0, atencao: 1, destaque: 2, ok: 3 })[c.estrategia?.tom ?? "ok"] * 1000 - c.dias;
 
 function Grupo({ titulo, cards }: { titulo: string; cards: Card[] }) {
+  const cols = cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : cards.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-xs font-semibold uppercase tracking-widest text-foreground-muted">{titulo}</h2>
-      <div className={`grid grid-cols-2 ${cards.length >= 4 ? "xl:grid-cols-4" : cards.length === 3 ? "xl:grid-cols-3" : "xl:grid-cols-2"} gap-2 sm:gap-3`}>
-        {cards.map((c) => (
-          <div key={c.rotulo} className="rounded-2xl border border-border bg-surface p-3.5 sm:p-4 flex flex-col gap-1 min-w-0">
-            <p className="text-xs font-semibold text-foreground-muted">{c.rotulo}</p>
-            <p className={`text-xl sm:text-2xl font-black tabular-nums tracking-tight leading-tight break-words ${c.destaque === "ruim" ? "text-red-600 dark:text-red-400" : c.destaque === "bom" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{c.valor}</p>
-            <p className="text-[11px] leading-snug text-foreground-muted">{c.explica}</p>
+    <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
+      <h2 className="px-4 sm:px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] bg-zinc-100 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2"><span className="w-1.5 h-4 rounded-full bg-yellow-400" aria-hidden />{titulo}</h2>
+      <div className={`grid grid-cols-2 ${cols}`}>
+        {cards.map((c, i) => (
+          <div key={c.rotulo} className={`p-4 sm:p-5 flex flex-col gap-1 min-w-0 border-zinc-200 dark:border-zinc-800 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : "lg:border-l-0"}`}>
+            <p className="text-xs font-semibold text-zinc-500">{c.rotulo}</p>
+            <p className={`text-2xl sm:text-[28px] font-black tabular-nums tracking-tight leading-none mt-1 ${c.destaque === "ruim" ? "text-red-600 dark:text-red-400" : c.destaque === "bom" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{c.valor}</p>
+            <p className="text-[11px] leading-snug text-zinc-500 mt-1">{c.explica}</p>
           </div>
         ))}
       </div>

@@ -80,7 +80,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
           </section>
           <section className={bloco}>
             <h2 className="font-bold">🦅 App da loja (Falcão)</h2>
-            <AcessosDaLoja clientId={c.id} acessos={acessos.map((a) => ({ id: a.id, nome: a.nome, email: a.email, papel: a.papel, ativo: a.ativo, ultimoAcesso: a.ultimoAcessoEm ? br(a.ultimoAcessoEm) : null }))} />
+            <AcessosDaLoja clientId={c.id} nomeNoApp={c.nomeNoApp ?? ""} acessos={acessos.map((a) => ({ id: a.id, nome: a.nome, email: a.email, papel: a.papel, ativo: a.ativo, ultimoAcesso: a.ultimoAcessoEm ? br(a.ultimoAcessoEm) : null }))} />
           </section>
           <section className={bloco}>
             <h2 className="font-bold">📅 Próximos compromissos</h2>

@@ -42,7 +42,7 @@ export const exigirLojista = cache(async () => {
   if (!s) redirect("/loja/entrar");
   const l = await prisma.lojista.findUnique({
     where: { id: s.lojistaId },
-    select: { id: true, nome: true, email: true, papel: true, ativo: true, trocarSenha: true, clientId: true, client: { select: { companyName: true, city: true } } },
+    select: { id: true, nome: true, email: true, papel: true, ativo: true, trocarSenha: true, clientId: true, client: { select: { companyName: true, nomeNoApp: true, city: true } } },
   });
   if (!l || !l.ativo) redirect("/loja/entrar");
   return { ...l, ehDono: l.papel === "dono" };

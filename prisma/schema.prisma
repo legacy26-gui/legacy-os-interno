@@ -746,6 +746,8 @@ model Client {
   donoAniversario DateTime? @db.Date
   /// Encantamento: outras datas da loja/dono que se repetem todo ano: [{ rotulo, data: "AAAA-MM-DD" }].
   datasEspeciais  Json?
+  /// Nome da loja como aparece no app do lojista (Falcão), ex.: "R2 Multimarcas". Vazio = companyName.
+  nomeNoApp       String?
   lojaAniversario DateTime? @db.Date
   @@map("clients")
   estoqueDaLoja EstoqueDaLoja?

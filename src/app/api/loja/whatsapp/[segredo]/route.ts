@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { configDaLoja } from "@/lib/loja/config";
+import { atenderComIa, proximoVendedor } from "@/lib/loja/ia-atendente";
 import { prisma } from "@/lib/prisma";
 
 // ESPELHAMENTO DO WHATSAPP DA LOJA no CRM (Legacy One). A Z-API da loja manda cada mensagem pra cá
@@ -36,7 +38,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   if (!lead) {
     if (deLoja) return NextResponse.json({ ok: true }); // a loja escreveu pra alguém que não é lead: não cria
     const nome = (typeof c.senderName === "string" && c.senderName.trim()) || (typeof c.chatName === "string" && c.chatName.trim()) || `Cliente ${telefone.slice(-4)}`;
-    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: nome.slice(0, 120), telefone, origem: "whatsapp" } });
+    // Lead novo: rodízio entre os vendedores (se ligado) e IA no primeiro atendimento (se ligada).
+    const cfg = await configDaLoja(w.clientId);
+    const conf = cfg.rodizio ? await prisma.lojaConfig.findUnique({ where: { clientId: w.clientId }, select: { ultimoVendedorId: true } }) : null;
+    const vendedorId = cfg.rodizio ? await proximoVendedor(w.clientId, conf?.ultimoVendedorId ?? null) : null;
+    if (vendedorId) await prisma.lojaConfig.upsert({ where: { clientId: w.clientId }, create: { clientId: w.clientId, ultimoVendedorId: vendedorId }, update: { ultimoVendedorId: vendedorId } });
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: nome.slice(0, 120), telefone, origem: "whatsapp", vendedorId, iaAtiva: cfg.iaAtende } });
+  }
+  // Eco do que o próprio app/IA mandou (a Z-API devolve como "fromMe"): já está guardado, ignora.
+  if (deLoja) {
+    const limpo = texto.replace(/^\*[^*]+:\*\n/, "");
+    const eco = await prisma.lojaLeadMensagem.findFirst({ where: { leadId: lead.id, de: "loja", via: { in: ["whatsapp", "ia"] }, criadoEm: { gte: new Date(Date.now() - 3 * 60_000) }, OR: [{ texto }, { texto: limpo }, ...(c.image ? [{ midiaTipo: "imagem" }] : []), ...(c.audio ? [{ midiaTipo: "audio" }] : [])] }, select: { id: true } });
+    if (eco) return NextResponse.json({ ok: true });
   }
   const externoId = typeof c.messageId === "string" ? `${w.clientId}:${c.messageId}` : null;
   try {
@@ -44,7 +57,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   } catch {
     return NextResponse.json({ ok: true }); // mesma mensagem duas vezes (Z-API reenviou): ignora
   }
-  await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), ...(deLoja ? { naoLidas: 0, ...(lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } : { naoLidas: { increment: 1 } }) } });
+  // Alguém da loja respondeu pelo celular: a IA sai da conversa.
+  await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), ...(deLoja ? { naoLidas: 0, iaAtiva: false, ...(lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } : { naoLidas: { increment: 1 } }) } });
+  if (!deLoja && lead.iaAtiva) { const id = lead.id; after(() => atenderComIa(id).catch(() => {})); }
   await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
   return NextResponse.json({ ok: true });
 }

@@ -100,9 +100,11 @@ export async function salvarNomeNoApp(clientId: string, nome: string) {
 }
 
 /** Simulação de financiamento (teste até a Credere): registra pra cobrança (R$ 1 por simulação). */
-export async function simularFinanciamento(d: { clienteNome: string; cpf: string; nascimento: string; telefone: string; valorCents: number; entradaCents: number; prazo: number; consentiu: boolean; leadId?: string | null }) {
+export async function simularFinanciamento(d: { clienteNome: string; cpf: string; nascimento: string; telefone: string; valorCents: number; entradaCents: number; prazo: number; consentiu: boolean; leadId?: string | null; retornoPct?: number | null }) {
   const l = await exigirLojista();
-  const { simularTeste, PRAZOS, CUSTO_POR_SIMULACAO_CENTS } = await import("@/lib/loja/simulacao");
+  const { simularTeste, comRetorno, PRAZOS, CUSTO_POR_SIMULACAO_CENTS } = await import("@/lib/loja/simulacao");
+  const cfg = await (await import("@/lib/loja/config")).configDaLoja(l.clientId);
+  const retornoPct = Math.max(0, Math.min(6, d.retornoPct === undefined || d.retornoPct === null ? cfg.retornoPct : Number(d.retornoPct) || 0));
   const cpf = String(d.cpf ?? "").replace(/\D/g, "");
   if (cpf.length !== 11) return { ok: false as const, erro: "CPF precisa ter 11 números." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.nascimento ?? ""))) return { ok: false as const, erro: "Informe a data de nascimento." };
@@ -112,9 +114,9 @@ export async function simularFinanciamento(d: { clienteNome: string; cpf: string
   if (!(valor >= 500_000)) return { ok: false as const, erro: "Informe o valor do carro." };
   if (entrada >= valor) return { ok: false as const, erro: "A entrada é maior que o valor do carro." };
   const prazo = (PRAZOS as readonly number[]).includes(Number(d.prazo)) ? Number(d.prazo) : 48;
-  const resultado = simularTeste({ cpf, valorCents: valor, entradaCents: entrada, prazo });
+  const resultado = simularTeste({ cpf, valorCents: valor, entradaCents: entrada, prazo }).map((r) => comRetorno(r, retornoPct, cfg.acordos[r.banco]));
   await prisma.lojaSimulacao.create({
-    data: { clientId: l.clientId, lojistaId: l.id, leadId: d.leadId || null, clienteNome: String(d.clienteNome ?? "").slice(0, 120) || null, cpfFinal: cpf.slice(-3), valorCents: valor, entradaCents: entrada, prazo, resultado: resultado as never, teste: true, custoCents: CUSTO_POR_SIMULACAO_CENTS, consentimentoEm: new Date() },
+    data: { clientId: l.clientId, lojistaId: l.id, leadId: d.leadId || null, clienteNome: String(d.clienteNome ?? "").slice(0, 120) || null, cpfFinal: cpf.slice(-3), valorCents: valor, entradaCents: entrada, prazo, resultado: resultado as never, teste: true, custoCents: CUSTO_POR_SIMULACAO_CENTS, retornoPct, consentimentoEm: new Date() },
   });
   // No CRM: a simulação vira nota na conversa do lead e o lead vai pra "Proposta / simulação".
   if (d.leadId) {
@@ -185,7 +187,7 @@ export async function criarLead(d: { nome: string; telefone: string; origem: str
   if (nome.length < 2) return { ok: false as const, erro: "Escreva o nome do cliente." };
   const { ORIGENS } = await import("@/lib/loja/crm");
   const lead = await prisma.lojaLead.create({
-    data: { clientId: l.clientId, nome, telefone: String(d.telefone ?? "").replace(/\D/g, "") || null, origem: ORIGENS[d.origem] ? d.origem : "loja", carroInteresse: String(d.carroInteresse ?? "").trim().slice(0, 150) || null, valorCents: Number(d.valorCents) || null, vendedorId: l.ehDono ? null : l.id },
+    data: { clientId: l.clientId, nome, telefone: String(d.telefone ?? "").replace(/\D/g, "") || null, origem: ORIGENS[d.origem] ? d.origem : "loja", carroInteresse: String(d.carroInteresse ?? "").trim().slice(0, 150) || null, valorCents: Number(d.valorCents) || null, vendedorId: l.id },
   });
   revalidatePath("/loja/crm");
   return { ok: true as const, id: lead.id };
@@ -193,8 +195,9 @@ export async function criarLead(d: { nome: string; telefone: string; origem: str
 
 export async function moverLead(id: string, etapa: string, motivoPerda?: string | null) {
   const x = await leadDoLojista(id);
-  const { ehEtapa } = await import("@/lib/loja/crm");
-  if (!x || !ehEtapa(etapa)) return { ok: false };
+  if (!x) return { ok: false };
+  const { etapas } = await (await import("@/lib/loja/config")).configDaLoja(x.l.clientId);
+  if (!etapas.some((e) => e.id === etapa)) return { ok: false };
   await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { etapa, motivoPerda: etapa === "perdido" ? String(motivoPerda ?? "").slice(0, 120) || x.lead.motivoPerda : null, vendedorId: x.lead.vendedorId ?? (x.l.ehDono ? null : x.l.id) } });
   revalidatePath("/loja/crm");
   revalidatePath(`/loja/crm/${id}`);
@@ -310,7 +313,7 @@ export async function enviarNoChat(id: string, d: { texto?: string; imagem?: str
       externoId: r.ok && r.id ? `${x.l.clientId}:${r.id}` : null,
     },
   });
-  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? x.l.id } });
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? x.l.id, iaAtiva: false } });
   revalidatePath(`/loja/conversas/${id}`);
   return { ok: true as const, enviado: r.ok, aviso: r.ok ? null : r.erro };
 }
@@ -326,4 +329,42 @@ export async function mensagensDoChat(id: string, depoisDe?: string | null) {
   if (x.lead.naoLidas) await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { naoLidas: 0 } });
   const autores = new Map((await prisma.lojista.findMany({ where: { clientId: x.l.clientId }, select: { id: true, nome: true } })).map((a) => [a.id, a.nome.split(" ")[0]]));
   return ms.map((m) => ({ id: m.id, de: m.de, texto: m.texto, via: m.via, midiaUrl: m.midiaUrl, midiaTipo: m.midiaTipo, autor: m.autorId ? autores.get(m.autorId) ?? null : null, em: m.criadoEm.toISOString() }));
+}
+
+// ── Ajustes da loja (só o dono) ─────────────────────────────────────────────
+
+export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: string; cor: string }[]; retornoPct: number; acordos: Record<string, unknown>; iaAtende: boolean; rodizio: boolean; assinar: boolean }) {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false as const, erro: "Só o dono mexe nos ajustes." };
+  const { etapasDe } = await import("@/lib/loja/crm");
+  const { acordosDe } = await import("@/lib/loja/acordos");
+  // ids novos viram slug; etapas que somem levam os leads delas pra "novo" (nada some do funil).
+  const etapas = etapasDe((Array.isArray(d.etapas) ? d.etapas : []).slice(0, 15).map((e) => ({ ...e, id: /^[a-z0-9_]{2,30}$/.test(e.id) ? e.id : `e_${Math.random().toString(36).slice(2, 8)}` })));
+  const ids = etapas.map((e) => e.id);
+  const dados = { etapas: etapas as never, retornoPct: Math.max(0, Math.min(6, Number(d.retornoPct) || 0)), acordos: acordosDe(d.acordos) as never, iaAtende: !!d.iaAtende, rodizio: !!d.rodizio };
+  await prisma.lojaConfig.upsert({ where: { clientId: l.clientId }, create: { clientId: l.clientId, ...dados }, update: dados });
+  await prisma.lojaLead.updateMany({ where: { clientId: l.clientId, etapa: { notIn: ids } }, data: { etapa: "novo" } });
+  await prisma.lojaWhatsapp.updateMany({ where: { clientId: l.clientId }, data: { assinar: !!d.assinar } });
+  revalidatePath("/loja", "layout");
+  return { ok: true as const };
+}
+
+/** Vendedor pega pra si um lead sem dono. */
+export async function assumirLead(id: string) {
+  const x = await leadDoLojista(id);
+  if (!x) return { ok: false };
+  if (!x.lead.vendedorId) await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { vendedorId: x.l.id, iaAtiva: false } });
+  revalidatePath(`/loja/conversas/${id}`);
+  return { ok: true };
+}
+
+/** Pro sininho do app: quantas mensagens não lidas e quais leads chegaram pra mim. */
+export async function avisosDaLoja() {
+  const l = await exigirLojista();
+  const where = { clientId: l.clientId, naoLidas: { gt: 0 }, ...(l.ehDono ? {} : { OR: [{ vendedorId: l.id }, { vendedorId: null }] }) };
+  const [soma, ultimo] = await Promise.all([
+    prisma.lojaLead.aggregate({ where, _sum: { naoLidas: true } }),
+    prisma.lojaLead.findFirst({ where, orderBy: { ultimaMensagemEm: { sort: "desc", nulls: "last" } }, select: { id: true, nome: true, ultimaMensagemEm: true, mensagens: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true } } } }),
+  ]);
+  return { naoLidas: soma._sum.naoLidas ?? 0, ultimo: ultimo ? { id: ultimo.id, nome: ultimo.nome, texto: ultimo.mensagens[0]?.texto ?? "", em: ultimo.ultimaMensagemEm?.toISOString() ?? null } : null };
 }

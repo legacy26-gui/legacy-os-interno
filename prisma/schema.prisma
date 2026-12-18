@@ -755,6 +755,7 @@ model Client {
   artesDosCarros ArteDoCarro[]
   lojistas  Lojista[]
   lojaLeads      LojaLead[]
+  lojaConfig   LojaConfig?
   lojaWhatsapp   LojaWhatsapp?
   lojaAnuncios   LojaAnuncio[]
   lojaSimulacoes LojaSimulacao[]
@@ -2628,6 +2629,8 @@ model LojaLead {
   analiseIa        Json?
   ultimaMensagemEm DateTime?
   naoLidas         Int                @default(0)
+  /// A IA está fazendo o primeiro atendimento (desliga quando passa pro vendedor ou alguém responde).
+  iaAtiva          Boolean            @default(false)
   criadoEm         DateTime           @default(now())
   atualizadoEm     DateTime           @default(now()) @updatedAt
   mensagens        LojaLeadMensagem[]
@@ -2673,6 +2676,21 @@ model LojaWhatsapp {
   @@map("loja_whatsapp")
 }
 
+/// Configurações do app da loja (Legacy One): funil personalizado, retorno/acordos com bancos, rodízio e IA.
+model LojaConfig {
+  clientId         String   @id
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  etapas           Json?
+  retornoPct       Float    @default(0)
+  acordos          Json?
+  iaAtende         Boolean  @default(false)
+  rodizio          Boolean  @default(true)
+  ultimoVendedorId String?
+  atualizadoEm     DateTime @default(now()) @updatedAt
+
+  @@map("loja_config")
+}
+
 /// Integrador: um anúncio criado uma vez e mandado pros destinos (Instagram, Facebook, portais, tráfego).
 model LojaAnuncio {
   id          String   @id @default(cuid())
@@ -2709,6 +2727,7 @@ model LojaSimulacao {
   resultado       Json
   teste           Boolean  @default(true)
   custoCents      Int      @default(100)
+  retornoPct      Float    @default(0)
   consentimentoEm DateTime
   criadoEm        DateTime @default(now())
 

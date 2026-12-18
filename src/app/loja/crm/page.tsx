@@ -4,6 +4,7 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { ORIGENS } from "@/lib/loja/crm";
 import { CascaDaLoja, TopoDaTela } from "../casca";
 import { Funil, NovoLead } from "./funil";
+import { configDaLoja } from "@/lib/loja/config";
 
 export const metadata = { title: "CRM — Legacy One" };
 
@@ -31,6 +32,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ or
     take: 500,
   });
   const w = await prisma.lojaWhatsapp.findUnique({ where: { clientId: l.clientId }, select: { ultimoEventoEm: true } });
+  const { etapas } = await configDaLoja(l.clientId);
   const agora = agoraMs();
   const abertos = leads.filter((x) => !["vendido", "perdido"].includes(x.etapa));
   const vendidos = leads.filter((x) => x.etapa === "vendido").length;
@@ -54,6 +56,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ or
             </div>
           ))}
         </div>
+        {l.ehDono && <Link href="/loja/ajustes" className="self-end -mb-2 text-xs font-semibold text-zinc-500 hover:text-foreground">⚙️ Personalizar funil</Link>}
         {!w && <p className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">📱 O WhatsApp da loja ainda não está espelhado aqui. Peça pra equipe Legacy ligar — aí toda conversa vira lead sozinha.</p>}
         {origens.length > 1 && (
           <div className="flex gap-2 flex-wrap text-xs font-semibold">
@@ -61,7 +64,7 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ or
             {origens.map((o) => <Link key={o} href={`/loja/crm?origem=${o}`} className={`px-3 py-1.5 rounded-full border ${origem === o ? "bg-black text-yellow-400 border-black" : "border-zinc-300 dark:border-zinc-700"}`}>{ORIGENS[o] ?? o}</Link>)}
           </div>
         )}
-        <Funil leads={leads.map((x) => ({
+        <Funil etapas={etapas} leads={leads.map((x) => ({
           id: x.id, nome: x.nome, telefone: x.telefone, origem: x.origem, carro: x.carroInteresse, etapa: x.etapa, valorCents: x.valorCents, vendedor: x.vendedor?.nome.split(" ")[0] ?? null,
           ultima: x.ultimaMensagemEm ? quando(x.ultimaMensagemEm) : null, naoLidas: x.naoLidas,
           prox: x.proximoContato ? x.proximoContato.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : null,

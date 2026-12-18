@@ -5,7 +5,7 @@ import { MenuDaLoja } from "./menu";
 export async function CascaDaLoja({ children }: { children: React.ReactNode }) {
   const l = await exigirLojista();
   return (
-    <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950 lg:pl-60 pb-20 lg:pb-0">
+    <div className="casca-loja min-h-dvh bg-zinc-100 dark:bg-zinc-950 lg:pl-60 pb-20 lg:pb-0">
       <MenuDaLoja loja={l.client.nomeNoApp || l.client.companyName} nome={l.nome} papel={l.ehDono ? "Dono" : "Vendedor"} />
       {children}
     </div>

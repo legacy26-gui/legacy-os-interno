@@ -5,6 +5,7 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { ORIGENS } from "@/lib/loja/crm";
 import { CascaDaLoja, TopoDaTela } from "../../casca";
 import { TelaDoLead } from "./conversa";
+import { configDaLoja } from "@/lib/loja/config";
 
 export default async function Lead({ params }: { params: Promise<{ id: string }> }) {
   const l = await exigirLojista();
@@ -13,6 +14,7 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
   if (!lead || (!l.ehDono && lead.vendedorId && lead.vendedorId !== l.id)) notFound();
   if (lead.naoLidas) await prisma.lojaLead.update({ where: { id }, data: { naoLidas: 0 } });
   const vendedores = l.ehDono ? await prisma.lojista.findMany({ where: { clientId: l.clientId, ativo: true }, select: { id: true, nome: true } }) : null;
+  const { etapas } = await configDaLoja(l.clientId);
   const local = (d: Date | null) => (d ? new Date(d.getTime() - 3 * 3600_000).toISOString().slice(0, 16) : "");
   return (
     <CascaDaLoja>
@@ -21,7 +23,7 @@ export default async function Lead({ params }: { params: Promise<{ id: string }>
         <TelaDoLead
           id={lead.id} telefone={lead.telefone} etapa={lead.etapa} carro={lead.carroInteresse ?? ""} valor={lead.valorCents ? String(lead.valorCents / 100) : ""} prox={local(lead.proximoContato)}
           msgs={lead.mensagens.map((m) => ({ id: m.id, de: m.de, texto: m.texto, via: m.via, hora: m.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }))}
-          analise={(lead.analiseIa as never) ?? null} vendedores={vendedores} vendedorId={lead.vendedorId}
+          analise={(lead.analiseIa as never) ?? null} vendedores={vendedores} vendedorId={lead.vendedorId} etapas={etapas}
         />
       </div>
     </CascaDaLoja>

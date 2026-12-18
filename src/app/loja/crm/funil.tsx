@@ -4,13 +4,13 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Plus, X } from "lucide-react";
 import { criarLead, moverLead } from "@/lib/actions/loja";
-import { ETAPAS, ORIGENS, MOTIVOS_DE_PERDA } from "@/lib/loja/crm";
+import { ORIGENS, MOTIVOS_DE_PERDA, type Etapa } from "@/lib/loja/crm";
 
 export type LeadNoFunil = { id: string; nome: string; telefone: string | null; origem: string; carro: string | null; etapa: string; valorCents: number | null; vendedor: string | null; ultima: string | null; naoLidas: number; prox: string | null; atrasado: boolean; nota: number | null };
 const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const campo = "w-full px-3 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 
-export function Funil({ leads }: { leads: LeadNoFunil[] }) {
+export function Funil({ leads, etapas: ETAPAS }: { leads: LeadNoFunil[]; etapas: Etapa[] }) {
   const [lista, setLista] = useState(leads);
   const [sobre, setSobre] = useState<string | null>(null);
   const [perda, setPerda] = useState<string | null>(null);
@@ -49,7 +49,10 @@ export function Funil({ leads }: { leads: LeadNoFunil[] }) {
                     {x.nota !== null && <span className={`px-1.5 py-0.5 rounded ${x.nota >= 7 ? "bg-emerald-500/15 text-emerald-700" : x.nota >= 5 ? "bg-yellow-400/25 text-yellow-800" : "bg-red-500/15 text-red-600"}`}>atendimento {x.nota}/10</span>}
                     {x.prox && <span className={`px-1.5 py-0.5 rounded ${x.atrasado ? "bg-red-500/15 text-red-600" : "bg-sky-500/15 text-sky-700"}`}>⏰ {x.prox}</span>}
                   </div>
-                  <p className="text-[11px] text-zinc-500">{x.ultima ? `última msg ${x.ultima}` : "sem conversa ainda"}{x.vendedor ? ` · ${x.vendedor}` : ""}</p>
+                  <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+                    <span className="flex-1">{x.ultima ? `última msg ${x.ultima}` : "sem conversa ainda"}</span>
+                    <span className={`font-bold px-1.5 py-0.5 rounded ${x.vendedor ? "bg-black text-yellow-400" : "bg-zinc-100 dark:bg-zinc-700"}`}>👤 {x.vendedor ?? "sem vendedor"}</span>
+                  </div>
                   <select onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); }} onChange={(ev) => { ev.preventDefault(); if (ev.target.value) mover(x.id, ev.target.value); }} value="" className="lg:hidden text-xs rounded-lg border border-zinc-300 dark:border-zinc-600 bg-transparent px-2 py-1.5">
                     <option value="">Mover para…</option>
                     {ETAPAS.filter((y) => y.id !== x.etapa).map((y) => <option key={y.id} value={y.id}>{y.nome}</option>)}

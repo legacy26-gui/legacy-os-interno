@@ -62,7 +62,7 @@ export function CriadorDeAnuncio({ carros, loja }: { carros: CarroDoEstoque[]; l
         <textarea rows={7} className={campo} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="O que o cliente precisa saber do carro…" />
 
         <div className="flex flex-col gap-1 mt-2"><h2 className="font-bold">4. Onde publicar</h2><p className="text-xs text-zinc-500">Marque os canais. Um anúncio só, publicado em todos.</p></div>
-        {["Redes sociais", "Portais"].map((g) => (
+        {["Site", "Redes sociais", "Portais"].map((g) => (
           <div key={g} className="flex flex-col gap-2">
             <p className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">{g}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

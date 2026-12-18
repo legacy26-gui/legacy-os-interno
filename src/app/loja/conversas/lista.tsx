@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { ETAPAS } from "@/lib/loja/crm";
+import { configDaLoja } from "@/lib/loja/config";
 
 // A lista de conversas (estilo WhatsApp). Usada sozinha no celular e na coluna da esquerda no computador.
 const hora = (d: Date) => {
@@ -26,6 +26,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
     include: { mensagens: { orderBy: { criadoEm: "desc" }, take: 1, select: { texto: true, de: true } }, vendedor: { select: { nome: true } } },
     take: 200,
   });
+  const { etapas: ETAPAS } = await configDaLoja(l.clientId);
   const abas = [{ v: "", r: "Todas" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
   return (
     <div className="flex flex-col h-full bg-white dark:bg-zinc-900">

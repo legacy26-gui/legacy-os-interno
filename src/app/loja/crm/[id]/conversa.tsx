@@ -3,13 +3,14 @@
 import { useState, useTransition } from "react";
 import { Loader2, Send, Sparkles, StickyNote } from "lucide-react";
 import { analisarAtendimento, atualizarLead, moverLead, responderLead } from "@/lib/actions/loja";
-import { ETAPAS } from "@/lib/loja/crm";
+import type { Etapa } from "@/lib/loja/crm";
 
 type Msg = { id: string; de: string; texto: string; via: string; hora: string };
 type Analise = { nota: number; resumo: string; acertos: string[]; erros: string[]; proximoPasso: string; mensagemSugerida: string } | null;
 const campo = "w-full px-3 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400";
 
-export function TelaDoLead(p: { id: string; telefone: string | null; etapa: string; carro: string; valor: string; prox: string; msgs: Msg[]; analise: Analise; vendedores: { id: string; nome: string }[] | null; vendedorId: string | null }) {
+export function TelaDoLead(p: { id: string; telefone: string | null; etapa: string; carro: string; valor: string; prox: string; msgs: Msg[]; analise: Analise; vendedores: { id: string; nome: string }[] | null; vendedorId: string | null; etapas: Etapa[] }) {
+  const ETAPAS = p.etapas;
   const [texto, setTexto] = useState("");
   const [nota, setNota] = useState(false);
   const [etapa, setEtapa] = useState(p.etapa);

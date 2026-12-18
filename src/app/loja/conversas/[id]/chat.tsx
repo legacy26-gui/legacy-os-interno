@@ -3,10 +3,23 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
-import { enviarNoChat, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
+import { assumirLead, enviarNoChat, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
 
 type Msg = Awaited<ReturnType<typeof mensagensDoChat>>[number] & { pendente?: boolean; falhou?: string };
-type CarroDoEstoque = { id: string; titulo: string; precoCents: number | null; foto: string | null; ano: number | null };
+type CarroDoEstoque = { id: string; titulo: string; precoCents: number | null; foto: string | null; ano: number | null; url: string };
+
+// Acha no estoque o carro que o cliente quer, pelas palavras do "carro de interesse" (ou da última mensagem).
+function carroDoInteresse(carros: CarroDoEstoque[], texto: string): CarroDoEstoque | null {
+  const palavras = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+  if (!palavras.length) return null;
+  let melhor: CarroDoEstoque | null = null, nota = 0;
+  for (const c of carros) {
+    const t = c.titulo.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const n = palavras.filter((w) => t.includes(w)).length;
+    if (n > nota) { nota = n; melhor = c; }
+  }
+  return melhor;
+}
 
 const R = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const hora = (s: string) => new Date(s).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
@@ -32,7 +45,9 @@ async function comprimir(f: File): Promise<string> {
 }
 const paraDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 
-export function Chat(p: { id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[] }) {
+export function Chat(p: { id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[]; semDono: boolean }) {
+  const [semDono, setSemDono] = useState(p.semDono);
+  const [dispensado, setDispensado] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [painel, setPainel] = useState<null | "rapidas" | "carros" | "simular">(null);
@@ -97,7 +112,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
         <Link href="/loja/conversas" className="lg:hidden p-1 -ml-1" aria-label="Voltar"><ArrowLeft size={22} /></Link>
         <div className="min-w-0 flex-1">
           <p className="font-bold truncate">{p.nome}</p>
-          <p className="text-[11px] text-white/50 truncate">{p.telefone ? `+${p.telefone}` : "sem telefone"}{p.carro ? ` · 🚗 ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
+          <p className="text-[11px] text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · 🚗 ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
         </div>
         <Link href={`/loja/crm/${p.id}`} className="text-xs font-semibold text-yellow-400 shrink-0">Ficha</Link>
       </header>
@@ -115,7 +130,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
                 <p className="self-center max-w-[90%] text-center text-xs bg-yellow-100 dark:bg-yellow-400/15 text-yellow-900 dark:text-yellow-200 px-3 py-1.5 rounded-lg my-1">📝 {m.autor ? `${m.autor}: ` : ""}{corpo}</p>
               ) : (
                 <div className={`max-w-[85%] sm:max-w-[65%] rounded-xl px-2.5 py-1.5 shadow-sm text-[15px] ${minha ? "self-end bg-[#d9fdd3] dark:bg-emerald-900 rounded-tr-sm" : "self-start bg-white dark:bg-zinc-800 rounded-tl-sm"}`}>
-                  {minha && m.autor && <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{m.autor}</p>}
+                  {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "🤖 IA da loja" : m.autor}</p>}
                   {m.midiaUrl && (m.midiaTipo === "imagem" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <a href={m.midiaUrl} target="_blank" rel="noreferrer"><img src={m.midiaUrl} alt="" className="rounded-lg max-h-72 w-auto my-1" /></a>
@@ -133,6 +148,25 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
         })}
         <div ref={fim} />
       </div>
+
+      {/* O cliente pediu foto/vídeo: puxa do estoque e manda com um toque. */}
+      {(() => {
+        const ult = [...msgs].reverse().find((m) => m.de !== "nota");
+        if (!ult || ult.de !== "cliente" || dispensado === ult.id || !/\b(foto|fotos|imagem|imagens|v[ií]deo|v[ií]deos)\b/i.test(ult.texto)) return null;
+        const c = carroDoInteresse(p.carros, `${p.carro} ${ult.texto}`);
+        if (!c) return null;
+        const video = /v[ií]deo/i.test(ult.texto);
+        const legenda = `🚗 *${c.titulo}*${c.ano ? ` ${c.ano}` : ""}${c.precoCents ? `\n💰 ${R(c.precoCents)}` : ""}\n\n${video ? "Vídeo e todas as fotos aqui" : "Mais fotos aqui"}: ${c.url}`;
+        return (
+          <div className="bg-yellow-50 dark:bg-yellow-400/10 border-t border-yellow-300 dark:border-yellow-400/30 px-3 py-2 flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {c.foto ? <img src={c.foto} alt="" className="w-12 h-12 rounded-lg object-cover" /> : <span className="text-2xl">🚗</span>}
+            <p className="text-xs flex-1 min-w-0"><b>O cliente pediu {video ? "vídeo" : "foto"}.</b> <span className="block truncate text-zinc-600 dark:text-zinc-300">{c.titulo}</span></p>
+            <button onClick={() => { setDispensado(ult.id); if (c.foto) mandar({ imagem: c.foto, legenda }); else mandar({ texto: legenda }); }} className="text-xs font-bold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Mandar do estoque</button>
+            <button onClick={() => setDispensado(ult.id)} aria-label="Dispensar"><X size={16} /></button>
+          </div>
+        );
+      })()}
 
       {/* Gavetas: respostas rápidas, carros, simulação */}
       {painel && (
@@ -157,8 +191,14 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
         </div>
       )}
 
+      {semDono && (
+        <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center gap-3">
+          <p className="text-sm flex-1">Esse lead ainda <b>não tem vendedor</b>. Assuma pra conversar — depois ele fica só com você.</p>
+          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-bold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
+        </div>
+      )}
       {/* Barra de escrever */}
-      <div className="flex items-end gap-2 px-2 py-2 bg-[#f0f2f5] dark:bg-zinc-900 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <div className={`${semDono ? "hidden" : "flex"} items-end gap-2 px-2 py-2 bg-[#f0f2f5] dark:bg-zinc-900 pb-[max(0.5rem,env(safe-area-inset-bottom))]`}>
         {gravando ? (
           <div className="flex-1 flex items-center gap-3 bg-white dark:bg-zinc-800 rounded-full px-4 py-2.5">
             <button onClick={() => parar(true)} aria-label="Descartar"><Trash2 size={20} className="text-zinc-500" /></button>

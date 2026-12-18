@@ -19,6 +19,11 @@ export interface ResultadoDoBanco {
   parcelaCents: number | null;
   entradaMinimaCents: number | null;
   motivo: string | null;
+  /** Retorno que a loja escolheu (já embutido na parcela) e o que ela ganha neste banco. */
+  retornoPct?: number;
+  retornoCents?: number;
+  bonusCents?: number;
+  pontos?: number;
 }
 
 /** Hash simples e estável do CPF (0–99): o "score" de teste. */
@@ -32,6 +37,21 @@ function score(cpf: string): number {
 export function parcela(financiadoCents: number, taxaMes: number, prazo: number): number {
   const i = taxaMes / 100;
   return Math.round((financiadoCents * i) / (1 - Math.pow(1 + i, -prazo)));
+}
+
+/** A taxa mensal que faz a parcela P pagar o valor F em n meses (pra mostrar a taxa final com o retorno embutido). */
+function taxaDaParcela(F: number, P: number, n: number): number {
+  let lo = 0.0001, hi = 20;
+  for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (parcela(F, m, n) > P) hi = m; else lo = m; }
+  return Math.round(((lo + hi) / 2) * 100) / 100;
+}
+
+/** Embute o retorno da loja: o banco paga R% do financiado pra loja e isso entra na parcela do cliente. */
+export function comRetorno(r: ResultadoDoBanco, retornoPct: number, acordo?: { retornoMaxPct: number; bonusCents: number; pontos: number }): ResultadoDoBanco {
+  if (r.status === "recusado" || !r.financiadoCents || !r.parcelaCents) return { ...r, retornoPct: 0, retornoCents: 0, bonusCents: 0, pontos: 0 };
+  const R = Math.max(0, Math.min(retornoPct, acordo?.retornoMaxPct ?? 6));
+  const P = parcela(Math.round(r.financiadoCents * (1 + R / 100)), r.taxaMes, r.prazo);
+  return { ...r, parcelaCents: P, taxaMes: R ? taxaDaParcela(r.financiadoCents, P, r.prazo) : r.taxaMes, retornoPct: R, retornoCents: Math.round((r.financiadoCents * R) / 100), bonusCents: acordo?.bonusCents ?? 0, pontos: acordo?.pontos ?? 0 };
 }
 
 export function simularTeste(p: { cpf: string; valorCents: number; entradaCents: number; prazo: number }): ResultadoDoBanco[] {

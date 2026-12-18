@@ -56,9 +56,14 @@ export default async function PainelDoFalcao() {
       <header className="bg-black text-white border-b-2 border-yellow-400">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-400 text-black flex items-center justify-center text-3xl shrink-0" aria-hidden>🦅</div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/loja/falcao-rosto.webp" alt="Falcão" className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-400 object-cover shrink-0" />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.3em] uppercase text-yellow-400">Falcão <span className="text-white/30 tracking-normal font-medium normal-case">· {hoje}</span></p>
+              <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em] uppercase text-yellow-400">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-3.5 sm:h-4 w-auto" />
+                <span className="text-white/25">·</span> Falcão <span className="text-white/30 tracking-normal font-medium normal-case hidden sm:inline">· {hoje}</span>
+              </p>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight truncate">{nomeLoja}</h1>
               <p className="text-sm text-white/50">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
             </div>
@@ -81,9 +86,18 @@ export default async function PainelDoFalcao() {
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
         <main className="flex flex-col gap-6 min-w-0">
           {recados.length > 0 && (
-            <section className="rounded-2xl bg-black text-white p-4 sm:p-5 flex flex-col gap-3">
-              <h2 className="text-sm font-bold uppercase tracking-widest text-yellow-400">🦅 Recado do Falcão</h2>
-              <div className="grid md:grid-cols-2 gap-3">
+            <section className="relative overflow-hidden rounded-2xl bg-black text-white p-4 sm:p-5 sm:pr-56 flex flex-col gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/loja/falcao.webp" alt="" aria-hidden className="hidden sm:block absolute bottom-0 right-3 h-[94%] max-h-64 w-auto object-contain object-bottom pointer-events-none select-none" />
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/loja/falcao-rosto.webp" alt="" className="sm:hidden w-10 h-10 rounded-xl bg-yellow-400" />
+                <div>
+                  <h2 className="text-sm font-bold uppercase tracking-widest text-yellow-400">Recado do Falcão</h2>
+                  <p className="text-xs text-white/50">Sem enrolação: o que tá bom e o que precisa melhorar.</p>
+                </div>
+              </div>
+              <div className="grid md:grid-cols-2 gap-3 relative">
                 {recados.map((x) => (
                   <div key={x.titulo} className={`rounded-xl p-3.5 border-l-4 bg-white/[0.05] ${x.tipo === "puxao" ? "border-red-500" : x.tipo === "elogio" ? "border-emerald-400" : "border-yellow-400"}`}>
                     <p className="font-bold text-sm">{x.tipo === "puxao" ? "😤 " : x.tipo === "elogio" ? "👏 " : "💡 "}{x.titulo}</p>

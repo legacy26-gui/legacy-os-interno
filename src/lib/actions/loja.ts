@@ -76,3 +76,16 @@ export async function ativarLojista(id: string, ativo: boolean) {
   revalidatePath(`/relacionamento/clientes/${l.clientId}`);
   return { ok: true };
 }
+
+/** Pergunta ao Falcão pelo painel. */
+export async function perguntarFalcao(pergunta: string, historico: { de: "eu" | "falcao"; texto: string }[]): Promise<{ ok: boolean; resposta?: string; erro?: string }> {
+  const l = await exigirLojista();
+  try {
+    const { perguntarAoFalcao } = await import("@/lib/loja/falcao-ia");
+    const resposta = await perguntarAoFalcao({ clientId: l.clientId, ehDono: l.ehDono, nome: l.nome, pergunta: String(pergunta ?? ""), historico: Array.isArray(historico) ? historico.slice(-6) : [], canal: "painel" });
+    return { ok: true, resposta };
+  } catch (e) {
+    console.error("[falcao]", e);
+    return { ok: false, erro: "O Falcão não conseguiu responder agora. Tenta de novo em instantes." };
+  }
+}

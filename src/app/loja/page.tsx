@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigirLojista } from "@/lib/loja/sessao";
 import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/loja/falcao";
 import { BotaoSair } from "./formularios";
+import { ConversaComFalcao } from "./conversa";
 
 export const metadata = { title: "Falcão — Painel" };
 
@@ -24,6 +25,7 @@ export default async function PainelDoFalcao() {
     { rotulo: "Saídas em 30 dias", valor: String(p.saidas30), sub: p.coberturaMeses ? `estoque pra ${p.coberturaMeses} mês(es)` : undefined },
     { rotulo: `Parados +${PARADO_DIAS} dias`, valor: String(p.parados.length) },
     { rotulo: "Acima da FIPE", valor: String(p.acimaFipe.length), sub: p.semFipe ? `${p.semFipe} sem FIPE ainda` : undefined },
+    { rotulo: "📉 FIPE caiu", valor: String(p.fipeCaiu.length), sub: "últimos 45 dias" },
     { rotulo: "Vendas marcadas no mês", valor: String(p.vendasNoMes), sub: p.vendidoNoMesCents && l.ehDono ? reais(p.vendidoNoMesCents) : undefined },
   ];
   const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b)).slice(0, 12);
@@ -42,7 +44,7 @@ export default async function PainelDoFalcao() {
       </header>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 -mt-3 pb-16 flex flex-col gap-5">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 sm:gap-3">
           {cards.filter((c) => !c.so || l.ehDono).map((c) => (
             <div key={c.rotulo} className="rounded-2xl border border-border bg-surface p-3 sm:p-4 shadow-sm">
               <p className="text-2xl sm:text-3xl font-bold tabular-nums">{c.valor}</p>
@@ -51,6 +53,8 @@ export default async function PainelDoFalcao() {
             </div>
           ))}
         </div>
+
+        <ConversaComFalcao nome={l.nome} />
 
         <section className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-orange-500/10 to-transparent bg-surface p-4 sm:p-5 flex flex-col gap-3">
           <h2 className="font-bold">🦅 Estratégia do Falcão</h2>
@@ -75,6 +79,18 @@ export default async function PainelDoFalcao() {
             {p.faixaTop && <p className="text-xs text-foreground-muted mt-1">Faixa de preço que mais sai: <b>{p.faixaTop.rotulo}</b> ({p.faixaTop.n} saídas).</p>}
           </section>
 
+          {p.fipeCaiu.length > 0 && (
+            <section className="lg:col-span-2 rounded-3xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5 flex flex-col gap-2">
+              <h2 className="font-bold">📉 Alerta: a FIPE caiu</h2>
+              {p.fipeCaiu.map((c) => (
+                <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5">
+                  <span className="flex-1 truncate font-semibold">{c.titulo}</span>
+                  <span className="text-xs text-foreground-muted">FIPE {reais(c.fipeAntesCents!)} → {reais(c.fipeCents!)} · seu preço {c.precoCents ? reais(c.precoCents) : "—"}</span>
+                  <span className="text-xs font-bold text-red-500 w-14 text-right">−{c.quedaFipe}%</span>
+                </a>
+              ))}
+            </section>
+          )}
           <section className="rounded-3xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
             <h2 className="font-bold">💲 Acima da FIPE</h2>
             {p.acimaFipe.length === 0 ? <p className="text-sm text-foreground-muted">{p.semFipe ? "Nenhum carro acima da FIPE entre os que já têm FIPE conferida." : "Nenhum carro acima da FIPE."}</p> : p.acimaFipe.slice(0, 10).map((c) => (

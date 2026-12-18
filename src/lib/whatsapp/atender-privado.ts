@@ -76,6 +76,8 @@ export const RECADO_PARA_DESCONHECIDO =
 export type DesfechoPrivado =
   /** Não é número de ninguém da casa. Recado padrão, sem IA. */
   | { tipo: "desconhecido" }
+  /** Lojista (app da loja): respondido pelo Falcão. */
+  | { tipo: "falcao"; userId: string }
   /** É da casa, mas não tem acesso ao módulo de clientes. */
   | { tipo: "sem-acesso"; userId: string }
   /** Perguntou demais na última hora. */
@@ -295,6 +297,27 @@ export async function atenderMensagemPrivada(
   const ponta = pontaDoNumero(m.telefone);
   await anotar(m.messageId, `privado ${ponta}`, "privado-chegou", `${m.texto.length} caracteres`);
   const pessoa = await acharPessoaPeloNumero(m.telefone);
+
+  // ── Lojista (app da loja): o dono/vendedor fala com o FALCÃO ─────────
+  if (!pessoa && !/@lid$/i.test(m.telefone.trim())) {
+    const digitos = soDigitos(m.telefone);
+    const lojistas = digitos.length >= 10 ? await prisma.lojista.findMany({ where: { ativo: true, whatsapp: { not: null } }, select: { id: true, nome: true, papel: true, clientId: true, whatsapp: true } }) : [];
+    const lojista = lojistas.filter((l) => soDigitos(l.whatsapp!).length >= 10 && mesmoNumero(soDigitos(l.whatsapp!), digitos));
+    if (lojista.length === 1) {
+      const l = lojista[0];
+      await anotar(m.messageId, `privado ${ponta}`, "privado-falcao", l.papel);
+      let resposta: string;
+      try {
+        const { perguntarAoFalcao } = await import("@/lib/loja/falcao-ia");
+        resposta = `🦅 ${await perguntarAoFalcao({ clientId: l.clientId, ehDono: l.papel === "dono", nome: l.nome, pergunta: m.texto, canal: "whatsapp" })}`;
+      } catch (e) {
+        console.error("[falcao whatsapp]", e);
+        resposta = "🦅 Não consegui olhar o estoque agora. Tenta de novo em instantes.";
+      }
+      await responder(m.telefone, resposta, m.messageId);
+      return { tipo: "falcao", userId: l.id };
+    }
+  }
 
   // ── Número de fora ───────────────────────────────────────────────────
   if (!pessoa) {

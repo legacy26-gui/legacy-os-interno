@@ -2218,6 +2218,7 @@ model EstoqueCarro {
   rascunhoAdId  String?
   rascunhoEm    DateTime?
   precos        EstoquePreco[]
+  fipes         EstoqueFipe[]
   arte          ArteDoCarro?
 
   @@unique([clientId, codigo])
@@ -2585,4 +2586,17 @@ model Lojista {
 
   @@index([clientId])
   @@map("lojistas")
+}
+
+/// Histórico da FIPE de um carro do estoque (uma linha cada vez que o valor muda). Alerta de "FIPE caiu" do Falcão.
+model EstoqueFipe {
+  id         String       @id @default(cuid())
+  carroId    String
+  carro      EstoqueCarro @relation(fields: [carroId], references: [id], onDelete: Cascade)
+  fipeCents  Int
+  referencia String?
+  vistoEm    DateTime     @default(now())
+
+  @@index([carroId, vistoEm])
+  @@map("estoque_fipes")
 }

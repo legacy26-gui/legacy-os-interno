@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { canAccessModule } from "@/lib/permissions";
 import { criarSessaoDaLoja, exigirLojista, sairDaLoja } from "@/lib/loja/sessao";
+import { IDS_DOS_DESTINOS } from "@/lib/loja/destinos";
 
 // ── Lojista ──────────────────────────────────────────────────────────────────
 
@@ -96,4 +97,185 @@ export async function salvarNomeNoApp(clientId: string, nome: string) {
   await prisma.client.update({ where: { id: clientId }, data: { nomeNoApp: String(nome ?? "").trim().slice(0, 80) || null } });
   revalidatePath(`/relacionamento/clientes/${clientId}`);
   return { ok: true };
+}
+
+/** Simulação de financiamento (teste até a Credere): registra pra cobrança (R$ 1 por simulação). */
+export async function simularFinanciamento(d: { clienteNome: string; cpf: string; nascimento: string; telefone: string; valorCents: number; entradaCents: number; prazo: number; consentiu: boolean; leadId?: string | null }) {
+  const l = await exigirLojista();
+  const { simularTeste, PRAZOS, CUSTO_POR_SIMULACAO_CENTS } = await import("@/lib/loja/simulacao");
+  const cpf = String(d.cpf ?? "").replace(/\D/g, "");
+  if (cpf.length !== 11) return { ok: false as const, erro: "CPF precisa ter 11 números." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.nascimento ?? ""))) return { ok: false as const, erro: "Informe a data de nascimento." };
+  if (String(d.telefone ?? "").replace(/\D/g, "").length < 10) return { ok: false as const, erro: "Informe o telefone com DDD." };
+  if (!d.consentiu) return { ok: false as const, erro: "O cliente precisa autorizar a consulta de crédito (LGPD)." };
+  const valor = Math.round(Number(d.valorCents)), entrada = Math.max(0, Math.round(Number(d.entradaCents)));
+  if (!(valor >= 500_000)) return { ok: false as const, erro: "Informe o valor do carro." };
+  if (entrada >= valor) return { ok: false as const, erro: "A entrada é maior que o valor do carro." };
+  const prazo = (PRAZOS as readonly number[]).includes(Number(d.prazo)) ? Number(d.prazo) : 48;
+  const resultado = simularTeste({ cpf, valorCents: valor, entradaCents: entrada, prazo });
+  await prisma.lojaSimulacao.create({
+    data: { clientId: l.clientId, lojistaId: l.id, leadId: d.leadId || null, clienteNome: String(d.clienteNome ?? "").slice(0, 120) || null, cpfFinal: cpf.slice(-3), valorCents: valor, entradaCents: entrada, prazo, resultado: resultado as never, teste: true, custoCents: CUSTO_POR_SIMULACAO_CENTS, consentimentoEm: new Date() },
+  });
+  // No CRM: a simulação vira nota na conversa do lead e o lead vai pra "Proposta / simulação".
+  if (d.leadId) {
+    const lead = await prisma.lojaLead.findFirst({ where: { id: String(d.leadId), clientId: l.clientId }, select: { id: true, etapa: true } });
+    if (lead) {
+      const ok = resultado.filter((x) => x.status !== "recusado");
+      const melhor = ok.filter((x) => x.status === "aprovado").sort((a, b) => (a.parcelaCents ?? 0) - (b.parcelaCents ?? 0))[0];
+      const R = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+      await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "nota", via: "nota", autorId: l.id, texto: `Simulação: ${ok.length}/${resultado.length} bancos aprovaram${melhor ? ` · melhor: ${melhor.banco} ${prazo}x de ${R(melhor.parcelaCents!)}` : ""} (entrada ${R(entrada)}).` } });
+      if (["novo", "atendimento", "visita"].includes(lead.etapa)) await prisma.lojaLead.update({ where: { id: lead.id }, data: { etapa: "proposta" } });
+    }
+  }
+  revalidatePath("/loja/simulacao");
+  return { ok: true as const, resultado };
+}
+
+// ── Integrador ───────────────────────────────────────────────────────────────
+
+
+export async function criarAnuncioDoIntegrador(d: { carroId?: string | null; titulo: string; descricao: string; precoCents: number | null; km: number | null; ano: string; fotos: string[]; destinos: string[] }) {
+  const l = await exigirLojista();
+  const titulo = String(d.titulo ?? "").trim().slice(0, 150);
+  const descricao = String(d.descricao ?? "").trim().slice(0, 5000);
+  if (titulo.length < 3) return { ok: false as const, erro: "Escreva o título do anúncio." };
+  if (descricao.length < 10) return { ok: false as const, erro: "Escreva a descrição (ou peça pro Falcão escrever)." };
+  const destinos = (Array.isArray(d.destinos) ? d.destinos : []).filter((x) => IDS_DOS_DESTINOS.includes(x));
+  if (!destinos.length) return { ok: false as const, erro: "Escolha pelo menos um lugar pra publicar." };
+  const fotos = (Array.isArray(d.fotos) ? d.fotos : []).filter((u) => /^https?:\/\//.test(String(u))).slice(0, 20);
+  // Por enquanto nenhum destino está ligado: o anúncio fica pronto e cada destino "aguardando integração".
+  await prisma.lojaAnuncio.create({
+    data: { clientId: l.clientId, carroId: d.carroId || null, titulo, descricao, precoCents: Number(d.precoCents) || null, km: Number(d.km) || null, ano: String(d.ano ?? "").slice(0, 20) || null, fotos, destinos: destinos.map((x) => ({ destino: x, status: "aguardando", msg: "Aguardando a integração com este canal" })), criadoPorId: l.id },
+  });
+  revalidatePath("/loja/integrador");
+  return { ok: true as const };
+}
+
+export async function descricaoComIa(d: { titulo: string; precoCents: number | null; km: number | null; ano: string }) {
+  const l = await exigirLojista();
+  try {
+    const { z } = await import("zod");
+    const { gerarJson } = await import("@/lib/ai/client");
+    const r = await gerarJson({
+      system: "Você escreve anúncios de carros seminovos pra loja: texto curto, vendedor, sem exagero e SEM inventar opcionais ou estado que não foram informados. Estrutura: 1 linha de impacto, 3 a 5 pontos com •, e chamada pro WhatsApp. Português do Brasil.",
+      user: `Loja: ${l.client.nomeNoApp || l.client.companyName}${l.client.city ? ` (${l.client.city})` : ""}\nCarro: ${d.titulo}\nAno: ${d.ano || "—"}\nKm: ${d.km ?? "—"}\nPreço: ${d.precoCents ? (d.precoCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}`,
+      schema: z.object({ descricao: z.string() }),
+      maxTokens: 800, funcao: "integrador", nivel: "simples",
+    });
+    return { ok: true as const, descricao: r.dados.descricao };
+  } catch (e) {
+    console.error("[integrador]", e);
+    return { ok: false as const, erro: "O Falcão não conseguiu escrever agora." };
+  }
+}
+
+// ── CRM ──────────────────────────────────────────────────────────────────────
+
+/** O lead, se este lojista pode mexer nele (dono: todos da loja; vendedor: os dele e os sem dono). */
+async function leadDoLojista(id: string) {
+  const l = await exigirLojista();
+  const lead = await prisma.lojaLead.findFirst({ where: { id: String(id), clientId: l.clientId } });
+  if (!lead || (!l.ehDono && lead.vendedorId && lead.vendedorId !== l.id)) return null;
+  return { l, lead };
+}
+
+export async function criarLead(d: { nome: string; telefone: string; origem: string; carroInteresse: string; valorCents?: number | null }) {
+  const l = await exigirLojista();
+  const nome = String(d.nome ?? "").trim().slice(0, 120);
+  if (nome.length < 2) return { ok: false as const, erro: "Escreva o nome do cliente." };
+  const { ORIGENS } = await import("@/lib/loja/crm");
+  const lead = await prisma.lojaLead.create({
+    data: { clientId: l.clientId, nome, telefone: String(d.telefone ?? "").replace(/\D/g, "") || null, origem: ORIGENS[d.origem] ? d.origem : "loja", carroInteresse: String(d.carroInteresse ?? "").trim().slice(0, 150) || null, valorCents: Number(d.valorCents) || null, vendedorId: l.ehDono ? null : l.id },
+  });
+  revalidatePath("/loja/crm");
+  return { ok: true as const, id: lead.id };
+}
+
+export async function moverLead(id: string, etapa: string, motivoPerda?: string | null) {
+  const x = await leadDoLojista(id);
+  const { ehEtapa } = await import("@/lib/loja/crm");
+  if (!x || !ehEtapa(etapa)) return { ok: false };
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { etapa, motivoPerda: etapa === "perdido" ? String(motivoPerda ?? "").slice(0, 120) || x.lead.motivoPerda : null, vendedorId: x.lead.vendedorId ?? (x.l.ehDono ? null : x.l.id) } });
+  revalidatePath("/loja/crm");
+  revalidatePath(`/loja/crm/${id}`);
+  return { ok: true };
+}
+
+export async function atualizarLead(id: string, d: { carroInteresse?: string; valorCents?: number | null; proximoContato?: string | null; vendedorId?: string | null; nome?: string }) {
+  const x = await leadDoLojista(id);
+  if (!x) return { ok: false };
+  const prox = d.proximoContato ? new Date(d.proximoContato) : null;
+  await prisma.lojaLead.update({
+    where: { id: x.lead.id },
+    data: {
+      ...(d.nome !== undefined && d.nome.trim().length >= 2 ? { nome: d.nome.trim().slice(0, 120) } : {}),
+      ...(d.carroInteresse !== undefined ? { carroInteresse: d.carroInteresse.trim().slice(0, 150) || null } : {}),
+      ...(d.valorCents !== undefined ? { valorCents: Number(d.valorCents) || null } : {}),
+      ...(d.proximoContato !== undefined ? { proximoContato: prox && !isNaN(prox.getTime()) ? prox : null } : {}),
+      ...(d.vendedorId !== undefined && x.l.ehDono ? { vendedorId: d.vendedorId || null } : {}),
+    },
+  });
+  revalidatePath(`/loja/crm/${id}`);
+  revalidatePath("/loja/crm");
+  return { ok: true };
+}
+
+/** Responder o cliente: manda pelo WhatsApp da loja (se ligado) e espelha na conversa; sem WhatsApp ligado, fica como registro. */
+export async function responderLead(id: string, texto: string, comoNota = false) {
+  const x = await leadDoLojista(id);
+  const t = String(texto ?? "").trim().slice(0, 4000);
+  if (!x || !t) return { ok: false as const, erro: "Mensagem vazia." };
+  let via = comoNota ? "nota" : "registro";
+  let erro: string | null = null;
+  if (!comoNota && x.lead.telefone) {
+    const w = await prisma.lojaWhatsapp.findUnique({ where: { clientId: x.l.clientId } });
+    const ct = process.env.ZAPI_CLIENT_TOKEN?.trim();
+    if (w?.zapiInstancia && w.zapiToken && ct) {
+      try {
+        const base = process.env.ZAPI_BASE_URL?.trim() || "https://api.z-api.io";
+        const r = await fetch(`${base}/instances/${w.zapiInstancia}/token/${w.zapiToken}/send-text`, { method: "POST", headers: { "Content-Type": "application/json", "Client-Token": ct }, body: JSON.stringify({ phone: x.lead.telefone, message: t }), signal: AbortSignal.timeout(20_000) });
+        if (r.ok) via = "whatsapp"; else erro = `WhatsApp recusou (${r.status})`;
+      } catch { erro = "WhatsApp não respondeu"; }
+    }
+  }
+  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: comoNota ? "nota" : "loja", texto: t, via, autorId: x.l.id } });
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" && !comoNota ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? (x.l.ehDono ? null : x.l.id) } });
+  revalidatePath(`/loja/crm/${id}`);
+  return { ok: true as const, via, erro };
+}
+
+/** Falcão analisa o atendimento deste lead (nota, o que foi bem, o que faltou, próximo passo e mensagem pronta). */
+export async function analisarAtendimento(id: string) {
+  const x = await leadDoLojista(id);
+  if (!x) return { ok: false as const, erro: "Lead não encontrado." };
+  const msgs = await prisma.lojaLeadMensagem.findMany({ where: { leadId: x.lead.id }, orderBy: { criadoEm: "asc" }, take: 80 });
+  if (msgs.length === 0) return { ok: false as const, erro: "Ainda não tem conversa pra analisar." };
+  try {
+    const { z } = await import("zod");
+    const { gerarJson } = await import("@/lib/ai/client");
+    const conversa = msgs.map((m) => `[${m.criadoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}] ${m.de === "cliente" ? "CLIENTE" : m.de === "nota" ? "NOTA INTERNA" : "LOJA"}: ${m.texto}`).join("\n");
+    const r = await gerarJson({
+      system: "Você é o FALCÃO, consultor de vendas de loja de carros. Analise o ATENDIMENTO desta conversa de WhatsApp com franqueza e linguagem simples (sem formalidade). Avalie: tempo de resposta, se apresentou o carro (vídeo/fotos), se convidou pra visita, se perguntou forma de pagamento/troca, se fez follow-up. Nunca culpe a agência ou o anúncio. Use só o que está na conversa.",
+      user: `Carro de interesse: ${x.lead.carroInteresse ?? "—"}\nEtapa: ${x.lead.etapa}\n\nCONVERSA:\n${conversa}`,
+      schema: z.object({ nota: z.number().min(0).max(10), resumo: z.string(), acertos: z.array(z.string()), erros: z.array(z.string()), proximoPasso: z.string(), mensagemSugerida: z.string() }),
+      maxTokens: 1500, funcao: "falcao-crm", nivel: "resposta",
+    });
+    await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { analiseIa: { ...r.dados, em: new Date().toISOString() } } });
+    revalidatePath(`/loja/crm/${id}`);
+    return { ok: true as const };
+  } catch (e) {
+    console.error("[falcao crm]", e);
+    return { ok: false as const, erro: "O Falcão não conseguiu analisar agora." };
+  }
+}
+
+/** Equipe Legacy: gera o link do espelhamento do WhatsApp da loja (vai no webhook da Z-API da loja). */
+export async function ligarWhatsappDaLoja(clientId: string, d: { numero?: string; zapiInstancia?: string; zapiToken?: string }) {
+  await podeGerenciar();
+  const atual = await prisma.lojaWhatsapp.findUnique({ where: { clientId } });
+  const segredo = atual?.segredo ?? randomBytes(18).toString("base64url");
+  const dados = { numero: String(d.numero ?? "").replace(/\D/g, "") || null, zapiInstancia: String(d.zapiInstancia ?? "").trim() || atual?.zapiInstancia || null, zapiToken: String(d.zapiToken ?? "").trim() || atual?.zapiToken || null };
+  await prisma.lojaWhatsapp.upsert({ where: { clientId }, create: { clientId, segredo, ...dados }, update: dados });
+  revalidatePath(`/relacionamento/clientes/${clientId}`);
+  return { ok: true, caminho: `/api/loja/whatsapp/${segredo}` };
 }

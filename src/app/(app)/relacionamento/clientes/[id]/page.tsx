@@ -8,6 +8,7 @@ import { opcoes, registrosNaTela } from "../../servidor";
 import { Anel } from "../../anel";
 import { FormDono } from "./dono";
 import { AcessosDaLoja } from "./acessos";
+import { WhatsappDaLoja } from "./whatsapp-loja";
 
 const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : "");
 const br = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -28,6 +29,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
     prisma.clientHistory.findMany({ where: { clientId: id }, orderBy: { createdAt: "desc" }, take: 20, include: { author: { select: { name: true } } } }),
     prisma.clientSale.findMany({ where: { clientId: id, soldAt: { gte: noventa } }, select: { value: true, adSpend: true, soldAt: true } }),
   ]);
+  const zap = await prisma.lojaWhatsapp.findUnique({ where: { clientId: id }, select: { segredo: true, numero: true } });
   const acessos = await prisma.lojista.findMany({ where: { clientId: id }, orderBy: [{ papel: "asc" }, { criadoEm: "asc" }], select: { id: true, nome: true, email: true, papel: true, ativo: true, ultimoAcessoEm: true } });
   const eu = carteira.find((x) => x.id === id);
   const abertos = (t: string) => registros.filter((r) => r.tipo === t && (r.status === "aberto" || r.status === "andamento"));
@@ -81,6 +83,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
           <section className={bloco}>
             <h2 className="font-bold">🦅 App da loja (Falcão)</h2>
             <AcessosDaLoja clientId={c.id} nomeNoApp={c.nomeNoApp ?? ""} acessos={acessos.map((a) => ({ id: a.id, nome: a.nome, email: a.email, papel: a.papel, ativo: a.ativo, ultimoAcesso: a.ultimoAcessoEm ? br(a.ultimoAcessoEm) : null }))} />
+            <WhatsappDaLoja clientId={c.id} ligado={zap ? `/api/loja/whatsapp/${zap.segredo}` : null} numero={zap?.numero ?? ""} />
           </section>
           <section className={bloco}>
             <h2 className="font-bold">📅 Próximos compromissos</h2>

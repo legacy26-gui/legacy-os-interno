@@ -32,17 +32,14 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
   };
   return (
     <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-sm">
-      <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/loja/falcao-rosto.webp" alt="" className="w-11 h-11 rounded-xl bg-yellow-400" />
+      <div className="flex items-center gap-2.5">
+        <span className="w-1.5 h-8 rounded-full bg-yellow-400" aria-hidden />
         <div><h2 className="font-bold leading-tight">Pergunte ao Falcão</h2><p className="text-xs text-foreground-muted">Seu copiloto de vendas</p></div>
       </div>
       {msgs.length === 0 && <p className="text-sm text-foreground-muted">Oi, {nome.split(" ")[0]}! Eu olho o seu estoque todo dia. Pergunta o que quiser — ou toca numa sugestão:</p>}
       <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
         {msgs.map((m, i) => m.de === "falcao" ? (
           <div key={i} className="self-start flex gap-2 max-w-[94%]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/loja/falcao-rosto.webp" alt="" className="w-7 h-7 rounded-lg bg-yellow-400 shrink-0 mt-0.5" />
             <div className="rounded-2xl rounded-tl-md px-3.5 py-2.5 text-sm whitespace-pre-wrap bg-surface-muted"><Texto t={m.texto} /></div>
           </div>
         ) : (

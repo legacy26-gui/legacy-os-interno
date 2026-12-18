@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+// ESPELHAMENTO DO WHATSAPP DA LOJA no CRM (Legacy One). A Z-API da loja manda cada mensagem pra cá
+// ("Ao receber" e "Ao enviar" apontando pra /api/loja/whatsapp/<segredo>). Mensagem do cliente → lead (cria se não existe,
+// pelo telefone) + conversa; mensagem enviada pelo celular da loja (fromMe) → também entra, como da loja.
+// Grupo e status são ignorados. Responde sempre 200 rápido (a Z-API não precisa saber de erro nosso).
+
+export const dynamic = "force-dynamic";
+
+interface Corpo {
+  phone?: unknown; isGroup?: unknown; fromMe?: unknown; senderName?: unknown; chatName?: unknown; messageId?: unknown; type?: unknown;
+  text?: { message?: unknown }; image?: { caption?: unknown }; video?: { caption?: unknown }; audio?: unknown; document?: { fileName?: unknown };
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ segredo: string }> }) {
+  const { segredo } = await params;
+  const w = segredo && segredo.length >= 16 ? await prisma.lojaWhatsapp.findFirst({ where: { segredo } }) : null;
+  if (!w) return NextResponse.json({ ok: false }, { status: 404 });
+  let c: Corpo;
+  try { c = (await req.json()) as Corpo; } catch { return NextResponse.json({ ok: true }); }
+  if (c.isGroup === true || typeof c.phone !== "string" || /@g\.us|status|broadcast/i.test(c.phone)) return NextResponse.json({ ok: true });
+  const telefone = c.phone.replace(/\D/g, "");
+  if (telefone.length < 10) return NextResponse.json({ ok: true });
+  const texto =
+    typeof c.text?.message === "string" ? c.text.message
+    : typeof c.image?.caption === "string" && c.image.caption ? `📷 ${c.image.caption}` : c.image ? "📷 Foto"
+    : typeof c.video?.caption === "string" && c.video.caption ? `🎬 ${c.video.caption}` : c.video ? "🎬 Vídeo"
+    : c.audio ? "🎤 Áudio" : c.document ? `📎 ${typeof c.document.fileName === "string" ? c.document.fileName : "Documento"}` : null;
+  if (!texto) return NextResponse.json({ ok: true });
+  const deLoja = c.fromMe === true;
+  const fim = telefone.slice(-8);
+  let lead = await prisma.lojaLead.findFirst({ where: { clientId: w.clientId, telefone: { endsWith: fim } }, orderBy: { criadoEm: "desc" } });
+  if (!lead) {
+    if (deLoja) return NextResponse.json({ ok: true }); // a loja escreveu pra alguém que não é lead: não cria
+    const nome = (typeof c.senderName === "string" && c.senderName.trim()) || (typeof c.chatName === "string" && c.chatName.trim()) || `Cliente ${telefone.slice(-4)}`;
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: nome.slice(0, 120), telefone, origem: "whatsapp" } });
+  }
+  const externoId = typeof c.messageId === "string" ? `${w.clientId}:${c.messageId}` : null;
+  try {
+    await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: deLoja ? "loja" : "cliente", texto: texto.slice(0, 4000), via: "whatsapp", externoId } });
+  } catch {
+    return NextResponse.json({ ok: true }); // mesma mensagem duas vezes (Z-API reenviou): ignora
+  }
+  await prisma.lojaLead.update({ where: { id: lead.id }, data: { ultimaMensagemEm: new Date(), ...(deLoja ? { naoLidas: 0, ...(lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } : { naoLidas: { increment: 1 } }) } });
+  await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
+  return NextResponse.json({ ok: true });
+}

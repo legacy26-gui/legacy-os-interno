@@ -2,6 +2,7 @@ import { exigirLojista } from "@/lib/loja/sessao";
 import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/loja/falcao";
 import { BotaoSair } from "./formularios";
 import { ConversaComFalcao } from "./conversa";
+import { CascaDaLoja } from "./casca";
 import { recadosDoFalcao } from "@/lib/loja/recado";
 
 export const metadata = { title: "Falcão — Painel" };
@@ -51,18 +52,16 @@ export default async function PainelDoFalcao() {
   ];
 
   return (
-    <div className="min-h-dvh bg-zinc-100 dark:bg-zinc-950">
+    <CascaDaLoja>
       {/* Cabeçalho: preto com detalhe amarelo Legacy */}
       <header className="bg-black text-white border-b-2 border-yellow-400">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/loja/falcao-rosto.webp" alt="Falcão" className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-yellow-400 object-cover shrink-0" />
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em] uppercase text-yellow-400">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-3.5 sm:h-4 w-auto" />
-                <span className="text-white/25">·</span> Falcão <span className="text-white/30 tracking-normal font-medium normal-case hidden sm:inline">· {hoje}</span>
+                <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-3.5 sm:h-4 w-auto lg:hidden" />
+                <span className="text-white/25 lg:hidden">·</span> Falcão <span className="text-white/30 tracking-normal font-medium normal-case hidden sm:inline">· {hoje}</span>
               </p>
               <h1 className="text-2xl sm:text-4xl font-black tracking-tight truncate">{nomeLoja}</h1>
               <p className="text-sm text-white/50">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
@@ -189,7 +188,7 @@ export default async function PainelDoFalcao() {
           <ConversaComFalcao nome={l.nome} />
         </aside>
       </div>
-    </div>
+    </CascaDaLoja>
   );
 }
 

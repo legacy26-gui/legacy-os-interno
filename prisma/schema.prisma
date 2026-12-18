@@ -754,6 +754,10 @@ model Client {
   estoqueCarros EstoqueCarro[]
   artesDosCarros ArteDoCarro[]
   lojistas  Lojista[]
+  lojaLeads      LojaLead[]
+  lojaWhatsapp   LojaWhatsapp?
+  lojaAnuncios   LojaAnuncio[]
+  lojaSimulacoes LojaSimulacao[]
 }
 
 /// O que o sistema MANDOU a Meta fazer, e o que ela respondeu.
@@ -2585,6 +2589,7 @@ model Lojista {
   trocarSenha    Boolean   @default(true)
   ultimoAcessoEm DateTime?
   criadoEm       DateTime  @default(now())
+  leads          LojaLead[]
 
   @@index([clientId])
   @@map("lojistas")
@@ -2601,4 +2606,106 @@ model EstoqueFipe {
 
   @@index([carroId, vistoEm])
   @@map("estoque_fipes")
+}
+
+/// CRM do app da loja: um lead (cliente interessado). As conversas do WhatsApp da loja são espelhadas em LojaLeadMensagem.
+model LojaLead {
+  id               String             @id @default(cuid())
+  clientId         String
+  client           Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  nome             String
+  telefone         String?
+  /// whatsapp | instagram | facebook | webmotors | olx | mobiauto | socarrao | napista | site | loja | indicacao
+  origem           String             @default("whatsapp")
+  carroInteresse   String?
+  /// novo | atendimento | visita | proposta | vendido | perdido
+  etapa            String             @default("novo")
+  valorCents       Int?
+  vendedorId       String?
+  vendedor         Lojista?           @relation(fields: [vendedorId], references: [id], onDelete: SetNull)
+  proximoContato   DateTime?
+  motivoPerda      String?
+  analiseIa        Json?
+  ultimaMensagemEm DateTime?
+  naoLidas         Int                @default(0)
+  criadoEm         DateTime           @default(now())
+  atualizadoEm     DateTime           @default(now()) @updatedAt
+  mensagens        LojaLeadMensagem[]
+
+  @@index([clientId, etapa])
+  @@index([clientId, telefone])
+  @@map("loja_leads")
+}
+
+model LojaLeadMensagem {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      LojaLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// cliente | loja | ia | nota
+  de        String
+  texto     String
+  via       String   @default("whatsapp")
+  autorId   String?
+  externoId String?  @unique
+  criadoEm  DateTime @default(now())
+
+  @@index([leadId, criadoEm])
+  @@map("loja_lead_mensagens")
+}
+
+/// O WhatsApp da loja ligado ao CRM (espelhamento): o webhook /api/loja/whatsapp/<segredo> recebe as mensagens.
+model LojaWhatsapp {
+  clientId       String    @id
+  client         Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  segredo        String
+  numero         String?
+  zapiInstancia  String?
+  zapiToken      String?
+  ultimoEventoEm DateTime?
+  criadoEm       DateTime  @default(now())
+
+  @@map("loja_whatsapp")
+}
+
+/// Integrador: um anúncio criado uma vez e mandado pros destinos (Instagram, Facebook, portais, tráfego).
+model LojaAnuncio {
+  id          String   @id @default(cuid())
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  carroId     String?
+  titulo      String
+  descricao   String
+  precoCents  Int?
+  km          Int?
+  ano         String?
+  fotos       Json     @default("[]")
+  /// [{ destino, status: "aguardando"|"publicado"|"erro", msg }]
+  destinos    Json     @default("[]")
+  criadoPorId String?
+  criadoEm    DateTime @default(now())
+
+  @@index([clientId])
+  @@map("loja_anuncios")
+}
+
+/// Simulação de financiamento (cobrada por uso). `teste` = resultado simulado enquanto a plataforma de crédito não está ligada.
+model LojaSimulacao {
+  id              String   @id @default(cuid())
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  lojistaId       String?
+  leadId          String?
+  clienteNome     String?
+  cpfFinal        String
+  valorCents      Int
+  entradaCents    Int
+  prazo           Int
+  resultado       Json
+  teste           Boolean  @default(true)
+  custoCents      Int      @default(100)
+  consentimentoEm DateTime
+  criadoEm        DateTime @default(now())
+
+  @@index([clientId, criadoEm])
+  @@map("loja_simulacoes")
 }

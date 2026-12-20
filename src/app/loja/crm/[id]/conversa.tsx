@@ -44,7 +44,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
           <div className="flex gap-2">
             <button type="button" onClick={() => setNota(!nota)} title="Nota interna" className={`px-3 rounded-xl border ${nota ? "bg-yellow-400 border-yellow-400 text-black" : "border-zinc-300 dark:border-zinc-700"}`}><StickyNote size={16} /></button>
             <input className={campo} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && texto.trim()) enviar(); }} placeholder={nota ? "Nota interna (o cliente não vê)…" : "Escreva a resposta…"} />
-            <button disabled={pend || !texto.trim()} onClick={enviar} className="px-4 rounded-xl bg-black text-yellow-400 disabled:opacity-40">{pend ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button>
+            <button disabled={pend || !texto.trim()} onClick={enviar} className="px-4 rounded-xl bg-yellow-400 text-[#090B0D] disabled:opacity-40">{pend ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}</button>
           </div>
           {p.telefone && <a href={`https://wa.me/${p.telefone.startsWith("55") ? p.telefone : `55${p.telefone}`}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Abrir no WhatsApp ↗</a>}
         </div>
@@ -54,7 +54,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
         <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col gap-3">
           <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Etapa</p>
           <div className="grid grid-cols-2 gap-1.5">
-            {ETAPAS.map((e) => <button key={e.id} onClick={() => { setEtapa(e.id); start(async () => { await moverLead(p.id, e.id, e.id === "perdido" ? "Não informado" : null); }); }} className={`text-xs font-semibold py-2 rounded-lg border ${etapa === e.id ? "bg-black text-yellow-400 border-black" : "border-zinc-200 dark:border-zinc-700"}`}>{e.nome}</button>)}
+            {ETAPAS.map((e) => <button key={e.id} onClick={() => { setEtapa(e.id); start(async () => { await moverLead(p.id, e.id, e.id === "perdido" ? "Não informado" : null); }); }} className={`text-xs font-medium py-2 rounded-lg border ${etapa === e.id ? "border-yellow-400 text-yellow-500 dark:text-yellow-400 bg-yellow-400/5" : "border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white"}`}>{e.nome}</button>)}
           </div>
           <label className="text-xs font-semibold text-zinc-500 flex flex-col gap-1">Carro de interesse<input className={campo} value={f.carro} onChange={(e) => setF({ ...f, carro: e.target.value })} /></label>
           <div className="grid grid-cols-2 gap-2">
@@ -66,34 +66,34 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
               <select className={campo} value={f.vendedorId} onChange={(e) => setF({ ...f, vendedorId: e.target.value })}><option value="">Sem vendedor</option>{p.vendedores.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}</select>
             </label>
           )}
-          <button disabled={pend} onClick={() => start(async () => { await atualizarLead(p.id, { carroInteresse: f.carro, valorCents: Math.round(Number(f.valor.replace(/\./g, "").replace(",", ".")) * 100) || null, proximoContato: f.prox ? new Date(f.prox).toISOString() : null, ...(p.vendedores ? { vendedorId: f.vendedorId || null } : {}) }); setAviso("Salvo"); })} className="py-2.5 rounded-xl border-2 border-black dark:border-yellow-400 font-semibold text-sm">Salvar</button>
-          <a href={`/loja/simulacao?lead=${p.id}`} className="py-2.5 rounded-xl bg-yellow-400 text-black font-semibold text-sm text-center">Simular financiamento</a>
+          <button disabled={pend} onClick={() => start(async () => { await atualizarLead(p.id, { carroInteresse: f.carro, valorCents: Math.round(Number(f.valor.replace(/\./g, "").replace(",", ".")) * 100) || null, proximoContato: f.prox ? new Date(f.prox).toISOString() : null, ...(p.vendedores ? { vendedorId: f.vendedorId || null } : {}) }); setAviso("Salvo"); })} className="py-2.5 rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] font-medium text-sm">Salvar</button>
+          <a href={`/loja/simulacao?lead=${p.id}`} className="py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 font-medium text-sm text-center">Simular financiamento</a>
         </section>
 
-        <section className="rounded-2xl bg-black text-white p-4 flex flex-col gap-2">
-          <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-widest text-yellow-400">Análise do atendimento</p>
-            <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-yellow-400 text-black inline-flex items-center gap-1 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
+        <section className="rounded-2xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between"><p className="lo-rotulo text-zinc-500">Análise do atendimento</p>
+            <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 hover:text-yellow-500 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
           </div>
           {!p.analise ? <p className="text-sm text-white/60">O Falcão lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
             <>
               <p className="text-3xl font-semibold text-yellow-400">{p.analise.nota}<span className="text-base text-white/40">/10</span></p>
               <p className="text-sm text-white/80">{p.analise.resumo}</p>
-              {p.analise.acertos.length > 0 && <div className="text-sm"><p className="font-semibold text-emerald-400">Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
-              {p.analise.erros.length > 0 && <div className="text-sm"><p className="font-semibold text-red-400">Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
+              {p.analise.acertos.length > 0 && <div className="text-sm"><p className="lo-rotulo text-emerald-500 mb-1">Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-zinc-600 dark:text-zinc-300">• {x}</p>)}</div>}
+              {p.analise.erros.length > 0 && <div className="text-sm"><p className="lo-rotulo text-red-400 mb-1">Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-zinc-600 dark:text-zinc-300">• {x}</p>)}</div>}
               {(p.analise.frases?.length ?? 0) > 0 && (
                 <div className="text-sm flex flex-col gap-2">
-                  <p className="font-semibold text-red-400">Frases pra corrigir</p>
+                  <p className="lo-rotulo text-red-400">Frases pra corrigir</p>
                   {p.analise.frases!.map((f) => (
-                    <div key={f.trecho} className="rounded-xl bg-white/5 p-2.5 flex flex-col gap-1">
-                      <p className="text-white/80 line-through decoration-red-400/70">&ldquo;{f.trecho}&rdquo;</p>
+                    <div key={f.trecho} className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex flex-col gap-1">
+                      <p className="text-zinc-500 line-through decoration-red-400/70">&ldquo;{f.trecho}&rdquo;</p>
                       <p className="text-[12px] text-red-300">{f.problema}</p>
-                      <p className="text-emerald-300">&ldquo;{f.melhor}&rdquo;</p>
+                      <p className="text-emerald-600 dark:text-emerald-400">&ldquo;{f.melhor}&rdquo;</p>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="text-sm"><b className="text-yellow-400">Próximo passo:</b> <span className="text-white/80">{p.analise.proximoPasso}</span></p>
-              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl bg-white/10 p-3 text-sm hover:bg-white/15"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-semibold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
+              <p className="text-sm"><span className="lo-rotulo text-yellow-500 dark:text-yellow-400 block mb-1">Próximo passo</span> <span className="text-zinc-700 dark:text-zinc-300">{p.analise.proximoPasso}</span></p>
+              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 text-sm hover:border-yellow-400/60"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-semibold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
             </>
           )}
         </section>

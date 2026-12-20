@@ -35,7 +35,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
       <div className="p-3 flex flex-col gap-2 border-b border-zinc-200 dark:border-zinc-800">
         <form><input name="q" defaultValue={busca} placeholder="Buscar nome, telefone ou carro" className="w-full px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none focus:ring-2 focus:ring-yellow-400" />{filtro && <input type="hidden" name="f" value={filtro} />}</form>
         <div className="flex gap-1.5">
-          {abas.map((a) => <Link key={a.r} href={`/loja/conversas${a.v ? `?f=${a.v}` : ""}`} className={`text-xs font-semibold px-3 py-1.5 rounded-full ${(filtro ?? "") === a.v ? "bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black" : "bg-zinc-100 dark:bg-zinc-800"}`}>{a.r}</Link>)}
+          {abas.map((a) => <Link key={a.r} href={`/loja/conversas${a.v ? `?f=${a.v}` : ""}`} className={`text-xs font-semibold px-3 py-1.5 rounded-full ${(filtro ?? "") === a.v ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-zinc-100 dark:bg-zinc-800"}`}>{a.r}</Link>)}
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">

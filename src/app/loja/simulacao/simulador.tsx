@@ -49,12 +49,12 @@ export function Simulador({ carros, lead, retornoPadrao, verGanho }: { carros: {
           <label className={rot}>Entrada (R$)<input className={campo} inputMode="decimal" value={f.entrada} onChange={(e) => setF({ ...f, entrada: e.target.value })} placeholder="15.000" /></label>
         </div>
         <div className="grid grid-cols-4 gap-2">
-          {[24, 36, 48, 60].map((p) => <button key={p} type="button" onClick={() => setF({ ...f, prazo: p })} className={`py-2.5 rounded-xl border text-sm font-semibold ${f.prazo === p ? "bg-black text-yellow-400 border-black" : "border-zinc-300 dark:border-zinc-700"}`}>{p}x</button>)}
+          {[24, 36, 48, 60].map((p) => <button key={p} type="button" onClick={() => setF({ ...f, prazo: p })} className={`py-2.5 rounded-xl border text-sm font-semibold ${f.prazo === p ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] border-black" : "border-zinc-300 dark:border-zinc-700"}`}>{p}x</button>)}
         </div>
         <div className={rot}>
           <span>Retorno da loja <span className="font-normal">(entra na parcela do cliente)</span></span>
           <div className="grid grid-cols-7 gap-1">
-            {[0, 1, 2, 3, 4, 5, 6].map((p) => <button key={p} type="button" onClick={() => setRetorno(p)} className={`py-2 rounded-lg border text-sm font-semibold ${retorno === p ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700 text-foreground"}`}>{p}%</button>)}
+            {[0, 1, 2, 3, 4, 5, 6].map((p) => <button key={p} type="button" onClick={() => setRetorno(p)} className={`py-2 rounded-lg border text-sm font-semibold ${retorno === p ? "bg-yellow-400 text-[#090B0D] border-yellow-400" : "border-zinc-300 dark:border-zinc-700 text-foreground"}`}>{p}%</button>)}
           </div>
         </div>
         <label className="flex gap-2.5 items-start text-sm mt-1 cursor-pointer">
@@ -62,12 +62,12 @@ export function Simulador({ carros, lead, retornoPadrao, verGanho }: { carros: {
           <span><b>O cliente autorizou</b> a consulta de crédito nos bancos <span className="text-zinc-500">(obrigatório pela LGPD)</span></span>
         </label>
         {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <button disabled={pend} onClick={simular} className="mt-1 py-3.5 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">{pend ? <><Loader2 size={18} className="animate-spin" /> Consultando 9 bancos…</> : "Simular nos bancos"}</button>
+        <button disabled={pend} onClick={simular} className="mt-1 py-3.5 rounded-xl bg-yellow-400 text-[#090B0D] font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">{pend ? <><Loader2 size={18} className="animate-spin" /> Consultando 9 bancos…</> : "Simular nos bancos"}</button>
         <p className="text-[11px] text-zinc-500 flex items-center gap-1.5"><ShieldCheck size={13} /> Cada simulação custa R$ 1,00. Só os 3 últimos números do CPF ficam guardados.</p>
       </section>
 
       <section className="flex flex-col gap-3 min-w-0">
-        <div className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">MODO TESTE — resultados simulados. A consulta real nos bancos entra quando a plataforma de crédito for ligada.</div>
+        <div className="rounded-xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-yellow-400 px-4 py-3 text-[13px] text-zinc-600 dark:text-zinc-300">MODO TESTE — resultados simulados. A consulta real nos bancos entra quando a plataforma de crédito for ligada.</div>
         {!res ? (
           <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 p-10 text-center text-sm text-zinc-500">Preencha os dados e clique em <b>Simular nos bancos</b>. O resultado de todos os bancos aparece aqui, do melhor pro pior.</div>
         ) : (

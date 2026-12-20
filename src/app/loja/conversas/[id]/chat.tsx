@@ -187,7 +187,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {c.foto ? <img src={c.foto} alt="" className="w-12 h-12 rounded-lg object-cover" /> : <span className="text-2xl"></span>}
             <p className="text-xs flex-1 min-w-0"><b>O cliente pediu {video ? "vídeo" : "foto"}.</b> <span className="block truncate text-zinc-600 dark:text-zinc-300">{c.titulo}</span></p>
-            <button onClick={() => { setDispensado(ult.id); setCarroEscolhido(c); }} className="text-xs font-semibold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Escolher fotos</button>
+            <button onClick={() => { setDispensado(ult.id); setCarroEscolhido(c); }} className="text-xs font-semibold bg-yellow-400 text-[#090B0D] rounded-lg px-3 py-2 shrink-0">Escolher fotos</button>
             <button onClick={() => setDispensado(ult.id)} aria-label="Dispensar"><X size={16} /></button>
           </div>
         );
@@ -226,7 +226,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
       {semDono && (
         <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center gap-3">
           <p className="text-sm flex-1">Lead novo! Toque em <b>Assumir</b> pra começar o atendimento — aí ele fica com você.</p>
-          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-semibold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
+          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-[#090B0D] font-semibold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
         </div>
       )}
       {/* Sugestões (mudam conforme a última mensagem do cliente) */}
@@ -348,7 +348,7 @@ function Simular({ p, enviar }: { p: { id: string; nome: string; telefone: strin
         <p className="text-xs text-zinc-500 mt-1">Mensagem que vai pro cliente (pode editar depois):</p>
         <p className="text-sm whitespace-pre-wrap bg-[#d9fdd3] dark:bg-emerald-900 rounded-lg p-2">{texto}</p>
         <div className="flex gap-2">
-          <button onClick={() => enviar(texto)} className="flex-1 bg-yellow-400 text-black font-semibold rounded-lg py-2.5">Enviar pro cliente</button>
+          <button onClick={() => enviar(texto)} className="flex-1 bg-yellow-400 text-[#090B0D] font-semibold rounded-lg py-2.5">Enviar pro cliente</button>
           <button onClick={() => setRes(null)} className="px-4 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm">Refazer</button>
         </div>
       </div>
@@ -363,7 +363,7 @@ function Simular({ p, enviar }: { p: { id: string; nome: string; telefone: strin
       <select className={campo} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })}>{[24, 36, 48, 60].map((x) => <option key={x} value={x}>{x}x</option>)}</select>
       <label className="text-xs flex items-center gap-2"><input type="checkbox" checked={f.ok} onChange={(e) => setF({ ...f, ok: e.target.checked })} /> Cliente autorizou a consulta</label>
       {erro && <p className="col-span-2 text-sm text-rose-600">{erro}</p>}
-      <button disabled={indo} onClick={rodar} className="col-span-2 bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-semibold rounded-lg py-2.5 disabled:opacity-50">{indo ? "Simulando…" : "Simular nos 9 bancos (teste)"}</button>
+      <button disabled={indo} onClick={rodar} className="col-span-2 bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] font-semibold rounded-lg py-2.5 disabled:opacity-50">{indo ? "Simulando…" : "Simular nos 9 bancos (teste)"}</button>
     </div>
   );
 }

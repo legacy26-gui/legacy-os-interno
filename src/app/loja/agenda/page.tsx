@@ -46,7 +46,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       <TopoDaTela titulo="Agenda" sub={passadas ? "Visitas dos últimos 30 dias" : `${deHoje.length} visita${deHoje.length === 1 ? "" : "s"} hoje · ${visitas.length} no total`} />
       <div className="max-w-[900px] mx-auto px-4 sm:px-8 py-5 flex flex-col gap-4">
         <div className="flex flex-wrap gap-2 items-center">
-          {[{ k: "", r: "Próximas" }, { k: "passadas", r: "Passadas" }].map((a) => <Link key={a.r} href={`/loja/agenda${a.k ? `?v=${a.k}` : ""}`} className={`text-sm font-semibold px-4 py-2 rounded-full ${(v ?? "") === a.k ? "bg-black text-yellow-400" : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"}`}>{a.r}</Link>)}
+          {[{ k: "", r: "Próximas" }, { k: "passadas", r: "Passadas" }].map((a) => <Link key={a.r} href={`/loja/agenda${a.k ? `?v=${a.k}` : ""}`} className={`text-sm font-semibold px-4 py-2 rounded-full ${(v ?? "") === a.k ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"}`}>{a.r}</Link>)}
           <span className="text-xs text-zinc-500 ml-auto">{cfg.confirmarVisitas ? "Confirmação automática ligada" : l.ehDono ? <Link href="/loja/ajustes" className="underline">Ligar confirmação automática</Link> : null}</span>
         </div>
         {visitas.length === 0 && <p className="text-sm text-zinc-500 text-center py-10">Nenhuma visita {passadas ? "nos últimos 30 dias" : "marcada"}. Marque pelo chat (ícone de calendário) — e quando o cliente combina um dia na conversa, ela aparece aqui sozinha.</p>}
@@ -59,7 +59,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
               return (
                 <div key={x.id} className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className="w-16 shrink-0 text-center rounded-xl bg-black text-yellow-400 py-2"><p className="text-lg font-semibold leading-none">{x.quando.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</p></div>
+                    <div className="w-16 shrink-0 text-center rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] py-2"><p className="text-lg font-semibold leading-none">{x.quando.toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</p></div>
                     <div className="min-w-0">
                       <Link href={`/loja/conversas/${x.lead.id}`} className="font-semibold hover:underline">{x.lead.nome}</Link>
                       <span className="ml-2 align-middle"><NotaDoLead nota={x.lead.nota} /></span>

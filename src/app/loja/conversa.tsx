@@ -55,7 +55,7 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
       )}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: qual carro baixo o preço primeiro?" className="flex-1 px-4 py-3 rounded-xl border border-border bg-background text-base sm:text-sm" />
-        <button disabled={pend || !texto.trim()} aria-label="Enviar" className="px-4 rounded-xl bg-yellow-400 text-black disabled:opacity-50"><Send size={18} /></button>
+        <button disabled={pend || !texto.trim()} aria-label="Enviar" className="px-4 rounded-xl bg-yellow-400 text-[#090B0D] disabled:opacity-50"><Send size={18} /></button>
       </form>
     </section>
   );

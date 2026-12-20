@@ -18,7 +18,7 @@ export default async function Integrador() {
     <CascaDaLoja>
       <TopoDaTela titulo="Integrador" sub="Cria o anúncio uma vez e publica no Instagram, Facebook, tráfego e portais." />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
-        <div className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">Os canais estão sendo conectados: os anúncios ficam prontos e entram em cada canal assim que a integração dele for liberada.</div>
+        <div className="rounded-xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-yellow-400 px-4 py-3 text-[13px] text-zinc-600 dark:text-zinc-300">Os canais estão sendo conectados: os anúncios ficam prontos e entram em cada canal assim que a integração dele for liberada.</div>
         <CriadorDeAnuncio carros={carros.map((c) => ({ id: c.id, titulo: c.titulo, precoCents: c.precoCents, km: c.km, ano: c.anoModelo, foto: c.foto }))} loja={loja} />
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Anúncios criados</h2>

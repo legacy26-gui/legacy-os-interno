@@ -27,7 +27,7 @@ export function DespesasFixas({ inicial }: { inicial: DespesaFixa[] }) {
         </div>
       ))}
       <button onClick={() => setLista([...lista, { categoria: "Aluguel", descricao: "", valorCents: 0, valor: "" }])} className="self-start inline-flex items-center gap-1 text-sm font-semibold px-3 py-1.5 rounded-lg border border-dashed border-zinc-400"><Plus size={14} /> Adicionar fixa</button>
-      <button disabled={pend} onClick={() => start(async () => { const r = await salvarDespesasFixas(lista.map((d) => ({ categoria: d.categoria, descricao: d.descricao, valorCents: Math.round((Number(d.valor.replace(/\./g, "").replace(",", ".")) || 0) * 100) }))); setMsg(r.ok ? "Salvo" : r.erro); setTimeout(() => setMsg(null), 2500); })} className="py-2.5 rounded-xl bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-semibold disabled:opacity-50">{msg ?? (pend ? "Salvando…" : "Salvar fixas")}</button>
+      <button disabled={pend} onClick={() => start(async () => { const r = await salvarDespesasFixas(lista.map((d) => ({ categoria: d.categoria, descricao: d.descricao, valorCents: Math.round((Number(d.valor.replace(/\./g, "").replace(",", ".")) || 0) * 100) }))); setMsg(r.ok ? "Salvo" : r.erro); setTimeout(() => setMsg(null), 2500); })} className="py-2.5 rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] font-semibold disabled:opacity-50">{msg ?? (pend ? "Salvando…" : "Salvar fixas")}</button>
     </section>
   );
 }

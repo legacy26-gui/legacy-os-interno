@@ -37,13 +37,13 @@ export function FichaDoCarro(p: { carroId: string; precoCents: number | null; fi
 
       <section className={bloco}>
         <h2 className="font-semibold">Lançar custo do carro</h2>
-        <div className="flex flex-wrap gap-1.5">{CATEGORIAS_DO_CARRO.map((c) => <button key={c} type="button" onClick={() => setF({ ...f, categoria: c })} className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${f.categoria === c ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{c}</button>)}</div>
+        <div className="flex flex-wrap gap-1.5">{CATEGORIAS_DO_CARRO.map((c) => <button key={c} type="button" onClick={() => setF({ ...f, categoria: c })} className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${f.categoria === c ? "bg-yellow-400 text-[#090B0D] border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{c}</button>)}</div>
         <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_2fr] gap-2">
           <input className={campo} inputMode="decimal" placeholder="Valor (R$)" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} />
           <input className={campo} type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} aria-label="Data" />
           <input className={`${campo} col-span-2 sm:col-span-1`} placeholder={f.categoria === "Compra" ? "De quem comprou (opcional)" : "O que foi feito (opcional)"} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} />
         </div>
-        <button disabled={pend} onClick={() => go(() => lancarCusto({ carroId: p.carroId, ...f }), () => setF({ ...f, valor: "", descricao: "", categoria: f.categoria === "Compra" ? "Funilaria" : f.categoria }))} className="py-3 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-50">Lançar {f.categoria.toLowerCase()}</button>
+        <button disabled={pend} onClick={() => go(() => lancarCusto({ carroId: p.carroId, ...f }), () => setF({ ...f, valor: "", descricao: "", categoria: f.categoria === "Compra" ? "Funilaria" : f.categoria }))} className="py-3 rounded-xl bg-yellow-400 text-[#090B0D] font-semibold disabled:opacity-50">Lançar {f.categoria.toLowerCase()}</button>
         {(p.custos.length > 0 || p.comissaoAutoCents > 0) && (
           <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {p.comissaoAutoCents > 0 && (
@@ -79,7 +79,7 @@ export function FichaDoCarro(p: { carroId: string; precoCents: number | null; fi
               <select className={campo} value={v.forma} onChange={(e) => setV({ ...v, forma: e.target.value })}>{Object.entries(FORMAS_DE_VENDA).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
               <input className={campo} inputMode="decimal" placeholder="Retorno do banco (R$)" value={v.retorno} onChange={(e) => setV({ ...v, retorno: e.target.value })} />
             </div>
-            <button disabled={pend} onClick={() => go(() => registrarVendaDoCarro({ carroId: p.carroId, ...v }))} className="py-3 rounded-xl bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-semibold disabled:opacity-50">Registrar venda</button>
+            <button disabled={pend} onClick={() => go(() => registrarVendaDoCarro({ carroId: p.carroId, ...v }))} className="py-3 rounded-xl bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] font-semibold disabled:opacity-50">Registrar venda</button>
           </>
         )}
       </section>

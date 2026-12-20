@@ -53,7 +53,7 @@ export function Funil({ leads, etapas: ETAPAS }: { leads: LeadNoFunil[]; etapas:
                   </div>
                   <div className="flex items-center gap-2 text-[11px] text-zinc-500">
                     <span className="flex-1">{x.ultima ? `última msg ${x.ultima}` : "sem conversa ainda"}</span>
-                    <span className={`font-semibold px-1.5 py-0.5 rounded ${x.vendedor ? "bg-black text-yellow-400" : "bg-zinc-100 dark:bg-zinc-700"}`}>{x.vendedor ?? "sem vendedor"}</span>
+                    <span className={`font-semibold px-1.5 py-0.5 rounded ${x.vendedor ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-zinc-100 dark:bg-zinc-700"}`}>{x.vendedor ?? "sem vendedor"}</span>
                   </div>
                   <select onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); }} onChange={(ev) => { ev.preventDefault(); if (ev.target.value) mover(x.id, ev.target.value); }} value="" className="lg:hidden text-xs rounded-lg border border-zinc-300 dark:border-zinc-600 bg-transparent px-2 py-1.5">
                     <option value="">Mover para…</option>
@@ -82,7 +82,7 @@ export function NovoLead() {
   const [f, setF] = useState({ nome: "", telefone: "", origem: "loja", carroInteresse: "" });
   const [erro, setErro] = useState<string | null>(null);
   const [pend, start] = useTransition();
-  if (!aberto) return <button onClick={() => setAberto(true)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-yellow-400 text-black text-sm font-semibold"><Plus size={16} /> Novo lead</button>;
+  if (!aberto) return <button onClick={() => setAberto(true)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-yellow-400 text-[#090B0D] text-sm font-semibold"><Plus size={16} /> Novo lead</button>;
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setAberto(false)}>
       <form className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-zinc-900 text-foreground p-5 flex flex-col gap-3" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await criarLead(f); if (r.ok) { setAberto(false); setF({ nome: "", telefone: "", origem: "loja", carroInteresse: "" }); window.location.reload(); } else setErro(r.erro); }); }}>
@@ -92,7 +92,7 @@ export function NovoLead() {
         <input className={campo} placeholder="Carro de interesse" value={f.carroInteresse} onChange={(e) => setF({ ...f, carroInteresse: e.target.value })} />
         <select className={campo} value={f.origem} onChange={(e) => setF({ ...f, origem: e.target.value })}>{Object.entries(ORIGENS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         {erro && <p className="text-sm text-red-600">{erro}</p>}
-        <button disabled={pend} className="py-3 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-50">{pend ? "Salvando…" : "Criar lead"}</button>
+        <button disabled={pend} className="py-3 rounded-xl bg-yellow-400 text-[#090B0D] font-semibold disabled:opacity-50">{pend ? "Salvando…" : "Criar lead"}</button>
       </form>
     </div>
   );

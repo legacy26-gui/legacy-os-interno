@@ -37,17 +37,17 @@ export default async function Estoque({ searchParams }: { searchParams: Promise<
   const margemPrevista = lista.reduce((s, c) => s + (c.margem ?? 0), 0);
   return (
     <CascaDaLoja>
-      <TopoDaTela titulo="Estoque" sub={vendidos ? "Vendidos e saídas dos últimos 60 dias" : `${lista.length} carros no pátio`} acao={l.ehDono ? <Link href="/loja/financeiro" className="text-sm bg-yellow-400 text-black font-semibold rounded-lg px-3 py-1.5 shrink-0">DRE</Link> : undefined} />
+      <TopoDaTela titulo="Estoque" sub={vendidos ? "Vendidos e saídas dos últimos 60 dias" : `${lista.length} carros no pátio`} acao={l.ehDono ? <Link href="/loja/financeiro" className="text-sm bg-yellow-400 text-[#090B0D] font-semibold rounded-lg px-3 py-1.5 shrink-0">DRE</Link> : undefined} />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5 flex flex-col gap-4">
         <div className="flex flex-wrap gap-2 items-center">
-          {[{ v: "", r: "No pátio" }, { v: "vendidos", r: "Vendidos" }].map((a) => <Link key={a.r} href={`/loja/estoque${a.v ? `?aba=${a.v}` : ""}`} className={`text-sm font-semibold px-4 py-2 rounded-full ${(aba ?? "") === a.v ? "bg-black text-yellow-400" : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"}`}>{a.r}</Link>)}
+          {[{ v: "", r: "No pátio" }, { v: "vendidos", r: "Vendidos" }].map((a) => <Link key={a.r} href={`/loja/estoque${a.v ? `?aba=${a.v}` : ""}`} className={`text-sm font-semibold px-4 py-2 rounded-full ${(aba ?? "") === a.v ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"}`}>{a.r}</Link>)}
           <form className="flex-1 min-w-48">{aba && <input type="hidden" name="aba" value={aba} />}<input name="q" defaultValue={q} placeholder="Buscar carro" className="w-full px-4 py-2 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-base sm:text-sm outline-none focus:ring-2 focus:ring-yellow-400" /></form>
         </div>
         {l.ehDono && (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4"><p className="text-xl font-semibold">{R(investido)}</p><p className="text-xs text-zinc-500 font-semibold">{vendidos ? "Custo dos vendidos" : "Dinheiro investido no pátio"}</p></div>
             <div className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4"><p className={`text-xl font-semibold ${margemPrevista >= 0 ? "text-emerald-600" : "text-red-600"}`}>{R(margemPrevista)}</p><p className="text-xs text-zinc-500 font-semibold">{vendidos ? "Lucro nos carros" : "Lucro previsto (pelo preço do site)"}</p></div>
-            {semCompra > 0 && <div className="col-span-2 sm:col-span-1 rounded-2xl bg-yellow-400/15 border border-yellow-400/50 p-4"><p className="text-xl font-semibold">{semCompra}</p><p className="text-xs font-semibold">carros sem o valor de compra — lance pra ver a margem certa</p></div>}
+            {semCompra > 0 && <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-yellow-400 p-4"><p className="text-xl font-semibold">{semCompra}</p><p className="text-xs font-semibold">carros sem o valor de compra — lance pra ver a margem certa</p></div>}
           </div>
         )}
         <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">

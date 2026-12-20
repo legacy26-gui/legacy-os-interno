@@ -12,7 +12,7 @@ export function FormEntrar() {
       <input name="email" type="email" required autoComplete="email" placeholder="Seu e-mail" className={campo} />
       <input name="senha" type="password" required autoComplete="current-password" placeholder="Senha" className={campo} />
       {st?.erro && <p className="text-sm text-red-500">{st.erro}</p>}
-      <button disabled={pend} className="px-4 py-3 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-60">{pend ? "Entrando…" : "Entrar"}</button>
+      <button disabled={pend} className="px-4 py-3 rounded-xl bg-yellow-400 text-[#090B0D] font-semibold disabled:opacity-60">{pend ? "Entrando…" : "Entrar"}</button>
     </form>
   );
 }
@@ -24,7 +24,7 @@ export function FormSenha() {
       <input name="senha" type="password" required minLength={8} autoComplete="new-password" placeholder="Nova senha (mín. 8)" className={campo} />
       <input name="confirma" type="password" required autoComplete="new-password" placeholder="Repita a senha" className={campo} />
       {st?.erro && <p className="text-sm text-red-500">{st.erro}</p>}
-      <button disabled={pend} className="px-4 py-3 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-60">{pend ? "Salvando…" : "Salvar senha"}</button>
+      <button disabled={pend} className="px-4 py-3 rounded-xl bg-yellow-400 text-[#090B0D] font-semibold disabled:opacity-60">{pend ? "Salvando…" : "Salvar senha"}</button>
     </form>
   );
 }

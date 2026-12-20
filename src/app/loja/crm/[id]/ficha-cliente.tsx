@@ -24,7 +24,7 @@ export function FichaDoCliente({ id, ficha, nota, notaMotivo }: { id: string; fi
           <h2 className="font-semibold">Ficha do cliente <span className="text-xs font-normal text-zinc-500">· {preenchidos}/{CAMPOS.length} preenchidos sozinhos pela conversa</span></h2>
           {nota !== null && <p className="text-sm mt-1"><b>Nota do lead: {nota}/10</b> <span className="text-zinc-500">— {notaMotivo}</span></p>}
         </div>
-        <button disabled={pend} onClick={() => start(async () => { const r = await lerConversaAgora(id); setMsg(r.ok ? "Atualizado — recarregando…" : r.erro); if (r.ok) setTimeout(() => location.reload(), 800); })} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-yellow-400 text-black disabled:opacity-50"><RefreshCw size={13} className={pend ? "animate-spin" : ""} /> Ler conversa de novo</button>
+        <button disabled={pend} onClick={() => start(async () => { const r = await lerConversaAgora(id); setMsg(r.ok ? "Atualizado — recarregando…" : r.erro); if (r.ok) setTimeout(() => location.reload(), 800); })} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 hover:text-yellow-500 disabled:opacity-50"><RefreshCw size={13} className={pend ? "animate-spin" : ""} /> Ler conversa de novo</button>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {CAMPOS.map((c) => (
@@ -34,7 +34,7 @@ export function FichaDoCliente({ id, ficha, nota, notaMotivo }: { id: string; fi
         ))}
       </div>
       <div className="flex items-center gap-3">
-        <button disabled={pend} onClick={() => start(async () => { await salvarFicha(id, f); setMsg("Salvo"); setTimeout(() => setMsg(null), 2000); })} className="px-4 py-2 rounded-lg bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black text-sm font-semibold disabled:opacity-50">Salvar ficha</button>
+        <button disabled={pend} onClick={() => start(async () => { await salvarFicha(id, f); setMsg("Salvo"); setTimeout(() => setMsg(null), 2000); })} className="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] text-sm font-medium disabled:opacity-50">Salvar ficha</button>
         {msg && <span className="text-sm text-zinc-500">{msg}</span>}
       </div>
     </section>

@@ -9,7 +9,7 @@ export function BotoesDaVisita({ id, status }: { id: string; status: string }) {
   const [pend, start] = useTransition();
   const ir = (s: string) => start(async () => { await mudarVisita(id, s); router.refresh(); });
   const botoes = ["agendada", "confirmada"].includes(status)
-    ? [...(status === "agendada" ? [{ s: "confirmada", r: "Confirmar", c: "bg-emerald-500 text-white" }] : []), { s: "veio", r: "Veio", c: "bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black" }, { s: "nao_veio", r: "Não veio", c: "border border-zinc-300 dark:border-zinc-700" }, { s: "cancelada", r: "Cancelar", c: "text-zinc-500" }]
+    ? [...(status === "agendada" ? [{ s: "confirmada", r: "Confirmar", c: "bg-emerald-500 text-white" }] : []), { s: "veio", r: "Veio", c: "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" }, { s: "nao_veio", r: "Não veio", c: "border border-zinc-300 dark:border-zinc-700" }, { s: "cancelada", r: "Cancelar", c: "text-zinc-500" }]
     : [{ s: "agendada", r: "Reabrir", c: "border border-zinc-300 dark:border-zinc-700" }];
   return (
     <div className={`flex flex-wrap gap-1.5 shrink-0 ${pend ? "opacity-50" : ""}`}>

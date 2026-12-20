@@ -26,13 +26,13 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
   const etapa = (i: number, d: Partial<Etapa>) => setF({ ...f, etapas: f.etapas.map((e, j) => (j === i ? { ...e, ...d } : e)) });
   const mover = (i: number, k: number) => { const l = [...f.etapas]; [l[i], l[i + k]] = [l[i + k], l[i]]; setF({ ...f, etapas: l }); };
   const acordo = (b: string, d: Partial<Acordo>) => setF({ ...f, acordos: { ...f.acordos, [b]: { ...f.acordos[b], ...d } } });
-  const salvar = () => start(async () => { const r = await salvarAjustesDaLoja(f); setMsg(r.ok ? "Salvo ✓" : r.erro); setTimeout(() => setMsg(null), 3000); });
+  const salvar = () => start(async () => { const r = await salvarAjustesDaLoja(f); setMsg(r.ok ? "Salvo" : r.erro); setTimeout(() => setMsg(null), 3000); });
   const meio = f.etapas.filter((e) => e.id !== "vendido" && e.id !== "perdido");
 
   return (
     <div className="flex flex-col gap-5 pb-24">
       <section className={bloco}>
-        <div><h2 className="font-bold text-lg">Funil do CRM</h2><p className="text-xs text-zinc-500">Renomeie, mude a cor, a ordem ou crie etapas do jeito que a loja trabalha. &quot;Novo&quot;, &quot;Vendido&quot; e &quot;Perdido&quot; podem ser renomeadas, mas não apagadas.</p></div>
+        <div><h2 className="font-semibold text-lg">Funil do CRM</h2><p className="text-xs text-zinc-500">Renomeie, mude a cor, a ordem ou crie etapas do jeito que a loja trabalha. &quot;Novo&quot;, &quot;Vendido&quot; e &quot;Perdido&quot; podem ser renomeadas, mas não apagadas.</p></div>
         {f.etapas.map((e, i) => {
           const fixa = ETAPAS_FIXAS.includes(e.id);
           const podeSubir = i > 0 && i < meio.length && e.id !== "novo" && f.etapas[i - 1].id !== "novo";
@@ -54,10 +54,10 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
       </section>
 
       <section className={bloco}>
-        <h2 className="font-bold text-lg">Atendimento</h2>
+        <h2 className="font-semibold text-lg">Atendimento</h2>
         <Chave on={f.rodizio} set={(v) => setF({ ...f, rodizio: v })} titulo="Rodízio de leads" sub={vendedores.length ? `Cada lead novo do WhatsApp vai pro próximo vendedor (${vendedores.join(", ")}), que recebe o aviso no app.` : "Cadastre vendedores pra usar o rodízio."} />
         <div className="flex flex-col gap-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/50 p-3">
-          <p className="text-sm font-bold">Repasse de lead <span className="font-normal text-xs text-zinc-500">— vendedor não atendeu a tempo, o lead vai pro próximo</span></p>
+          <p className="text-sm font-semibold">Repasse de lead <span className="font-normal text-xs text-zinc-500">— vendedor não atendeu a tempo, o lead vai pro próximo</span></p>
           <div className="flex flex-wrap gap-1.5">
             {[0, 5, 10, 15, 30, 60].map((m) => <button key={m} type="button" onClick={() => setF({ ...f, repasseMin: m })} className={`text-sm font-semibold px-3 py-1.5 rounded-lg border ${f.repasseMin === m ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{m ? `${m} min` : "Desligado"}</button>)}
           </div>
@@ -70,7 +70,7 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
       </section>
 
       <section className={bloco}>
-        <div><h2 className="font-bold text-lg">Comissão do vendedor</h2><p className="text-xs text-zinc-500">Entra sozinha como custo em todo carro (margem e DRE). Em um carro específico dá pra tirar ou lançar outro valor.</p></div>
+        <div><h2 className="font-semibold text-lg">Comissão do vendedor</h2><p className="text-xs text-zinc-500">Entra sozinha como custo em todo carro (margem e DRE). Em um carro específico dá pra tirar ou lançar outro valor.</p></div>
         <div className="flex flex-wrap gap-1.5">
           {([["nenhuma", "Sem comissão"], ["pct", "% do preço de venda"], ["valor", "Valor fixo por carro"]] as const).map(([k, r]) => <button key={k} type="button" onClick={() => setF({ ...f, comissao: { tipo: k, valor: k === f.comissao.tipo ? f.comissao.valor : 0 } })} className={`text-sm font-semibold px-3 py-2 rounded-lg border ${f.comissao.tipo === k ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{r}</button>)}
         </div>
@@ -82,9 +82,9 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
       </section>
 
       <section className={bloco}>
-        <div><h2 className="font-bold text-lg">Financiamento: retorno e acordos</h2><p className="text-xs text-zinc-500">Só o dono vê quanto a loja ganha em cada simulação.</p></div>
+        <div><h2 className="font-semibold text-lg">Financiamento: retorno e acordos</h2><p className="text-xs text-zinc-500">Só o dono vê quanto a loja ganha em cada simulação.</p></div>
         <label className="text-xs font-semibold text-zinc-500 flex flex-col gap-1">Retorno padrão da loja
-          <div className="grid grid-cols-7 gap-1 max-w-md">{[0, 1, 2, 3, 4, 5, 6].map((p) => <button key={p} type="button" onClick={() => setF({ ...f, retornoPct: p })} className={`py-2 rounded-lg border text-sm font-bold ${f.retornoPct === p ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700 text-foreground"}`}>{p}%</button>)}</div>
+          <div className="grid grid-cols-7 gap-1 max-w-md">{[0, 1, 2, 3, 4, 5, 6].map((p) => <button key={p} type="button" onClick={() => setF({ ...f, retornoPct: p })} className={`py-2 rounded-lg border text-sm font-semibold ${f.retornoPct === p ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700 text-foreground"}`}>{p}%</button>)}</div>
         </label>
         <div className="overflow-x-auto -mx-5 px-5">
           <table className="w-full text-sm min-w-[560px]">
@@ -109,7 +109,7 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
 
       <div className="fixed bottom-20 lg:bottom-6 right-4 sm:right-8 flex items-center gap-3 z-30">
         {msg && <span className="text-sm font-semibold bg-black text-yellow-400 rounded-lg px-3 py-2">{msg}</span>}
-        <button disabled={pend} onClick={salvar} className="px-6 py-3 rounded-xl bg-yellow-400 text-black font-black shadow-lg disabled:opacity-50">{pend ? "Salvando…" : "Salvar ajustes"}</button>
+        <button disabled={pend} onClick={salvar} className="px-6 py-3 rounded-xl bg-yellow-400 text-black font-semibold shadow-lg disabled:opacity-50">{pend ? "Salvando…" : "Salvar ajustes"}</button>
       </div>
     </div>
   );

@@ -38,7 +38,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
     <CascaDaLoja>
       <TopoDaTela titulo="Financeiro" sub={`DRE de ${d.nome}`} acao={
         <div className="flex items-center gap-1 shrink-0">
-          <Link href={`/loja/relatorio?m=${ano}-${String(mes).padStart(2, "0")}`} className="px-3 py-1.5 rounded-lg bg-yellow-400 text-black text-sm font-bold mr-1">📄 Relatório</Link>
+          <Link href={`/loja/relatorio?m=${ano}-${String(mes).padStart(2, "0")}`} className="px-3 py-1.5 rounded-lg bg-yellow-400 text-black text-sm font-semibold mr-1">Relatório</Link>
           <Link href={`/loja/financeiro?m=${ant}`} className="px-3 py-1.5 rounded-lg bg-white/10 text-sm">‹</Link>
           {!ehAtual && <Link href={`/loja/financeiro?m=${prox}`} className="px-3 py-1.5 rounded-lg bg-white/10 text-sm">›</Link>}
         </div>
@@ -51,25 +51,25 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               { r: "Faturamento", v: R(d.receitaCents) },
               { r: "Lucro líquido", v: R(d.lucroLiquidoCents), cor: d.lucroLiquidoCents >= 0 ? "text-emerald-600" : "text-red-600" },
               { r: "Margem", v: d.margemPct === null ? "—" : `${String(d.margemPct).replace(".", ",")}%` },
-            ].map((c) => <div key={c.r} className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4"><p className={`text-xl sm:text-2xl font-black ${c.cor ?? ""}`}>{c.v}</p><p className="text-xs text-zinc-500 font-semibold">{c.r}</p></div>)}
+            ].map((c) => <div key={c.r} className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4"><p className={`text-xl sm:text-2xl font-semibold ${c.cor ?? ""}`}>{c.v}</p><p className="text-xs text-zinc-500 font-semibold">{c.r}</p></div>)}
           </div>
-          {d.semCompra > 0 && <p className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">⚠️ {d.semCompra} carro{d.semCompra > 1 ? "s vendidos estão" : " vendido está"} sem o valor de compra — o lucro aparece maior do que é. Lance em Estoque.</p>}
+          {d.semCompra > 0 && <p className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">{d.semCompra} carro{d.semCompra > 1 ? "s vendidos estão" : " vendido está"} sem o valor de compra — o lucro aparece maior do que é. Lance em Estoque.</p>}
           <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <h2 className="font-bold px-5 pt-4 pb-2">DRE — {d.nome}</h2>
+            <h2 className="font-semibold px-5 pt-4 pb-2">DRE — {d.nome}</h2>
             {linhas.map((x) => (
               <div key={x.r + x.sub} className={`flex items-center gap-3 px-5 py-2.5 border-t border-zinc-100 dark:border-zinc-800 ${x.forte ? "bg-zinc-50 dark:bg-zinc-800/50" : ""}`}>
-                <span className={`flex-1 ${x.forte ? "font-black" : x.menos ? "pl-3" : ""}`}>{x.menos ? "(−) " : ""}{x.r}{x.sub && <span className="block text-[11px] text-zinc-500 font-normal">{x.sub}</span>}</span>
-                <span className={`font-bold tabular-nums ${x.forte ? (x.v >= 0 ? "text-emerald-600 text-lg" : "text-red-600 text-lg") : x.v < 0 ? "text-zinc-600 dark:text-zinc-300" : ""}`}>{R(x.v)}</span>
+                <span className={`flex-1 ${x.forte ? "font-semibold" : x.menos ? "pl-3" : ""}`}>{x.menos ? "(−) " : ""}{x.r}{x.sub && <span className="block text-[11px] text-zinc-500 font-normal">{x.sub}</span>}</span>
+                <span className={`font-semibold tabular-nums ${x.forte ? (x.v >= 0 ? "text-emerald-600 text-lg" : "text-red-600 text-lg") : x.v < 0 ? "text-zinc-600 dark:text-zinc-300" : ""}`}>{R(x.v)}</span>
               </div>
             ))}
           </section>
           <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
-            <h2 className="font-bold mb-2">Carros vendidos no mês</h2>
+            <h2 className="font-semibold mb-2">Carros vendidos no mês</h2>
             {d.vendas.length === 0 && <p className="text-sm text-zinc-500">Nenhuma venda registrada. Registre em Estoque → carro → Registrar venda (ou pelo WhatsApp: &quot;vendi o Compass por 135 mil&quot;).</p>}
             {d.vendas.map((v) => (
               <Link key={v.id} href={v.carroId ? `/loja/estoque/${v.carroId}` : "#"} className="flex items-center gap-3 text-sm border-b border-zinc-100 dark:border-zinc-800 last:border-0 py-2.5">
                 <span className="flex-1 min-w-0"><b className="block truncate">{v.titulo}</b><span className="text-[11px] text-zinc-500">{FORMAS_DE_VENDA[v.forma] ?? v.forma}{v.dias !== null ? ` · ${v.dias} dias no pátio` : ""} · custo {R(v.custoCents)}{v.semCompra ? " (sem compra)" : ""}</span></span>
-                <span className="text-right"><b>{R(v.vendaCents)}</b><span className={`block text-xs font-bold ${v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}`}>{R(v.lucroCents)}</span></span>
+                <span className="text-right"><b>{R(v.vendaCents)}</b><span className={`block text-xs font-semibold ${v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}`}>{R(v.lucroCents)}</span></span>
               </Link>
             ))}
           </section>
@@ -78,7 +78,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
           <DespesaDaLoja />
           <DespesasFixas inicial={cfg.despesasFixas} />
           <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
-            <h2 className="font-bold mb-1">Despesas do mês</h2>
+            <h2 className="font-semibold mb-1">Despesas do mês</h2>
             {despesas.length === 0 && <p className="text-sm text-zinc-500">Nenhuma ainda.</p>}
             {despesas.map((x) => (
               <div key={x.id} className="flex items-center gap-2 text-sm py-2 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
@@ -87,7 +87,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               </div>
             ))}
           </section>
-          <p className="text-xs text-zinc-500 px-1">💬 Dá pra lançar pelo WhatsApp com o Falcão: &quot;gastei 800 de funilaria no Compass&quot;, &quot;paguei 5 mil de aluguel&quot;, &quot;vendi o Onix por 62 mil&quot;, &quot;como tá o mês?&quot;.</p>
+          <p className="text-xs text-zinc-500 px-1">Dá pra lançar pelo WhatsApp com o Falcão: &quot;gastei 800 de funilaria no Compass&quot;, &quot;paguei 5 mil de aluguel&quot;, &quot;vendi o Onix por 62 mil&quot;, &quot;como tá o mês?&quot;.</p>
         </aside>
       </div>
     </CascaDaLoja>

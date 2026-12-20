@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { NotaDoLead } from "@/app/loja/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
+import { ArrowLeft, CalendarDays, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
 import { agendarVisita, assumirLead, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
 
 type Msg = Awaited<ReturnType<typeof mensagensDoChat>>[number] & { pendente?: boolean; falhou?: string };
@@ -129,18 +130,18 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
   return (
     <div className="flex flex-col h-full min-h-0 bg-[#efeae2] dark:bg-[#0b141a]">
       {/* Topo da conversa */}
-      <header className="flex items-center gap-3 px-3 py-2.5 bg-black text-white border-b-2 border-yellow-400">
+      <header className="flex items-center gap-3 px-3 py-2.5 bg-[#0C0E11] text-[#F5F5F5] border-b border-[#282C32]">
         <Link href="/loja/conversas" className="lg:hidden p-1 -ml-1" aria-label="Voltar"><ArrowLeft size={22} /></Link>
         <div className="min-w-0 flex-1">
-          <p className="font-bold truncate">{p.nome}</p>
-          <p className="text-[11px] text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · 🚗 ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
+          <p className="font-semibold truncate">{p.nome}</p>
+          <p className="text-[11px] text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
         </div>
-        {p.nota !== null && <span title={p.notaMotivo ?? ""} className="text-xs font-black shrink-0 bg-white/10 rounded-lg px-2 py-1">{p.nota >= 7 ? "🔥" : p.nota >= 4 ? "🌤️" : "🧊"} {p.nota}</span>}
-        <button onClick={() => setAgendando(!agendando)} className="text-lg shrink-0" aria-label="Agendar visita" title="Agendar visita">📅</button>
+        <NotaDoLead nota={p.nota} titulo={p.notaMotivo} />
+        <button onClick={() => setAgendando(!agendando)} className="p-1.5 shrink-0 text-white/70 hover:text-yellow-400" aria-label="Agendar visita" title="Agendar visita"><CalendarDays size={19} strokeWidth={1.6} /></button>
         <Link href={`/loja/crm/${p.id}`} className="text-xs font-semibold text-yellow-400 shrink-0">Ficha</Link>
       </header>
 
-      {p.visita && !agendando && <button onClick={() => setAgendando(true)} className={`text-xs font-semibold px-3 py-1.5 text-left ${p.visita.status === "confirmada" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"}`}>📅 Visita {p.visita.quando} · {p.visita.status === "confirmada" ? "confirmada ✅" : "aguardando confirmação"}</button>}
+      {p.visita && !agendando && <button onClick={() => setAgendando(true)} className={`text-xs font-semibold px-3 py-1.5 text-left ${p.visita.status === "confirmada" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"}`}>Visita {p.visita.quando} · {p.visita.status === "confirmada" ? "confirmada" : "aguardando confirmação"}</button>}
       {agendando && <Agendar id={p.id} fechar={() => setAgendando(false)} />}
       {/* Mensagens */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col gap-1">
@@ -152,19 +153,19 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
             <div key={m.id} className="contents">
               {sep && <p className="self-center my-2 text-[11px] font-semibold bg-white/90 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 px-3 py-1 rounded-lg shadow-sm">{d}</p>}
               {m.de === "nota" ? (
-                <p className="self-center max-w-[90%] text-center text-xs bg-yellow-100 dark:bg-yellow-400/15 text-yellow-900 dark:text-yellow-200 px-3 py-1.5 rounded-lg my-1">📝 {m.autor ? `${m.autor}: ` : ""}{corpo}</p>
+                <p className="self-center max-w-[90%] text-center text-xs bg-yellow-100 dark:bg-yellow-400/15 text-yellow-900 dark:text-yellow-200 px-3 py-1.5 rounded-lg my-1">{m.autor ? `${m.autor}: ` : ""}{corpo}</p>
               ) : (
                 <div className={`max-w-[85%] sm:max-w-[65%] rounded-xl px-2.5 py-1.5 shadow-sm text-[15px] ${minha ? "self-end bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none" : "self-start bg-white dark:bg-[#202c33] rounded-tl-none"}`}>
-                  {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "🤖 IA da loja" : m.autor}</p>}
+                  {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "IA da loja" : m.autor}</p>}
                   {m.midiaUrl && (m.midiaTipo === "imagem" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <a href={m.midiaUrl} target="_blank" rel="noreferrer"><img src={m.midiaUrl} alt="" className="rounded-lg max-h-72 w-auto my-1" /></a>
                   ) : m.midiaTipo === "audio" ? <audio controls src={m.midiaUrl} className="my-1 w-60 max-w-full" />
                     : m.midiaTipo === "video" ? <video controls src={m.midiaUrl} className="rounded-lg max-h-72 my-1" />
-                    : <a href={m.midiaUrl} target="_blank" rel="noreferrer" className="underline text-sm">📎 Abrir arquivo</a>)}
+                    : <a href={m.midiaUrl} target="_blank" rel="noreferrer" className="underline text-sm">Abrir arquivo</a>)}
                   {corpo && <p className="whitespace-pre-wrap break-words">{corpo}</p>}
                   <p className="text-[10px] text-zinc-500 text-right -mb-0.5">
-                    {m.falhou ? <span className="text-rose-600 font-semibold">não foi · {m.falhou}</span> : <>{m.via === "registro" ? "só registrado · " : ""}{hora(m.em)}{minha && (m.pendente ? " 🕓" : <span className={m.via === "registro" ? "" : "text-[#53bdeb]"}> ✓✓</span>)}</>}
+                    {m.falhou ? <span className="text-rose-600 font-semibold">não foi · {m.falhou}</span> : <>{m.via === "registro" ? "só registrado · " : ""}{hora(m.em)}{minha && (m.pendente ? "" : <span className={m.via === "registro" ? "" : "text-[#53bdeb]"}> ✓✓</span>)}</>}
                   </p>
                 </div>
               )}
@@ -184,9 +185,9 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
                 return (
           <div className="bg-yellow-50 dark:bg-yellow-400/10 border-t border-yellow-300 dark:border-yellow-400/30 px-3 py-2 flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.foto ? <img src={c.foto} alt="" className="w-12 h-12 rounded-lg object-cover" /> : <span className="text-2xl">🚗</span>}
+            {c.foto ? <img src={c.foto} alt="" className="w-12 h-12 rounded-lg object-cover" /> : <span className="text-2xl"></span>}
             <p className="text-xs flex-1 min-w-0"><b>O cliente pediu {video ? "vídeo" : "foto"}.</b> <span className="block truncate text-zinc-600 dark:text-zinc-300">{c.titulo}</span></p>
-            <button onClick={() => { setDispensado(ult.id); setCarroEscolhido(c); }} className="text-xs font-bold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Escolher fotos</button>
+            <button onClick={() => { setDispensado(ult.id); setCarroEscolhido(c); }} className="text-xs font-semibold bg-yellow-400 text-black rounded-lg px-3 py-2 shrink-0">Escolher fotos</button>
             <button onClick={() => setDispensado(ult.id)} aria-label="Dispensar"><X size={16} /></button>
           </div>
         );
@@ -203,7 +204,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
       {painel && (
         <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 max-h-[55dvh] overflow-y-auto">
           <div className="flex items-center justify-between px-4 py-2 sticky top-0 bg-white dark:bg-zinc-900 border-b border-zinc-100 dark:border-zinc-800">
-            <p className="font-bold text-sm">{painel === "rapidas" ? "Respostas rápidas" : painel === "carros" ? "Mandar carro do estoque" : "Simular financiamento"}</p>
+            <p className="font-semibold text-sm">{painel === "rapidas" ? "Respostas rápidas" : painel === "carros" ? "Mandar carro do estoque" : "Simular financiamento"}</p>
             <button onClick={() => setPainel(null)} aria-label="Fechar"><X size={18} /></button>
           </div>
           {painel === "rapidas" && rapidas.map((r) => <button key={r} onClick={() => { setTexto(r); setPainel(null); }} className="block w-full text-left px-4 py-3 text-sm border-b border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800">{r}</button>)}
@@ -225,7 +226,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
       {semDono && (
         <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center gap-3">
           <p className="text-sm flex-1">Lead novo! Toque em <b>Assumir</b> pra começar o atendimento — aí ele fica com você.</p>
-          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-bold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
+          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-black font-semibold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
         </div>
       )}
       {/* Sugestões (mudam conforme a última mensagem do cliente) */}
@@ -313,9 +314,9 @@ function Carros({ carros, escolher }: { carros: CarroDoEstoque[]; escolher: (c: 
         {lista.map((c) => (
           <button key={c.id} onClick={() => escolher(c)} className="text-left rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700 hover:border-yellow-400">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.foto ? <img src={c.foto} alt="" className="w-full h-24 object-cover" /> : <div className="h-24 bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-2xl">🚗</div>}
+            {c.foto ? <img src={c.foto} alt="" className="w-full h-24 object-cover" /> : <div className="h-24 bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-2xl"></div>}
             <p className="text-xs font-semibold px-2 pt-1.5 line-clamp-2">{c.titulo}</p>
-            <p className="text-xs text-emerald-700 dark:text-emerald-400 font-bold px-2 pb-2">{c.precoCents ? R(c.precoCents) : "—"}</p>
+            <p className="text-xs text-emerald-700 dark:text-emerald-400 font-semibold px-2 pb-2">{c.precoCents ? R(c.precoCents) : "—"}</p>
           </button>
         ))}
       </div>
@@ -343,11 +344,11 @@ function Simular({ p, enviar }: { p: { id: string; nome: string; telefone: strin
       : `${p.nome.split(" ")[0]}, fiz a simulação mas os bancos não aprovaram nessas condições. Podemos tentar com uma entrada maior?`;
     return (
       <div className="p-3 flex flex-col gap-2">
-        {res.map((b) => <p key={b.banco} className="text-sm flex justify-between"><span>{b.status === "recusado" ? "❌" : b.status === "aprovado" ? "✅" : "🟡"} {b.banco}</span><span className="font-semibold">{b.status === "aprovado" && b.parcelaCents ? `${f.prazo}x ${R(b.parcelaCents)}` : b.status === "parcial" ? "pede mais entrada" : "recusou"}</span></p>)}
+        {res.map((b) => <p key={b.banco} className="text-sm flex justify-between"><span>{b.status === "recusado" ? "" : b.status === "aprovado" ? "" : ""} {b.banco}</span><span className="font-semibold">{b.status === "aprovado" && b.parcelaCents ? `${f.prazo}x ${R(b.parcelaCents)}` : b.status === "parcial" ? "pede mais entrada" : "recusou"}</span></p>)}
         <p className="text-xs text-zinc-500 mt-1">Mensagem que vai pro cliente (pode editar depois):</p>
         <p className="text-sm whitespace-pre-wrap bg-[#d9fdd3] dark:bg-emerald-900 rounded-lg p-2">{texto}</p>
         <div className="flex gap-2">
-          <button onClick={() => enviar(texto)} className="flex-1 bg-yellow-400 text-black font-bold rounded-lg py-2.5">Enviar pro cliente</button>
+          <button onClick={() => enviar(texto)} className="flex-1 bg-yellow-400 text-black font-semibold rounded-lg py-2.5">Enviar pro cliente</button>
           <button onClick={() => setRes(null)} className="px-4 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-sm">Refazer</button>
         </div>
       </div>
@@ -362,7 +363,7 @@ function Simular({ p, enviar }: { p: { id: string; nome: string; telefone: strin
       <select className={campo} value={f.prazo} onChange={(e) => setF({ ...f, prazo: e.target.value })}>{[24, 36, 48, 60].map((x) => <option key={x} value={x}>{x}x</option>)}</select>
       <label className="text-xs flex items-center gap-2"><input type="checkbox" checked={f.ok} onChange={(e) => setF({ ...f, ok: e.target.checked })} /> Cliente autorizou a consulta</label>
       {erro && <p className="col-span-2 text-sm text-rose-600">{erro}</p>}
-      <button disabled={indo} onClick={rodar} className="col-span-2 bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-bold rounded-lg py-2.5 disabled:opacity-50">{indo ? "Simulando…" : "Simular nos 9 bancos (teste)"}</button>
+      <button disabled={indo} onClick={rodar} className="col-span-2 bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-semibold rounded-lg py-2.5 disabled:opacity-50">{indo ? "Simulando…" : "Simular nos 9 bancos (teste)"}</button>
     </div>
   );
 }
@@ -382,7 +383,7 @@ function EnviarCarro({ carro, fechar, enviar }: { carro: CarroDoEstoque; fechar:
   return (
     <div className="bg-white dark:bg-[#111b21] border-t border-zinc-200 dark:border-zinc-800 max-h-[70dvh] overflow-y-auto">
       <div className="flex items-center justify-between px-4 py-2 sticky top-0 bg-white dark:bg-[#111b21] border-b border-zinc-100 dark:border-zinc-800 z-10">
-        <p className="font-bold text-sm truncate pr-2">Mandar {carro.titulo}</p>
+        <p className="font-semibold text-sm truncate pr-2">Mandar {carro.titulo}</p>
         <button onClick={fechar} aria-label="Fechar"><X size={18} /></button>
       </div>
       <div className="p-3 flex flex-col gap-3">
@@ -397,7 +398,7 @@ function EnviarCarro({ carro, fechar, enviar }: { carro: CarroDoEstoque; fechar:
               <button key={u} onClick={() => alternar(u)} className={`relative aspect-square rounded-lg overflow-hidden ring-2 ${n >= 0 ? "ring-[#00a884]" : "ring-transparent opacity-70"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={u} alt="" className="w-full h-full object-cover" />
-                {n >= 0 && <span className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#00a884] text-white text-xs font-bold flex items-center justify-center">{n + 1}</span>}
+                {n >= 0 && <span className="absolute top-1 right-1 w-6 h-6 rounded-full bg-[#00a884] text-white text-xs font-semibold flex items-center justify-center">{n + 1}</span>}
               </button>
             );
           })}
@@ -410,7 +411,7 @@ function EnviarCarro({ carro, fechar, enviar }: { carro: CarroDoEstoque; fechar:
             {[["+ Link do anúncio", `\n\nTodas as fotos: ${carro.url}`], ["+ Convite pra visita", "\n\nQuer vir ver ele pessoalmente?"], ["+ Simulação", "\n\nQuer que eu simule o financiamento pra você?"]].map(([r, t]) => <button key={r} onClick={() => setLegenda((l) => l + t)} className="px-2.5 py-1 rounded-full border border-zinc-300 dark:border-zinc-700">{r}</button>)}
           </div>
         )}
-        <button disabled={!marcadas.length && !(comTexto && legenda.trim())} onClick={() => enviar(marcadas, comTexto ? legenda.trim() : "")} className="py-3 rounded-xl bg-[#00a884] text-white font-bold disabled:opacity-40">
+        <button disabled={!marcadas.length && !(comTexto && legenda.trim())} onClick={() => enviar(marcadas, comTexto ? legenda.trim() : "")} className="py-3 rounded-xl bg-[#00a884] text-white font-semibold disabled:opacity-40">
           Enviar {marcadas.length ? `${marcadas.length} foto${marcadas.length === 1 ? "" : "s"}` : "texto"}{comTexto && marcadas.length && legenda.trim() ? " com texto" : ""}
         </button>
       </div>
@@ -425,10 +426,10 @@ function Agendar({ id, fechar }: { id: string; fechar: () => void }) {
   const campo = "min-w-0 px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none";
   return (
     <div className="bg-white dark:bg-[#111b21] border-b border-zinc-200 dark:border-zinc-800 px-3 py-2.5 flex flex-wrap items-center gap-2">
-      <span className="text-sm font-bold">📅 Visita</span>
+      <span className="text-sm font-semibold">Visita</span>
       <input type="date" className={campo} value={d.dia} onChange={(e) => setD({ ...d, dia: e.target.value })} />
       <input type="time" className={campo} value={d.hora} onChange={(e) => setD({ ...d, hora: e.target.value })} />
-      <button disabled={pend} onClick={async () => { setPend(true); setErro(null); const r = await agendarVisita(id, d); setPend(false); if (!r.ok) setErro(r.erro); else { fechar(); location.reload(); } }} className="text-sm font-bold bg-[#00a884] text-white rounded-lg px-4 py-2 disabled:opacity-50">{pend ? "…" : "Marcar"}</button>
+      <button disabled={pend} onClick={async () => { setPend(true); setErro(null); const r = await agendarVisita(id, d); setPend(false); if (!r.ok) setErro(r.erro); else { fechar(); location.reload(); } }} className="text-sm font-semibold bg-[#00a884] text-white rounded-lg px-4 py-2 disabled:opacity-50">{pend ? "…" : "Marcar"}</button>
       <button onClick={fechar} className="text-sm text-zinc-500">Cancelar</button>
       {erro && <p className="w-full text-xs text-red-600">{erro}</p>}
     </div>

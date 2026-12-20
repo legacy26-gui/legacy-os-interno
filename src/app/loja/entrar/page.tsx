@@ -11,7 +11,7 @@ export default function Entrar() {
           <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-5 w-auto" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/loja/falcao.webp" alt="Falcão" className="w-52 h-52 object-contain -mb-2" />
-          <h1 className="text-2xl font-black">Falcão</h1>
+          <h1 className="text-2xl font-semibold">Falcão</h1>
           <p className="text-sm text-white/60">O copiloto que ajuda o dono da loja a vender mais.</p>
         </div>
         <FormEntrar />

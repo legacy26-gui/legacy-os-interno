@@ -20,12 +20,12 @@ export default async function Simulacao({ searchParams }: { searchParams: Promis
   const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
   return (
     <CascaDaLoja>
-      <TopoDaTela titulo="Simulação de financiamento" sub="Simula em 9 bancos de uma vez, em segundos." acao={l.ehDono ? <div className="text-right hidden sm:block"><p className="text-2xl font-black text-yellow-400">{doMes._count._all}</p><p className="text-[11px] text-white/50">simulações no mês · {reais(doMes._sum.custoCents ?? 0)}</p></div> : undefined} />
+      <TopoDaTela titulo="Simulação de financiamento" sub="Simula em 9 bancos de uma vez, em segundos." acao={l.ehDono ? <div className="text-right hidden sm:block"><p className="text-2xl font-semibold text-yellow-400">{doMes._count._all}</p><p className="text-[11px] text-white/50">simulações no mês · {reais(doMes._sum.custoCents ?? 0)}</p></div> : undefined} />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
         <Simulador carros={carros} lead={lead ? { id: lead.id, nome: lead.nome, telefone: lead.telefone ?? "", valorCents: lead.valorCents } : null} retornoPadrao={cfg.retornoPct} verGanho={l.ehDono} />
         {ultimas.length > 0 && (
           <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-            <h2 className="font-bold mb-2">Últimas simulações</h2>
+            <h2 className="font-semibold mb-2">Últimas simulações</h2>
             {ultimas.map((s) => {
               const r = s.resultado as { status: string }[];
               return (

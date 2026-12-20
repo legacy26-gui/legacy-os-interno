@@ -21,10 +21,10 @@ export function FichaDoCliente({ id, ficha, nota, notaMotivo }: { id: string; fi
     <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-col gap-3 mt-5">
       <div className="flex items-start gap-3 flex-wrap">
         <div className="flex-1 min-w-48">
-          <h2 className="font-bold">Ficha do cliente <span className="text-xs font-normal text-zinc-500">· {preenchidos}/{CAMPOS.length} preenchidos sozinhos pela conversa</span></h2>
-          {nota !== null && <p className="text-sm mt-1"><b>{nota >= 7 ? "🔥" : nota >= 4 ? "🌤️" : "🧊"} Nota do lead: {nota}/10</b> <span className="text-zinc-500">— {notaMotivo}</span></p>}
+          <h2 className="font-semibold">Ficha do cliente <span className="text-xs font-normal text-zinc-500">· {preenchidos}/{CAMPOS.length} preenchidos sozinhos pela conversa</span></h2>
+          {nota !== null && <p className="text-sm mt-1"><b>Nota do lead: {nota}/10</b> <span className="text-zinc-500">— {notaMotivo}</span></p>}
         </div>
-        <button disabled={pend} onClick={() => start(async () => { const r = await lerConversaAgora(id); setMsg(r.ok ? "Atualizado ✓ — recarregando…" : r.erro); if (r.ok) setTimeout(() => location.reload(), 800); })} className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-2 rounded-lg bg-yellow-400 text-black disabled:opacity-50"><RefreshCw size={13} className={pend ? "animate-spin" : ""} /> Ler conversa de novo</button>
+        <button disabled={pend} onClick={() => start(async () => { const r = await lerConversaAgora(id); setMsg(r.ok ? "Atualizado — recarregando…" : r.erro); if (r.ok) setTimeout(() => location.reload(), 800); })} className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-yellow-400 text-black disabled:opacity-50"><RefreshCw size={13} className={pend ? "animate-spin" : ""} /> Ler conversa de novo</button>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {CAMPOS.map((c) => (
@@ -34,7 +34,7 @@ export function FichaDoCliente({ id, ficha, nota, notaMotivo }: { id: string; fi
         ))}
       </div>
       <div className="flex items-center gap-3">
-        <button disabled={pend} onClick={() => start(async () => { await salvarFicha(id, f); setMsg("Salvo ✓"); setTimeout(() => setMsg(null), 2000); })} className="px-4 py-2 rounded-lg bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black text-sm font-bold disabled:opacity-50">Salvar ficha</button>
+        <button disabled={pend} onClick={() => start(async () => { await salvarFicha(id, f); setMsg("Salvo"); setTimeout(() => setMsg(null), 2000); })} className="px-4 py-2 rounded-lg bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black text-sm font-semibold disabled:opacity-50">Salvar ficha</button>
         {msg && <span className="text-sm text-zinc-500">{msg}</span>}
       </div>
     </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotaDoLead } from "@/app/loja/ui";
 import { prisma } from "@/lib/prisma";
 import { configDaLoja } from "@/lib/loja/config";
 import { AssumirAqui } from "./assumir";
@@ -28,11 +29,11 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
     take: 200,
   });
   const { etapas: ETAPAS } = await configDaLoja(l.clientId);
-  const abas = [{ v: "", r: "Todas" }, { v: "novos", r: "🆕 Novos" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
+  const abas = [{ v: "", r: "Todas" }, { v: "novos", r: "Novos" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
   return (
     <div className="flex flex-col h-full bg-white dark:bg-zinc-900">
       <div className="p-3 flex flex-col gap-2 border-b border-zinc-200 dark:border-zinc-800">
-        <form><input name="q" defaultValue={busca} placeholder="🔎 Buscar nome, telefone ou carro" className="w-full px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none focus:ring-2 focus:ring-yellow-400" />{filtro && <input type="hidden" name="f" value={filtro} />}</form>
+        <form><input name="q" defaultValue={busca} placeholder="Buscar nome, telefone ou carro" className="w-full px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none focus:ring-2 focus:ring-yellow-400" />{filtro && <input type="hidden" name="f" value={filtro} />}</form>
         <div className="flex gap-1.5">
           {abas.map((a) => <Link key={a.r} href={`/loja/conversas${a.v ? `?f=${a.v}` : ""}`} className={`text-xs font-semibold px-3 py-1.5 rounded-full ${(filtro ?? "") === a.v ? "bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black" : "bg-zinc-100 dark:bg-zinc-800"}`}>{a.r}</Link>)}
         </div>
@@ -44,15 +45,15 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
           const etapa = ETAPAS.find((e) => e.id === x.etapa);
           return (
             <Link key={x.id} href={`/loja/conversas/${x.id}`} className={`flex items-center gap-3 px-3 py-3 border-b border-zinc-100 dark:border-zinc-800/60 ${ativo === x.id ? "bg-yellow-50 dark:bg-yellow-400/10" : "hover:bg-zinc-50 dark:hover:bg-zinc-800/50"}`}>
-              <span className={`w-12 h-12 rounded-full ${COR[i % COR.length]} text-white font-bold flex items-center justify-center shrink-0`}>{iniciais(x.nome)}</span>
+              <span className={`w-12 h-12 rounded-full ${COR[i % COR.length]} text-white font-semibold flex items-center justify-center shrink-0`}>{iniciais(x.nome)}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
-                  <p className="font-semibold truncate flex-1">{x.nome}{x.nota !== null && <span className="ml-1.5 text-[11px] font-black" title={x.notaMotivo ?? ""}>{x.nota >= 7 ? "🔥" : x.nota >= 4 ? "🌤️" : "🧊"}{x.nota}</span>}</p>
-                  <span className={`text-[11px] shrink-0 ${x.naoLidas ? "text-emerald-600 font-bold" : "text-zinc-500"}`}>{x.ultimaMensagemEm ? hora(x.ultimaMensagemEm) : ""}</span>
+                  <p className="font-semibold truncate flex-1">{x.nome}<span className="ml-2 align-middle"><NotaDoLead nota={x.nota} titulo={x.notaMotivo} /></span></p>
+                  <span className={`text-[11px] shrink-0 ${x.naoLidas ? "text-emerald-600 font-semibold" : "text-zinc-500"}`}>{x.ultimaMensagemEm ? hora(x.ultimaMensagemEm) : ""}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm text-zinc-500 truncate flex-1">{ult ? `${ult.de === "loja" ? "✓ " : ult.de === "nota" ? "📝 " : ""}${ult.texto.replace(/^\*[^*]+:\*\n/, "")}` : x.carroInteresse ? `🚗 ${x.carroInteresse}` : "Sem mensagens"}</p>
-                  {x.naoLidas > 0 && <span className="text-[11px] font-black bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">{x.naoLidas}</span>}
+                  <p className="text-sm text-zinc-500 truncate flex-1">{ult ? `${ult.de === "loja" ? "" : ult.de === "nota" ? "" : ""}${ult.texto.replace(/^\*[^*]+:\*\n/, "")}` : x.carroInteresse ? `${x.carroInteresse}` : "Sem mensagens"}</p>
+                  {x.naoLidas > 0 && <span className="text-[11px] font-semibold bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">{x.naoLidas}</span>}
                 </div>
                 <p className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${etapa?.cor ?? "bg-zinc-400"}`} />{etapa?.nome}{x.vendedor ? ` · ${x.vendedor.nome.split(" ")[0]}` : " · sem vendedor"}{x.origem !== "whatsapp" ? ` · ${x.origem}` : ""}</p>
               </div>

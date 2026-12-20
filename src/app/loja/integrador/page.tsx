@@ -18,10 +18,10 @@ export default async function Integrador() {
     <CascaDaLoja>
       <TopoDaTela titulo="Integrador" sub="Cria o anúncio uma vez e publica no Instagram, Facebook, tráfego e portais." />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
-        <div className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">⚙️ Os canais estão sendo conectados: os anúncios ficam prontos e entram em cada canal assim que a integração dele for liberada.</div>
+        <div className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">Os canais estão sendo conectados: os anúncios ficam prontos e entram em cada canal assim que a integração dele for liberada.</div>
         <CriadorDeAnuncio carros={carros.map((c) => ({ id: c.id, titulo: c.titulo, precoCents: c.precoCents, km: c.km, ano: c.anoModelo, foto: c.foto }))} loja={loja} />
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">Anúncios criados</h2>
+          <h2 className="text-lg font-semibold">Anúncios criados</h2>
           {anuncios.length === 0 ? <p className="text-sm text-zinc-500">Nenhum anúncio ainda.</p> : (
             <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 divide-y divide-zinc-200 dark:divide-zinc-800">
               {anuncios.map((a) => {
@@ -34,7 +34,7 @@ export default async function Integrador() {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold truncate">{a.titulo}</p>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {destinos.map((d) => <span key={d.destino} className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${d.status === "publicado" ? "bg-emerald-500/15 text-emerald-700" : d.status === "erro" ? "bg-red-500/15 text-red-600" : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"}`}>{nome(d.destino)} · {d.status === "aguardando" ? "aguardando" : d.status}</span>)}
+                        {destinos.map((d) => <span key={d.destino} className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${d.status === "publicado" ? "bg-emerald-500/15 text-emerald-700" : d.status === "erro" ? "bg-red-500/15 text-red-600" : "bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300"}`}>{nome(d.destino)} · {d.status === "aguardando" ? "aguardando" : d.status}</span>)}
                       </div>
                     </div>
                     <span className="text-xs text-zinc-500 shrink-0">{a.criadoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span>

@@ -53,29 +53,27 @@ export default async function PainelDoFalcao() {
 
   return (
     <CascaDaLoja>
-      {/* Cabeçalho: preto com detalhe amarelo Legacy */}
-      <header className="bg-black text-white border-b-2 border-yellow-400">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-5 sm:py-6 flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-10">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div className="min-w-0">
-              <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.3em] uppercase text-yellow-400">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-3.5 sm:h-4 w-auto lg:hidden" />
-                <span className="text-white/25 lg:hidden">·</span> Falcão <span className="text-white/30 tracking-normal font-medium normal-case hidden sm:inline">· {hoje}</span>
-              </p>
-              <h1 className="text-2xl sm:text-4xl font-black tracking-tight truncate">{nomeLoja}</h1>
-              <p className="text-sm text-white/50">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="mx-2 text-white/20">|</span><BotaoSair /></p>
+      {/* Cabeçalho institucional (campanha "Legacy — A Evolução"): fundo profundo, título leve e espaçado */}
+      <header className="bg-[#0C0E11] text-[#F5F5F5] border-b border-[#282C32]">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-7 sm:py-10 flex flex-col lg:flex-row lg:items-end gap-6 lg:gap-10">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/loja/l1.webp" alt="Legacy One" className="h-6 w-6 lg:hidden" />
+              <p className="lo-rotulo text-[#9298A1]">Falcão <span className="hidden sm:inline">· {hoje}</span></p>
             </div>
+            <h1 className="lo-titulo text-xl sm:text-3xl mt-3 truncate">{nomeLoja}</h1>
+            <div className="text-[13px] text-[#9298A1] mt-2 flex items-center gap-3">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="text-[#282C32]">|</span><BotaoSair /></div>
           </div>
-          <div className="flex gap-2 sm:gap-3 overflow-x-auto [scrollbar-width:none]">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:w-[420px]">
             {[
-              { n: urgentes, r: "urgentes", cor: urgentes ? "text-red-400" : "text-white" },
-              { n: p.saidas30, r: "saídas / 30 dias", cor: "text-yellow-400" },
-              { n: p.giroMedio ?? "—", r: "dias de giro", cor: "text-yellow-400" },
+              { n: urgentes, r: "Urgentes", cor: urgentes ? "text-red-400" : "" },
+              { n: p.saidas30, r: "Saídas · 30 dias", cor: "" },
+              { n: p.giroMedio ?? "—", r: "Dias de giro", cor: "text-[#FFD000]" },
             ].map((x) => (
-              <div key={x.r} className="rounded-xl bg-white/[0.06] px-4 py-2.5 min-w-[104px] shrink-0">
-                <p className={`text-2xl font-black tabular-nums ${x.cor}`}>{x.n}</p>
-                <p className="text-[11px] text-white/50">{x.r}</p>
+              <div key={x.r} className="rounded-2xl border border-[#282C32] bg-[#111419] px-4 py-3.5">
+                <p className="lo-rotulo text-[#9298A1] !text-[9px]">{x.r}</p>
+                <p className={`text-2xl font-light tabular-nums mt-1 ${x.cor}`}>{x.n}</p>
               </div>
             ))}
           </div>
@@ -92,14 +90,14 @@ export default async function PainelDoFalcao() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/loja/falcao-rosto.webp" alt="" className="sm:hidden w-10 h-10 rounded-xl bg-yellow-400" />
                 <div>
-                  <h2 className="text-sm font-bold uppercase tracking-widest text-yellow-400">Recado do Falcão</h2>
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-yellow-400">Recado do Falcão</h2>
                   <p className="text-xs text-white/50">Sem enrolação: o que tá bom e o que precisa melhorar.</p>
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-3 relative">
                 {recados.map((x) => (
                   <div key={x.titulo} className={`rounded-xl p-3.5 border-l-4 bg-white/[0.05] ${x.tipo === "puxao" ? "border-red-500" : x.tipo === "elogio" ? "border-emerald-400" : "border-yellow-400"}`}>
-                    <p className="font-bold text-sm">{x.tipo === "puxao" ? "😤 " : x.tipo === "elogio" ? "👏 " : "💡 "}{x.titulo}</p>
+                    <p className="font-semibold text-sm">{x.tipo === "puxao" ? "" : x.tipo === "elogio" ? "" : ""}{x.titulo}</p>
                     <p className="text-sm text-white/75 mt-1 leading-relaxed">{x.texto}</p>
                   </div>
                 ))}
@@ -114,7 +112,7 @@ export default async function PainelDoFalcao() {
           <section className="flex flex-col gap-3">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold tracking-tight">Estratégia do Falcão</h2>
+                <h2 className="text-lg font-semibold tracking-tight">Estratégia do Falcão</h2>
                 <p className="text-sm text-foreground-muted">O que fazer com cada carro, e por quê. Os mais urgentes primeiro.</p>
               </div>
               <span className="text-xs text-foreground-muted shrink-0">{estrategias.length} carro(s)</span>
@@ -128,10 +126,10 @@ export default async function PainelDoFalcao() {
 
           <div className="grid xl:grid-cols-2 gap-6 items-start">
             <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
-              <h2 className="font-bold">🏆 O que mais vende aqui <span className="text-xs font-normal text-foreground-muted">(saídas, 6 meses)</span></h2>
+              <h2 className="font-semibold">O que mais vende aqui <span className="text-xs font-normal text-foreground-muted">(saídas, 6 meses)</span></h2>
               {p.maisVendidos.length === 0 ? <p className="text-sm text-foreground-muted">Ainda sem saídas registradas.</p> : p.maisVendidos.map((m, i) => (
                 <div key={m.modelo} className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5">
-                  <span className="w-6 text-foreground-muted font-bold">{i + 1}</span>
+                  <span className="w-6 text-foreground-muted font-semibold">{i + 1}</span>
                   <span className="flex-1 font-semibold truncate">{m.modelo}</span>
                   <span className="text-foreground-muted">{m.saidas} saída(s)</span>
                   <span className="text-xs text-foreground-muted w-16 text-right">~{m.diasMedio} dias</span>
@@ -140,12 +138,12 @@ export default async function PainelDoFalcao() {
               {p.faixaTop && <p className="text-xs text-foreground-muted mt-1">Faixa de preço que mais sai: <b>{p.faixaTop.rotulo}</b> ({p.faixaTop.n} saídas).</p>}
             </section>
             <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 flex flex-col gap-2">
-              <h2 className="font-bold">💲 Acima da FIPE</h2>
+              <h2 className="font-semibold">Acima da FIPE</h2>
               {p.acimaFipe.length === 0 ? <p className="text-sm text-foreground-muted">Nenhum carro acima da FIPE.</p> : p.acimaFipe.slice(0, 10).map((c) => (
                 <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5 hover:bg-surface-muted rounded min-w-0">
                   <span className="flex-1 truncate font-semibold min-w-0">{c.titulo}</span>
                   <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">{c.precoCents ? reais(c.precoCents) : "—"} · FIPE {c.fipeCents ? reais(c.fipeCents) : "—"}</span>
-                  <span className={`text-xs font-bold w-14 text-right shrink-0 ${c.vsFipe! >= 10 ? "text-red-500" : "text-amber-600"}`}>+{c.vsFipe}%</span>
+                  <span className={`text-xs font-semibold w-14 text-right shrink-0 ${c.vsFipe! >= 10 ? "text-red-500" : "text-amber-600"}`}>+{c.vsFipe}%</span>
                 </a>
               ))}
             </section>
@@ -153,19 +151,19 @@ export default async function PainelDoFalcao() {
 
           {p.fipeCaiu.length > 0 && (
             <section className="rounded-2xl border border-red-500/30 bg-red-500/5 p-4 sm:p-5 flex flex-col gap-2">
-              <h2 className="font-bold">📉 A FIPE caiu</h2>
+              <h2 className="font-semibold">A FIPE caiu</h2>
               {p.fipeCaiu.map((c) => (
                 <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 text-sm border-b border-border last:border-0 py-1.5 min-w-0">
                   <span className="flex-1 truncate font-semibold min-w-0">{c.titulo}</span>
                   <span className="text-xs text-foreground-muted shrink-0 hidden sm:inline">FIPE {reais(c.fipeAntesCents!)} → {reais(c.fipeCents!)} · seu preço {c.precoCents ? reais(c.precoCents) : "—"}</span>
-                  <span className="text-xs font-bold text-red-500 w-14 text-right shrink-0">−{c.quedaFipe}%</span>
+                  <span className="text-xs font-semibold text-red-500 w-14 text-right shrink-0">−{c.quedaFipe}%</span>
                 </a>
               ))}
             </section>
           )}
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-lg font-bold tracking-tight">Estoque por tempo parado</h2>
+            <h2 className="text-lg font-semibold tracking-tight">Estoque por tempo parado</h2>
             <div className="grid sm:grid-cols-2 2xl:grid-cols-3 gap-2">
               {p.carros.map((c) => (
                 <a key={c.id} href={c.url} target="_blank" rel="noreferrer" className="flex gap-3 items-center rounded-xl border border-border bg-surface p-2.5 hover:shadow-md min-w-0">
@@ -175,7 +173,7 @@ export default async function PainelDoFalcao() {
                     <p className="text-sm font-semibold truncate">{c.titulo}</p>
                     <p className="text-xs text-foreground-muted truncate">{c.precoCents ? reais(c.precoCents) : "—"}{c.vsFipe !== null ? ` · FIPE ${c.vsFipe > 0 ? "+" : ""}${c.vsFipe}%` : ""}{c.baixouPreco ? " · ⬇ já baixou" : ""}</p>
                   </div>
-                  <span className={`text-xs font-bold px-2 py-1 rounded-full shrink-0 ${c.dias >= 90 ? "bg-red-500/15 text-red-600" : c.dias >= PARADO_DIAS ? "bg-amber-500/15 text-amber-700" : "bg-surface-muted text-foreground-muted"}`}>{c.dias}d</span>
+                  <span className={`text-xs font-semibold px-2 py-1 rounded-full shrink-0 ${c.dias >= 90 ? "bg-red-500/15 text-red-600" : c.dias >= PARADO_DIAS ? "bg-amber-500/15 text-amber-700" : "bg-surface-muted text-foreground-muted"}`}>{c.dias}d</span>
                 </a>
               ))}
             </div>
@@ -198,12 +196,12 @@ function Grupo({ titulo, cards }: { titulo: string; cards: Card[] }) {
   const cols = cards.length >= 4 ? "lg:grid-cols-4" : cards.length === 3 ? "lg:grid-cols-3" : cards.length === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
   return (
     <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
-      <h2 className="px-4 sm:px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.2em] bg-zinc-100 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2"><span className="w-1.5 h-4 rounded-full bg-yellow-400" aria-hidden />{titulo}</h2>
+      <h2 className="px-4 sm:px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] bg-zinc-100 dark:bg-zinc-800/60 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-2"><span className="w-1.5 h-4 rounded-full bg-yellow-400" aria-hidden />{titulo}</h2>
       <div className={`grid grid-cols-2 ${cols}`}>
         {cards.map((c, i) => (
           <div key={c.rotulo} className={`p-4 sm:p-5 flex flex-col gap-1 min-w-0 border-zinc-200 dark:border-zinc-800 ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : "lg:border-l-0"}`}>
             <p className="text-xs font-semibold text-zinc-500">{c.rotulo}</p>
-            <p className={`text-2xl sm:text-[28px] font-black tabular-nums tracking-tight leading-none mt-1 ${c.destaque === "ruim" ? "text-red-600 dark:text-red-400" : c.destaque === "bom" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{c.valor}</p>
+            <p className={`text-2xl sm:text-[28px] font-semibold tabular-nums tracking-tight leading-none mt-1 ${c.destaque === "ruim" ? "text-red-600 dark:text-red-400" : c.destaque === "bom" ? "text-emerald-600 dark:text-emerald-400" : ""}`}>{c.valor}</p>
             <p className="text-[11px] leading-snug text-zinc-500 mt-1">{c.explica}</p>
           </div>
         ))}
@@ -222,8 +220,8 @@ function LinhaDeEstrategia({ c }: { c: CarroDoFalcao }) {
       {c.foto ? <img src={c.foto} alt="" className="w-20 h-16 sm:w-24 sm:h-[72px] rounded-xl object-cover shrink-0" /> : <div className="w-20 h-16 rounded-xl bg-surface-muted shrink-0" />}
       <div className="min-w-0 flex-1 flex flex-col gap-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${t.chip}`}>{t.rotulo}</span>
-          <span className="text-sm font-bold">{e.titulo}</span>
+          <span className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${t.chip}`}>{t.rotulo}</span>
+          <span className="text-sm font-semibold">{e.titulo}</span>
         </div>
         <p className="text-sm font-semibold leading-snug line-clamp-1">{c.titulo}</p>
         <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -232,7 +230,7 @@ function LinhaDeEstrategia({ c }: { c: CarroDoFalcao }) {
           {c.vsFipe !== null && <span className={`px-1.5 py-0.5 rounded ${c.vsFipe > 0 ? "bg-red-500/10 text-red-600" : "bg-surface-muted"}`}>FIPE {c.vsFipe > 0 ? "+" : ""}{c.vsFipe}%</span>}
         </div>
         <p className="text-xs text-foreground-muted leading-relaxed"><b className="text-foreground">Por quê:</b> {e.porque}</p>
-        <p className="text-xs leading-relaxed"><b>👉 O que fazer:</b> {e.acao}</p>
+        <p className="text-xs leading-relaxed"><b>O que fazer:</b> {e.acao}</p>
       </div>
     </a>
   );

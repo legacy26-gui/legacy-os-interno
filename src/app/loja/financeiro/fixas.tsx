@@ -17,7 +17,7 @@ export function DespesasFixas({ inicial }: { inicial: DespesaFixa[] }) {
   const mudar = (i: number, d: Partial<(typeof lista)[number]>) => setLista(lista.map((x, j) => (j === i ? { ...x, ...d } : x)));
   return (
     <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 flex flex-col gap-2.5">
-      <div><h2 className="font-bold">Despesas fixas do mês</h2><p className="text-xs text-zinc-500">Cadastre uma vez: entram no DRE de todo mês. Total: <b>{R(total)}</b></p></div>
+      <div><h2 className="font-semibold">Despesas fixas do mês</h2><p className="text-xs text-zinc-500">Cadastre uma vez: entram no DRE de todo mês. Total: <b>{R(total)}</b></p></div>
       {lista.map((d, i) => (
         <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
           <select className={campo} value={d.categoria} onChange={(e) => mudar(i, { categoria: e.target.value })}>{CATEGORIAS_DA_LOJA.map((c) => <option key={c}>{c}</option>)}</select>
@@ -27,7 +27,7 @@ export function DespesasFixas({ inicial }: { inicial: DespesaFixa[] }) {
         </div>
       ))}
       <button onClick={() => setLista([...lista, { categoria: "Aluguel", descricao: "", valorCents: 0, valor: "" }])} className="self-start inline-flex items-center gap-1 text-sm font-semibold px-3 py-1.5 rounded-lg border border-dashed border-zinc-400"><Plus size={14} /> Adicionar fixa</button>
-      <button disabled={pend} onClick={() => start(async () => { const r = await salvarDespesasFixas(lista.map((d) => ({ categoria: d.categoria, descricao: d.descricao, valorCents: Math.round((Number(d.valor.replace(/\./g, "").replace(",", ".")) || 0) * 100) }))); setMsg(r.ok ? "Salvo ✓" : r.erro); setTimeout(() => setMsg(null), 2500); })} className="py-2.5 rounded-xl bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-bold disabled:opacity-50">{msg ?? (pend ? "Salvando…" : "Salvar fixas")}</button>
+      <button disabled={pend} onClick={() => start(async () => { const r = await salvarDespesasFixas(lista.map((d) => ({ categoria: d.categoria, descricao: d.descricao, valorCents: Math.round((Number(d.valor.replace(/\./g, "").replace(",", ".")) || 0) * 100) }))); setMsg(r.ok ? "Salvo" : r.erro); setTimeout(() => setMsg(null), 2500); })} className="py-2.5 rounded-xl bg-black text-yellow-400 dark:bg-yellow-400 dark:text-black font-semibold disabled:opacity-50">{msg ?? (pend ? "Salvando…" : "Salvar fixas")}</button>
     </section>
   );
 }

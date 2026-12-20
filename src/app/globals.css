@@ -171,3 +171,72 @@ body {
 /* iPhone: campo de data estourava a largura do grid (Safari dá largura mínima própria pro input date). */
 input[type="date"], input[type="datetime-local"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
 input[type="date"]::-webkit-date-and-time-value, input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+
+/* ═══ LEGACY ONE — Design System "Legacy — A Evolução" ═══════════════════════
+   Tokens do app da loja. Tudo dentro de .lo (layout de /loja). As telas usam
+   utilitários do Tailwind (zinc/yellow/black/white); aqui eles são REMAPEADOS
+   pra paleta da campanha — trocar uma cor do app inteiro é trocar uma linha.
+   Escuro é o padrão (classe .dark no <html>); o claro é opção do usuário. */
+.lo {
+  /* Paleta da campanha (escuro) */
+  --lo-fundo: #090B0D;
+  --lo-superficie: #111419;
+  --lo-card: #171A1F;
+  --lo-borda: #282C32;
+  --lo-amarelo: #FFD000;
+  --lo-texto: #F5F5F5;
+  --lo-texto-2: #9298A1;
+
+  font-family: var(--font-lo-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-lo-inter);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+
+  /* Amarelo institucional no lugar do amarelo do Tailwind */
+  --color-yellow-300: #FFDE4D;
+  --color-yellow-400: #FFD000;
+  --color-yellow-500: #F2C500;
+  --color-yellow-700: #8A6D00;
+  --color-yellow-800: #6B5500;
+  --color-yellow-900: #4D3D00;
+  /* "Preto" = fundo da campanha, não preto puro */
+  --color-black: #090B0D;
+}
+/* Claro (opção) */
+.lo {
+  --color-zinc-50: #F7F8FA;
+  --color-zinc-100: #F1F2F4;
+  --color-zinc-200: #E3E5E8;
+  --color-zinc-300: #CDD0D5;
+  --color-zinc-400: #9AA0A8;
+  --color-zinc-500: #6B7179;
+  --color-zinc-600: #4B5058;
+}
+/* Escuro (padrão): superfícies, cards, bordas e textos da campanha */
+.dark .lo {
+  --color-zinc-950: #090B0D;
+  --color-zinc-900: #171A1F;
+  --color-zinc-800: #282C32;
+  --color-zinc-700: #33383F;
+  --color-zinc-600: #5A6069;
+  --color-zinc-500: #9298A1;
+  --color-zinc-400: #9298A1;
+  --color-zinc-300: #C9CDD2;
+  --color-zinc-200: #E2E4E7;
+  --color-white: #F5F5F5;
+  color: var(--lo-texto);
+}
+.dark .lo .bg-white { background-color: var(--lo-card); }
+.dark .lo .bg-zinc-100 { background-color: var(--lo-fundo); }
+.lo ::selection { background: #FFD00055; }
+
+/* Títulos institucionais: Montserrat Light com espaçamento */
+.lo .lo-titulo { font-family: var(--font-lo-titulo), var(--font-lo-inter), sans-serif; font-weight: 300; letter-spacing: 0.18em; text-transform: uppercase; }
+.lo .lo-rotulo { font-family: var(--font-lo-titulo), var(--font-lo-inter), sans-serif; font-weight: 400; letter-spacing: 0.22em; text-transform: uppercase; font-size: 10px; }
+
+/* Movimento sutil */
+.lo a, .lo button { transition: background-color .18s ease, color .18s ease, border-color .18s ease, opacity .18s ease, transform .18s ease; }
+.lo :focus-visible { outline: 2px solid #FFD000; outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .lo *, .lo *::before, .lo *::after { transition: none !important; animation: none !important; } }
+/* Sem sombras pesadas */
+.lo .shadow-lg, .lo .shadow-md { box-shadow: 0 1px 2px rgb(0 0 0 / .12) !important; }

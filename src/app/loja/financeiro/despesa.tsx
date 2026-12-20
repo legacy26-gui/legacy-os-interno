@@ -13,7 +13,7 @@ export function DespesaDaLoja() {
   const [pend, start] = useTransition();
   return (
     <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 flex flex-col gap-3">
-      <h2 className="font-bold">Lançar despesa da loja</h2>
+      <h2 className="font-semibold">Lançar despesa da loja</h2>
       <div className="flex flex-wrap gap-1.5">{CATEGORIAS_DA_LOJA.map((c) => <button key={c} type="button" onClick={() => setF({ ...f, categoria: c })} className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${f.categoria === c ? "bg-yellow-400 text-black border-yellow-400" : "border-zinc-300 dark:border-zinc-700"}`}>{c}</button>)}</div>
       <div className="grid grid-cols-2 gap-2">
         <input className={campo} inputMode="decimal" placeholder="Valor (R$)" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} />
@@ -21,7 +21,7 @@ export function DespesaDaLoja() {
       </div>
       <input className={campo} placeholder="Descrição (opcional)" value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} />
       {erro && <p className="text-sm text-red-600">{erro}</p>}
-      <button disabled={pend} onClick={() => start(async () => { setErro(null); const r = await lancarCusto(f); if (!r.ok) setErro(r.erro); else setF({ ...f, valor: "", descricao: "" }); })} className="py-3 rounded-xl bg-yellow-400 text-black font-black disabled:opacity-50">Lançar despesa</button>
+      <button disabled={pend} onClick={() => start(async () => { setErro(null); const r = await lancarCusto(f); if (!r.ok) setErro(r.erro); else setF({ ...f, valor: "", descricao: "" }); })} className="py-3 rounded-xl bg-yellow-400 text-black font-semibold disabled:opacity-50">Lançar despesa</button>
     </section>
   );
 }

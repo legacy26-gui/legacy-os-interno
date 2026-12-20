@@ -51,13 +51,13 @@ export default async function Crm({ searchParams }: { searchParams: Promise<{ or
             { r: "Conversão (30 dias)", v: leads.length ? `${Math.round((vendidos / leads.length) * 100)}%` : "—" },
           ].map((c) => (
             <div key={c.r} className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4">
-              <p className={`text-2xl font-black ${c.d ? "text-emerald-600" : ""}`}>{c.v}</p>
+              <p className={`text-2xl font-semibold ${c.d ? "text-emerald-600" : ""}`}>{c.v}</p>
               <p className="text-xs text-zinc-500 font-semibold">{c.r}</p>
             </div>
           ))}
         </div>
-        {l.ehDono && <Link href="/loja/ajustes" className="self-end -mb-2 text-xs font-semibold text-zinc-500 hover:text-foreground">⚙️ Personalizar funil</Link>}
-        {!w && <p className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">📱 O WhatsApp da loja ainda não está espelhado aqui. Peça pra equipe Legacy ligar — aí toda conversa vira lead sozinha.</p>}
+        {l.ehDono && <Link href="/loja/ajustes" className="self-end -mb-2 text-xs font-semibold text-zinc-500 hover:text-foreground">Personalizar funil</Link>}
+        {!w && <p className="rounded-xl bg-yellow-400/15 border border-yellow-400/50 px-4 py-2.5 text-xs font-semibold">O WhatsApp da loja ainda não está espelhado aqui. Peça pra equipe Legacy ligar — aí toda conversa vira lead sozinha.</p>}
         {origens.length > 1 && (
           <div className="flex gap-2 flex-wrap text-xs font-semibold">
             <Link href="/loja/crm" className={`px-3 py-1.5 rounded-full border ${!origem ? "bg-black text-yellow-400 border-black" : "border-zinc-300 dark:border-zinc-700"}`}>Todos</Link>

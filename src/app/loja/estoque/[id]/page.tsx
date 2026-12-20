@@ -29,9 +29,9 @@ export default async function Carro({ params }: { params: Promise<{ id: string }
       <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-5 grid lg:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
         <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {c.foto ? <img src={c.foto} alt="" className="w-full aspect-[4/3] object-cover" /> : <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-5xl">🚗</div>}
+          {c.foto ? <img src={c.foto} alt="" className="w-full aspect-[4/3] object-cover" /> : <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-5xl"></div>}
           <div className="grid grid-cols-2 gap-px bg-zinc-200 dark:bg-zinc-800">
-            {info.map((x) => <div key={x.r} className="bg-white dark:bg-zinc-900 p-3"><p className="text-[11px] text-zinc-500 font-semibold">{x.r}</p><p className="font-black">{x.v}</p></div>)}
+            {info.map((x) => <div key={x.r} className="bg-white dark:bg-zinc-900 p-3"><p className="text-[11px] text-zinc-500 font-semibold">{x.r}</p><p className="font-semibold">{x.v}</p></div>)}
           </div>
           <a href={c.url} target="_blank" rel="noreferrer" className="block text-center text-sm font-semibold py-3 text-yellow-700 dark:text-yellow-400">Ver no site da loja ↗</a>
         </section>

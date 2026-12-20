@@ -30,5 +30,5 @@ export function FormSenha() {
 }
 
 export function BotaoSair() {
-  return <form action={sairDoAppDaLoja} className="inline"><button className="text-xs text-white/70 hover:text-white underline-offset-2 hover:underline">Sair</button></form>;
+  return <button type="button" onClick={() => sairDoAppDaLoja()} className="text-[13px] text-[#9298A1] hover:text-white underline-offset-2 hover:underline">Sair</button>;
 }

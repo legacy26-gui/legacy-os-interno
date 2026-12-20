@@ -13,7 +13,7 @@ export function BotoesDaVisita({ id, status }: { id: string; status: string }) {
     : [{ s: "agendada", r: "Reabrir", c: "border border-zinc-300 dark:border-zinc-700" }];
   return (
     <div className={`flex flex-wrap gap-1.5 shrink-0 ${pend ? "opacity-50" : ""}`}>
-      {botoes.map((b) => <button key={b.s} disabled={pend} onClick={() => ir(b.s)} className={`text-xs font-bold px-3 py-2 rounded-lg ${b.c}`}>{b.r}</button>)}
+      {botoes.map((b) => <button key={b.s} disabled={pend} onClick={() => ir(b.s)} className={`text-xs font-semibold px-3 py-2 rounded-lg ${b.c}`}>{b.r}</button>)}
     </div>
   );
 }

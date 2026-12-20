@@ -31,7 +31,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 bg-[#efeae2] dark:bg-zinc-950">
           {p.msgs.length === 0 && <p className="m-auto text-sm text-zinc-500 text-center max-w-xs">Nenhuma mensagem ainda. Quando o WhatsApp da loja estiver espelhado, a conversa aparece aqui sozinha.</p>}
           {p.msgs.map((m) => m.de === "nota" ? (
-            <div key={m.id} className="self-center max-w-[85%] rounded-xl bg-yellow-100 dark:bg-yellow-400/15 border border-yellow-300 px-3 py-2 text-xs"><b>📝 Nota interna:</b> {m.texto} <span className="text-zinc-500 ml-1">{m.hora}</span></div>
+            <div key={m.id} className="self-center max-w-[85%] rounded-xl bg-yellow-100 dark:bg-yellow-400/15 border border-yellow-300 px-3 py-2 text-xs"><b>Nota interna:</b> {m.texto} <span className="text-zinc-500 ml-1">{m.hora}</span></div>
           ) : (
             <div key={m.id} className={`max-w-[80%] rounded-xl px-3 py-2 text-sm shadow-sm whitespace-pre-wrap ${m.de === "cliente" ? "self-start bg-white dark:bg-zinc-800" : "self-end bg-[#d9fdd3] dark:bg-emerald-900/60"}`}>
               {m.texto}
@@ -52,7 +52,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
 
       <aside className="flex flex-col gap-4">
         <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4 flex flex-col gap-3">
-          <p className="text-xs font-bold uppercase tracking-widest text-zinc-400">Etapa</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-zinc-400">Etapa</p>
           <div className="grid grid-cols-2 gap-1.5">
             {ETAPAS.map((e) => <button key={e.id} onClick={() => { setEtapa(e.id); start(async () => { await moverLead(p.id, e.id, e.id === "perdido" ? "Não informado" : null); }); }} className={`text-xs font-semibold py-2 rounded-lg border ${etapa === e.id ? "bg-black text-yellow-400 border-black" : "border-zinc-200 dark:border-zinc-700"}`}>{e.nome}</button>)}
           </div>
@@ -66,34 +66,34 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
               <select className={campo} value={f.vendedorId} onChange={(e) => setF({ ...f, vendedorId: e.target.value })}><option value="">Sem vendedor</option>{p.vendedores.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}</select>
             </label>
           )}
-          <button disabled={pend} onClick={() => start(async () => { await atualizarLead(p.id, { carroInteresse: f.carro, valorCents: Math.round(Number(f.valor.replace(/\./g, "").replace(",", ".")) * 100) || null, proximoContato: f.prox ? new Date(f.prox).toISOString() : null, ...(p.vendedores ? { vendedorId: f.vendedorId || null } : {}) }); setAviso("Salvo ✓"); })} className="py-2.5 rounded-xl border-2 border-black dark:border-yellow-400 font-bold text-sm">Salvar</button>
-          <a href={`/loja/simulacao?lead=${p.id}`} className="py-2.5 rounded-xl bg-yellow-400 text-black font-black text-sm text-center">Simular financiamento</a>
+          <button disabled={pend} onClick={() => start(async () => { await atualizarLead(p.id, { carroInteresse: f.carro, valorCents: Math.round(Number(f.valor.replace(/\./g, "").replace(",", ".")) * 100) || null, proximoContato: f.prox ? new Date(f.prox).toISOString() : null, ...(p.vendedores ? { vendedorId: f.vendedorId || null } : {}) }); setAviso("Salvo"); })} className="py-2.5 rounded-xl border-2 border-black dark:border-yellow-400 font-semibold text-sm">Salvar</button>
+          <a href={`/loja/simulacao?lead=${p.id}`} className="py-2.5 rounded-xl bg-yellow-400 text-black font-semibold text-sm text-center">Simular financiamento</a>
         </section>
 
         <section className="rounded-2xl bg-black text-white p-4 flex flex-col gap-2">
-          <div className="flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-widest text-yellow-400">Análise do atendimento</p>
-            <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-yellow-400 text-black inline-flex items-center gap-1 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
+          <div className="flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-widest text-yellow-400">Análise do atendimento</p>
+            <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-yellow-400 text-black inline-flex items-center gap-1 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
           </div>
           {!p.analise ? <p className="text-sm text-white/60">O Falcão lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
             <>
-              <p className="text-3xl font-black text-yellow-400">{p.analise.nota}<span className="text-base text-white/40">/10</span></p>
+              <p className="text-3xl font-semibold text-yellow-400">{p.analise.nota}<span className="text-base text-white/40">/10</span></p>
               <p className="text-sm text-white/80">{p.analise.resumo}</p>
-              {p.analise.acertos.length > 0 && <div className="text-sm"><p className="font-bold text-emerald-400">👏 Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
-              {p.analise.erros.length > 0 && <div className="text-sm"><p className="font-bold text-red-400">😤 Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
+              {p.analise.acertos.length > 0 && <div className="text-sm"><p className="font-semibold text-emerald-400">Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
+              {p.analise.erros.length > 0 && <div className="text-sm"><p className="font-semibold text-red-400">Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-white/70">• {x}</p>)}</div>}
               {(p.analise.frases?.length ?? 0) > 0 && (
                 <div className="text-sm flex flex-col gap-2">
-                  <p className="font-bold text-red-400">✍️ Frases pra corrigir</p>
+                  <p className="font-semibold text-red-400">Frases pra corrigir</p>
                   {p.analise.frases!.map((f) => (
                     <div key={f.trecho} className="rounded-xl bg-white/5 p-2.5 flex flex-col gap-1">
                       <p className="text-white/80 line-through decoration-red-400/70">&ldquo;{f.trecho}&rdquo;</p>
                       <p className="text-[12px] text-red-300">{f.problema}</p>
-                      <p className="text-emerald-300">✅ &ldquo;{f.melhor}&rdquo;</p>
+                      <p className="text-emerald-300">&ldquo;{f.melhor}&rdquo;</p>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="text-sm"><b className="text-yellow-400">👉 Próximo passo:</b> <span className="text-white/80">{p.analise.proximoPasso}</span></p>
-              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl bg-white/10 p-3 text-sm hover:bg-white/15"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-bold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
+              <p className="text-sm"><b className="text-yellow-400">Próximo passo:</b> <span className="text-white/80">{p.analise.proximoPasso}</span></p>
+              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl bg-white/10 p-3 text-sm hover:bg-white/15"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-semibold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
             </>
           )}
         </section>

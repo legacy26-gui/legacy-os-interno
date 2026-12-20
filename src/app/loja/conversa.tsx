@@ -34,7 +34,7 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
     <section className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5 flex flex-col gap-3 shadow-sm">
       <div className="flex items-center gap-2.5">
         <span className="w-1.5 h-8 rounded-full bg-yellow-400" aria-hidden />
-        <div><h2 className="font-bold leading-tight">Pergunte ao Falcão</h2><p className="text-xs text-foreground-muted">Seu copiloto de vendas</p></div>
+        <div><h2 className="font-semibold leading-tight">Pergunte ao Falcão</h2><p className="text-xs text-foreground-muted">Seu copiloto de vendas</p></div>
       </div>
       {msgs.length === 0 && <p className="text-sm text-foreground-muted">Oi, {nome.split(" ")[0]}! Eu olho o seu estoque todo dia. Pergunta o que quiser — ou toca numa sugestão:</p>}
       <div className="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
@@ -45,7 +45,7 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
         ) : (
           <div key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${m.de === "eu" ? "self-end bg-black text-white rounded-br-md" : "self-start bg-surface-muted rounded-bl-md"}`}><Texto t={m.texto} /></div>
         ))}
-        {pend && <div className="self-start rounded-2xl px-3.5 py-2.5 text-sm bg-surface-muted inline-flex gap-2 items-center"><Loader2 size={14} className="animate-spin" /> 🦅 olhando o estoque…</div>}
+        {pend && <div className="self-start rounded-2xl px-3.5 py-2.5 text-sm bg-surface-muted inline-flex gap-2 items-center"><Loader2 size={14} className="animate-spin" /> olhando o estoque…</div>}
         <div ref={fim} />
       </div>
       {msgs.length === 0 && (

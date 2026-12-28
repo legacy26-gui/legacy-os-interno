@@ -25,7 +25,7 @@ import {
   DailyReviewForm,
   type RevisaoDeHoje,
   type ObservacaoFixada,
-} from "../gestao-contas/[id]/daily-review-form";
+} from "../clientes/[id]/rotina/daily-review-form";
 
 // Uma linha por cliente, baixa o bastante pra a carteira inteira caber na
 // tela de uma vez.
@@ -201,7 +201,7 @@ export function LinhaDoCliente({ cliente }: { cliente: ClienteDoDia }) {
               do nome é outra coisa: só diz que você olhou o cliente hoje.
             </p>
             <Link
-              href={`/gestao-contas/${cliente.id}`}
+              href={`/clientes/${cliente.id}?aba=rotina`}
               className="shrink-0 text-[11px] text-foreground-muted hover:text-foreground inline-flex items-center gap-1"
             >
               Abrir a conta <ExternalLink size={11} />

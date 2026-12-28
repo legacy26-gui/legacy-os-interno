@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Car, X, Loader2, AlertTriangle } from "lucide-react";
 import { lerEstoqueDaLoja } from "@/lib/actions/anunciar-do-estoque";
 import type { EstoqueDaFicha } from "@/lib/estoque/da-loja";
-import { EstoqueDaLoja } from "../../clientes/[id]/estoque-da-loja";
+import { EstoqueDaLoja } from "../../clientes/[id]/abas/estoque";
 
 // O estoque da loja, numa bolha por cima do Meta Ads: cada carro do site com a situação de anúncio, e o "Anunciar agora" nos que
 // estão sem. Selecionar o carro abre a bolha do Anunciar agora (campanha, conjunto, anúncio, nomes, fotos e legenda) por cima.

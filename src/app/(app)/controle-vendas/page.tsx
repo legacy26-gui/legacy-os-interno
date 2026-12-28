@@ -233,7 +233,7 @@ export default async function ControleVendasPage({
                     <tr key={l.id} className={`transition-colors ${ESTILO_DA_LINHA[l.estado.tom]}`}>
                       <td className="px-5 py-3.5">
                         <Link
-                          href={`/gestao-contas/${l.id}`}
+                          href={`/clientes/${l.id}?aba=rotina`}
                           className={`font-medium hover:underline ${ESTILO_DO_LINK[l.estado.tom]}`}
                         >
                           {l.companyName}

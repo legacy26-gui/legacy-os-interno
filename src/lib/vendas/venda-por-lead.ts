@@ -465,7 +465,7 @@ export async function registrar(
     for (const rota of ["/marcar-venda", "/controle-vendas", "/ranking-lojas", "/gestao-contas"]) {
       revalidatePath(rota);
     }
-    revalidatePath(`/gestao-contas/${e.loja.id}`);
+    revalidatePath(`/clientes/${e.loja.id}`);
   } catch {
     // Fora de um pedido do Next (num teste, por exemplo) isto não tem o que atualizar.
   }

@@ -43,3 +43,19 @@ export function apelidoDoDia(dia: string, hoje: string): "Hoje" | "Amanhã" | "O
   if (dia === diaDaEntrega(hoje, -1)) return "Ontem";
   return null;
 }
+
+// ── As etapas do quadro ──────────────────────────────────────────────────
+//
+// Saem do que já é marcado no dia a dia (gravei / entreguei), sem campo novo: depois de gravar e antes de entregar, o vídeo está
+// em edição. Uma etapa que alguém precisasse marcar à parte seria a primeira a ficar desatualizada.
+
+export const ETAPAS_DA_GRAVACAO = ["marcada", "edicao", "entregue"] as const;
+export type EtapaDaGravacao = (typeof ETAPAS_DA_GRAVACAO)[number];
+
+export const ROTULO_DA_ETAPA: Record<EtapaDaGravacao, string> = { marcada: "Marcada", edicao: "Em edição", entregue: "Entregue" };
+
+export const ehEtapaDaGravacao = (e: unknown): e is EtapaDaGravacao => ETAPAS_DA_GRAVACAO.includes(e as EtapaDaGravacao);
+
+export function etapaDaGravacao(g: { gravado?: boolean; entregue: boolean }): EtapaDaGravacao {
+  return g.entregue ? "entregue" : g.gravado ? "edicao" : "marcada";
+}

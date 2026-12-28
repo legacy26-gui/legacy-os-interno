@@ -261,7 +261,7 @@ export default async function VendaAVendaPage({
                   >
                     <div className="min-w-0">
                       <Link
-                        href={`/gestao-contas/${v.client.id}`}
+                        href={`/clientes/${v.client.id}?aba=rotina`}
                         className="text-sm font-medium hover:text-accent-texto hover:underline"
                       >
                         {v.client.companyName}

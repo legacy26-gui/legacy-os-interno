@@ -35,7 +35,10 @@ function limpar(d: DadosRel | undefined): Prisma.InputJsonValue | undefined {
 
 function revalidar(clientId?: string | null) {
   revalidatePath("/relacionamento", "layout");
-  if (clientId) revalidatePath(`/relacionamento/clientes/${clientId}`);
+  if (clientId) {
+    revalidatePath(`/relacionamento/clientes/${clientId}`);
+    revalidatePath(`/clientes/${clientId}`);
+  }
 }
 
 export async function criarRegistro(n: NovoRegistro): Promise<{ ok: boolean; erro?: string; id?: string }> {

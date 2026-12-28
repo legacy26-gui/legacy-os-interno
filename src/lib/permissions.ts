@@ -140,8 +140,9 @@ const ROUTE_MODULE: { prefix: string; module: ModuleKey }[] = [
   // A tela de destravar uma loja parada. Mesmo módulo: é a mesma gente, e
   // quais lojas cada um abre é a regra de carteira, não esta lista.
   { prefix: "/resolver", module: "gestao-contas" },
-  // O que a IA diria no grupo de cada loja. Mesma gente que cuida da conta, com a trava de carteira na consulta.
-  { prefix: "/ia-nos-grupos", module: "gestao-contas" },
+  // O que a IA quer fazer, já fez e diria nos grupos. Mesma gente que cuida da conta, com a trava de carteira na consulta.
+  // (Cobre também o endereço antigo, /ia-nos-grupos.)
+  { prefix: "/ia", module: "gestao-contas" },
   { prefix: "/playbooks", module: "playbooks" },
   { prefix: "/configuracoes", module: "configuracoes" },
 ];

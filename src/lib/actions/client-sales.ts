@@ -29,7 +29,7 @@ function lerFormulario(formData: FormData) {
 // A venda aparece na página do cliente, na Gestão de Contas e no Ranking de
 // Lojas — mexeu em uma, as três precisam ser refeitas.
 function revalidarVendas(clientId: string) {
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   revalidatePath("/gestao-contas");
   revalidatePath("/ranking-lojas");
 }
@@ -125,12 +125,12 @@ export async function createPinnedInfo(
   await prisma.clientPinnedInfo.create({
     data: { clientId, label: parsed.data.label.trim(), value: parsed.data.value.trim() },
   });
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
 }
 
 export async function deletePinnedInfo(clientId: string, infoId: string) {
   const user = await requireModuleAccess("gestao-contas");
   if (!(await clienteEDaCarteira(user, clientId))) return;
   await prisma.clientPinnedInfo.delete({ where: { id: infoId } });
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
 }

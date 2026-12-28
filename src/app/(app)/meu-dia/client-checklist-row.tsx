@@ -10,7 +10,7 @@ import {
   ExternalLink,
   CalendarSearch,
 } from "lucide-react";
-import { DailyReviewForm } from "../gestao-contas/[id]/daily-review-form";
+import { DailyReviewForm } from "../clientes/[id]/rotina/daily-review-form";
 
 export function ClientChecklistRow({
   clientId,
@@ -41,7 +41,7 @@ export function ClientChecklistRow({
         {/* Nome abre a página completa do cliente; o botão ao lado só expande
             o checklist pra preencher rápido, sem sair da lista. */}
         <Link
-          href={`/gestao-contas/${clientId}`}
+          href={`/clientes/${clientId}?aba=rotina`}
           className="flex items-center gap-3 min-w-0 group"
         >
           {dailyDoneToday ? (
@@ -77,7 +77,7 @@ export function ClientChecklistRow({
           {/* Abre a página do cliente, onde dá pra ver mês a mês, vendas,
               semanas e observações. */}
           <Link
-            href={`/gestao-contas/${clientId}`}
+            href={`/clientes/${clientId}?aba=rotina`}
             className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-border hover:bg-surface-muted transition-colors"
           >
             <CalendarSearch size={14} /> Ver mês a mês

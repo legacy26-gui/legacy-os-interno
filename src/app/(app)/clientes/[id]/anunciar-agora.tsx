@@ -348,7 +348,7 @@ export function AnunciarAgora({ carroId, carro, grande = false }: { carroId: str
               type="button"
               disabled={!pronto || enviando || semFotos || !baseId}
               onClick={criar}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-medium disabled:opacity-50"
             >
               {enviando ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />}
               {enviando ? "Subindo o rascunho…" : "Criar rascunho pausado"}
@@ -364,7 +364,7 @@ export function AnunciarAgora({ carroId, carro, grande = false }: { carroId: str
       <button
         type="button"
         onClick={abrir}
-        className={`inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 text-white font-medium hover:opacity-90 ${grande ? "px-4 py-2 text-sm" : "px-3 py-1.5 text-xs"}`}
+        className={`inline-flex items-center gap-1.5 rounded-lg bg-accent text-accent-foreground font-semibold hover:brightness-105 ${grande ? "min-h-11 px-5 text-base rounded-xl" : "px-3 py-1.5 text-xs"}`}
       >
         <Rocket size={grande ? 15 : 13} /> Anunciar agora
       </button>

@@ -60,6 +60,7 @@ export async function criarAcessoDaLoja(d: { clientId: string; nome: string; ema
     data: { clientId: d.clientId, nome, email, whatsapp: String(d.whatsapp ?? "").replace(/\D/g, "") || null, papel: d.papel === "dono" ? "dono" : "vendedor", senhaHash: await bcrypt.hash(senha, 10) },
   });
   revalidatePath(`/relacionamento/clientes/${d.clientId}`);
+  revalidatePath(`/clientes/${d.clientId}`);
   return { ok: true, senha };
 }
 
@@ -68,6 +69,7 @@ export async function novaSenhaDoLojista(id: string): Promise<{ ok: boolean; sen
   const senha = senhaProvisoria();
   const l = await prisma.lojista.update({ where: { id }, data: { senhaHash: await bcrypt.hash(senha, 10), trocarSenha: true } });
   revalidatePath(`/relacionamento/clientes/${l.clientId}`);
+  revalidatePath(`/clientes/${l.clientId}`);
   return { ok: true, senha };
 }
 
@@ -75,6 +77,7 @@ export async function ativarLojista(id: string, ativo: boolean) {
   await podeGerenciar();
   const l = await prisma.lojista.update({ where: { id }, data: { ativo } });
   revalidatePath(`/relacionamento/clientes/${l.clientId}`);
+  revalidatePath(`/clientes/${l.clientId}`);
   return { ok: true };
 }
 
@@ -96,6 +99,7 @@ export async function salvarNomeNoApp(clientId: string, nome: string) {
   await podeGerenciar();
   await prisma.client.update({ where: { id: clientId }, data: { nomeNoApp: String(nome ?? "").trim().slice(0, 80) || null } });
   revalidatePath(`/relacionamento/clientes/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   return { ok: true };
 }
 
@@ -312,6 +316,7 @@ export async function ligarWhatsappDaLoja(clientId: string, d: { numero?: string
   const dados = { numero: String(d.numero ?? "").replace(/\D/g, "") || null, zapiInstancia: String(d.zapiInstancia ?? "").trim() || atual?.zapiInstancia || null, zapiToken: String(d.zapiToken ?? "").trim() || atual?.zapiToken || null };
   await prisma.lojaWhatsapp.upsert({ where: { clientId }, create: { clientId, segredo, ...dados }, update: dados });
   revalidatePath(`/relacionamento/clientes/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   return { ok: true, caminho: `/api/loja/whatsapp/${segredo}` };
 }
 

@@ -244,7 +244,7 @@ export default async function RankingLojasPage({
                           {l.quantidade > 0 ? <Posicao posicao={i + 1} /> : "—"}
                         </td>
                         <td className="px-5 py-3">
-                          <Link href={`/gestao-contas/${l.clientId}`} className="font-medium hover:text-accent-texto">
+                          <Link href={`/clientes/${l.clientId}?aba=rotina`} className="font-medium hover:text-accent-texto">
                             {l.loja}
                           </Link>
                           {l.cidade && <p className="text-xs text-foreground-muted">{l.cidade}</p>}
@@ -322,7 +322,7 @@ export default async function RankingLojasPage({
                         soldAt: v.soldAt.toISOString().slice(0, 10),
                       }}
                       loja={
-                        <Link href={`/gestao-contas/${v.clientId}`} className="hover:text-accent-texto">
+                        <Link href={`/clientes/${v.clientId}?aba=rotina`} className="hover:text-accent-texto">
                           {v.client?.companyName ?? "—"}
                         </Link>
                       }
@@ -393,7 +393,7 @@ function Podio({
             </span>
             <div className="min-w-0 flex-1">
               <Link
-                href={`/gestao-contas/${l.clientId}`}
+                href={`/clientes/${l.clientId}?aba=rotina`}
                 className={`block truncate font-medium hover:text-accent-texto ${i === 0 ? "text-base" : "text-sm"}`}
               >
                 {l.loja}

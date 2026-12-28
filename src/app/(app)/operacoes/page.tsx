@@ -168,7 +168,7 @@ export default async function OperacoesPage({
           <div key={c.id} className="rounded-2xl border border-border bg-surface overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-5 border-b border-border">
               <div className="flex items-center gap-2">
-                <Link href={`/gestao-contas/${c.id}`} className="font-medium hover:text-accent-texto">
+                <Link href={`/clientes/${c.id}?aba=rotina`} className="font-medium hover:text-accent-texto">
                   {c.companyName}
                 </Link>
                 {health && (
@@ -180,7 +180,7 @@ export default async function OperacoesPage({
               <div className="flex items-center gap-2">
                 <ManagerSelect clientId={c.id} managerId={c.managerId} operators={operators} />
                 <Link
-                  href={`/gestao-contas/${c.id}`}
+                  href={`/clientes/${c.id}?aba=rotina`}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-foreground rounded-lg text-xs font-medium hover:opacity-90"
                   title="Checklist diário, semanal e relatório com foto"
                 >

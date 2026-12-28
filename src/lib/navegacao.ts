@@ -54,7 +54,7 @@ const SECOES: SecaoDoMenu[] = [
       { href: "/contratos", rotulo: "Contratos", icone: FileText, modulo: "contratos" },
     ],
   },
-  { href: "/ia-nos-grupos", rotulo: "IA nos grupos", icone: Sparkles, modulo: "gestao-contas" },
+  { href: "/ia", rotulo: "IA", icone: Sparkles, modulo: "gestao-contas" },
   { href: "/relacionamento", rotulo: "Relacionamento", icone: HeartHandshake, modulo: "relacionamento" },
   { href: "/meta-ads", rotulo: "Meta Ads", icone: Megaphone, modulo: "clientes" },
   { href: "/gravacoes", rotulo: "Gravações", icone: Video, modulo: "gravacoes" },

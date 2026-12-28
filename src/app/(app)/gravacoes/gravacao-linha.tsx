@@ -143,7 +143,7 @@ export function GravacaoLinha({
   );
 }
 
-function FormularioDeEdicao({
+export function FormularioDeEdicao({
   gravacao: g,
   lojas,
   podeEscolherLoja,

@@ -94,7 +94,7 @@ export default async function ChecklistHojePage() {
                 {r.clients.map((c) => (
                   <Link
                     key={c.id}
-                    href={`/gestao-contas/${c.id}`}
+                    href={`/clientes/${c.id}?aba=rotina`}
                     className="flex items-center justify-between gap-2 py-2 text-sm hover:text-accent-texto"
                   >
                     <span className="flex items-center gap-2">

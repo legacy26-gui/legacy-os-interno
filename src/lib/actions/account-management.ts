@@ -54,7 +54,7 @@ export async function submitDailyReview(
       notes: (formData.get("notes") as string)?.trim() || null,
     },
   });
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   revalidatePath("/gestao-contas");
   revalidatePath("/operacoes");
   return {};
@@ -115,7 +115,7 @@ export async function submitWeeklyReview(
       notes: (formData.get("notes") as string)?.trim() || null,
     },
   });
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   revalidatePath("/gestao-contas");
   revalidatePath("/operacoes");
   return {};
@@ -133,6 +133,6 @@ export async function logCampaignChange(clientId: string, formData: FormData) {
       description: (formData.get("description") as string)?.trim() || null,
     },
   });
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
   revalidatePath("/gestao-contas");
 }

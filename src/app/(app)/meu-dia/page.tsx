@@ -18,7 +18,7 @@ import { diaDaCasaComoData, segundaDaSemana } from "@/lib/dia-da-casa";
 import { montarPainelDoDia } from "@/lib/meta/painel-do-dia";
 import { zapiConfigurado } from "@/lib/whatsapp/zapi";
 import { LinhaDoCliente, type ClienteDoDia } from "./linha-do-cliente";
-import type { RevisaoDeHoje } from "../gestao-contas/[id]/daily-review-form";
+import type { RevisaoDeHoje } from "../clientes/[id]/rotina/daily-review-form";
 import { BlocoMetaDoDia } from "./bloco-meta";
 import { BlocoDoRobo } from "./bloco-robo";
 import { BlocoRelatorios } from "./bloco-relatorios";

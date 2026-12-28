@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { requireModuleAccess } from "@/lib/dal";
 import { avisarGestorDaEntrega } from "@/lib/gravacoes-aviso";
 import { empresaAtual } from "@/lib/empresa-atual";
-import { diaDaEntrega } from "@/lib/gravacoes";
+import { diaDaEntrega, ehEtapaDaGravacao, type EtapaDaGravacao } from "@/lib/gravacoes";
 
 // Gravação de vídeo: quem foi gravado, a que hora e quantos vídeos saíram.
 //
@@ -183,6 +183,38 @@ export async function alternarGravado(gravacaoId: string) {
   if (!atual) return;
   await prisma.gravacao.updateMany({ where: { id: gravacaoId, empresa }, data: { gravadaOk: atual.gravadaOk ? null : new Date() } });
   revalidar();
+}
+
+/**
+ * O quadro: põe a gravação numa etapa (e não "inverte o que estiver", como os botões de cima).
+ *
+ * Diz o destino de propósito: com a tela aberta em dois lugares, inverter faria o segundo clique DESFAZER o primeiro. Aqui o
+ * mesmo pedido duas vezes dá no mesmo. O aviso ao gestor da loja só sai quando a entrega acontece agora.
+ */
+export async function moverGravacao(gravacaoId: string, destino: EtapaDaGravacao): Promise<{ ok: boolean }> {
+  const user = await requireModuleAccess("gravacoes");
+  const empresa = await empresaAtual();
+  if (!ehEtapaDaGravacao(destino)) return { ok: false };
+
+  const atual = await prisma.gravacao.findFirst({
+    where: { id: String(gravacaoId), empresa },
+    select: { entregueEm: true, gravadaOk: true, clientId: true, loja: true, quantidade: true },
+  });
+  if (!atual) return { ok: false };
+
+  const agora = new Date();
+  const data =
+    destino === "marcada" ? { gravadaOk: null, entregueEm: null }
+    : destino === "edicao" ? { gravadaOk: atual.gravadaOk ?? agora, entregueEm: null }
+    : { gravadaOk: atual.gravadaOk ?? agora, entregueEm: atual.entregueEm ?? agora };
+  // O "ainda não entregue" vai no `where`: dois cliques ao mesmo tempo avisariam o gestor duas vezes.
+  const { count } = await prisma.gravacao.updateMany({
+    where: { id: String(gravacaoId), empresa, ...(destino === "entregue" ? { entregueEm: null } : {}) },
+    data,
+  });
+  if (destino === "entregue" && count > 0) await avisarGestorDaEntrega(atual, { id: user.id, name: user.name });
+  revalidar();
+  return { ok: true };
 }
 
 /**

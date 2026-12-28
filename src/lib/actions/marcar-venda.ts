@@ -125,5 +125,5 @@ function revalidarTelasDeVenda(clientId: string) {
   revalidatePath("/controle-vendas");
   revalidatePath("/ranking-lojas");
   revalidatePath("/gestao-contas");
-  revalidatePath(`/gestao-contas/${clientId}`);
+  revalidatePath(`/clientes/${clientId}`);
 }

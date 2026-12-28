@@ -71,7 +71,7 @@ export async function SaudeDasContas({ user, aberta = false }: { user: Parameter
               {accounts.map((a) => (
                 <tr key={a.id} className="hover:bg-surface-muted transition-colors">
                   <td className="px-5 py-3">
-                    <Link href={`/gestao-contas/${a.id}`} className="font-medium hover:text-accent-texto">
+                    <Link href={`/clientes/${a.id}?aba=rotina`} className="font-medium hover:text-accent-texto">
                       {a.companyName}
                     </Link>
                   </td>
@@ -159,7 +159,7 @@ function CriticalList({
           {accounts.map((a) => (
             <Link
               key={a.id}
-              href={`/gestao-contas/${a.id}`}
+              href={`/clientes/${a.id}?aba=rotina`}
               className="flex items-center justify-between text-sm py-1 hover:text-accent-texto"
             >
               <span>{a.companyName}</span>

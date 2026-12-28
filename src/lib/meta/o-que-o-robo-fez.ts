@@ -44,6 +44,8 @@ export interface AcaoDoRobo {
   /** Pra religar pela tela. */
   nivel: string;
   objetoId: string;
+  /** Foi uma pausa (dá pra religar)? O robô também liga, quando pedem. */
+  pausou: boolean;
   /** Alguém já religou depois (pela tela ou no Gerenciador, quando a leitura viu). */
   religado: boolean;
 }
@@ -77,6 +79,8 @@ export async function oQueORoboFez(
       id: true,
       clientId: true,
       nivel: true,
+      statusPedido: true,
+      tipo: true,
       objetoId: true,
       nome: true,
       pedidoPor: true,
@@ -111,6 +115,7 @@ export async function oQueORoboFez(
   const comoAcao = (l: (typeof linhas)[number]): AcaoDoRobo => ({
     nivel: l.nivel,
     objetoId: l.objetoId,
+    pausou: l.tipo === "status" && l.statusPedido === "PAUSED",
     religado: religadoDepois(l),
     id: l.id,
     clientId: l.clientId,

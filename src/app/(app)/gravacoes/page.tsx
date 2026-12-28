@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ChevronLeft,
   ChevronRight,
+  Plus,
   Video,
   PackageCheck,
   CalendarDays,
@@ -18,6 +19,7 @@ import {
   format,
   addMonths,
   subMonths,
+  subDays,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { prisma } from "@/lib/prisma";
@@ -26,6 +28,7 @@ import { empresaAtual } from "@/lib/empresa-atual";
 import { CARTEIRA } from "@/lib/carteira";
 import { apelidoDoDia } from "@/lib/gravacoes";
 import { GravacaoForm, type LojaOpcao } from "./gravacao-form";
+import { QuadroDeGravacoes } from "./quadro";
 import { GravacaoLinha, type GravacaoNaTela } from "./gravacao-linha";
 
 // Calendário das gravações — separado do Calendário geral de propósito.
@@ -35,6 +38,8 @@ import { GravacaoLinha, type GravacaoNaTela } from "./gravacao-linha";
 //
 // O quadro mostra duas coisas: no dia da gravação, o que foi gravado; no dia
 // do vencimento, o que tem que ser entregue. O prazo da casa é D+1.
+
+const DIAS_NA_COLUNA_ENTREGUE = 7;
 
 export default async function GravacoesPage({
   searchParams,
@@ -59,7 +64,7 @@ export default async function GravacoesPage({
   const gridEnd = endOfWeek(monthEnd);
   const days = eachDayOfInterval({ start: gridStart, end: gridEnd });
 
-  const [gravacoes, pendentes, lojasCadastradas] = await Promise.all([
+  const [gravacoes, pendentes, lojasCadastradas, entreguesHaPouco] = await Promise.all([
     // Pela gravação OU pela entrega: gravação do dia 31 entrega no dia 1, e a
     // marca de "entregar" tem que aparecer no mês em que ela cai.
     prisma.gravacao.findMany({
@@ -98,6 +103,13 @@ export default async function GravacoesPage({
           orderBy: { companyName: "asc" },
         })
       : [],
+    // A última coluna do quadro: só as da última semana. Histórico inteiro ali empurraria as outras pra fora da tela.
+    prisma.gravacao.findMany({
+      where: { empresa, entregueEm: { gte: subDays(hojeZero, DIAS_NA_COLUNA_ENTREGUE) } },
+      include: { owner: { select: { name: true } } },
+      orderBy: { entregueEm: "desc" },
+      take: 20,
+    }),
   ]);
 
   // A loja, no formato que a busca entende.
@@ -221,34 +233,10 @@ export default async function GravacoesPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Video size={19} className="text-accent-texto" /> Gravações — {monthLabel}
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">Gravações</h1>
           <p className="text-sm text-foreground-muted mt-0.5">
-            O que foi gravado, quantos vídeos e o que vence pra entregar. Gravou hoje, entrega amanhã (D+1).
+            Do dia marcado até a entrega. Gravou hoje, entrega amanhã.
           </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/gravacoes?month=${prevMonth}`}
-            className="p-2 rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors"
-            aria-label="Mês anterior"
-          >
-            <ChevronLeft size={16} />
-          </Link>
-          <Link
-            href="/gravacoes"
-            className="px-3 py-2 rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors text-sm font-medium"
-          >
-            Hoje
-          </Link>
-          <Link
-            href={`/gravacoes?month=${nextMonth}`}
-            className="p-2 rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors"
-            aria-label="Próximo mês"
-          >
-            <ChevronRight size={16} />
-          </Link>
         </div>
       </div>
 
@@ -260,41 +248,53 @@ export default async function GravacoesPage({
         <Numero rotulo={`Vídeos em ${format(monthStart, "MMMM", { locale: ptBR })}`} valor={videosNoMes} cor="text-foreground" />
       </div>
 
-      {/* ── Pra entregar: a lista de trabalho ─────────────────────────────
-          Tudo que ainda não foi entregue, do mais atrasado pro mais novo. É aqui que se dá a baixa com um toque. */}
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <PackageCheck size={16} className="text-cyan-500" /> Pra entregar
-          </h2>
-          <span className="text-xs text-foreground-muted">Gravou hoje → entrega amanhã</span>
-        </div>
-        {pendentesNaTela.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-emerald-500 text-center font-medium">Tudo entregue. ✅</p>
-        ) : (
-          <div className="flex flex-col divide-y divide-border/60 px-4">
-            {pendentesNaTela.map((g) => (
-              <GravacaoLinha key={g.id} gravacao={g} lojas={lojas} podeEscolherLoja={empresa === "AGENCIA"} />
-            ))}
-          </div>
-        )}
-      </section>
+      {/* ── O quadro ─────────────────────────────────────────────────────
+          Tudo que ainda não foi entregue, de qualquer mês, mais o que saiu na última semana. */}
+      <QuadroDeGravacoes
+        gravacoes={[...pendentesNaTela, ...entreguesHaPouco.map(paraTela)]}
+        lojas={lojas}
+        podeEscolherLoja={empresa === "AGENCIA"}
+      />
 
-      {/* ── Nova gravação ─────────────────────────────────────────────── */}
-      <section className="rounded-2xl border border-border bg-surface overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-border">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Video size={16} className="text-accent-texto" /> Nova gravação
-          </h2>
-        </div>
-        <div className="px-5 py-4">
+      <details id="nova" className="group rounded-2xl border border-border bg-surface overflow-hidden">
+        <summary className="px-5 min-h-14 cursor-pointer font-semibold flex items-center justify-between list-none [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2"><Plus size={18} className="text-accent-texto" /> Marcar gravação</span>
+          <ChevronRight size={16} className="transition-transform group-open:rotate-90 text-foreground-muted" />
+        </summary>
+        <div className="px-5 py-4 border-t border-border">
           <GravacaoForm lojas={lojas} podeEscolherLoja={empresa === "AGENCIA"} />
         </div>
-      </section>
+      </details>
 
-      <details className="group rounded-2xl border border-border bg-surface overflow-hidden" open>
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-2 -mb-2">
+        <h2 className="text-lg font-semibold">{monthLabel}</h2>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/gravacoes?month=${prevMonth}`}
+            className="w-11 h-11 flex items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors"
+            aria-label="Mês anterior"
+          >
+            <ChevronLeft size={16} />
+          </Link>
+          <Link
+            href="/gravacoes"
+            className="min-h-11 px-4 inline-flex items-center rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors text-sm font-medium"
+          >
+            Este mês
+          </Link>
+          <Link
+            href={`/gravacoes?month=${nextMonth}`}
+            className="w-11 h-11 flex items-center justify-center rounded-lg border border-border bg-surface hover:bg-surface-muted transition-colors"
+            aria-label="Próximo mês"
+          >
+            <ChevronRight size={16} />
+          </Link>
+        </div>
+      </div>
+
+      <details className="group rounded-2xl border border-border bg-surface overflow-hidden" open={!!diaAberto || !!month}>
         <summary className="px-5 py-3.5 cursor-pointer text-sm font-semibold flex items-center justify-between list-none">
-          <span className="flex items-center gap-2"><CalendarDays size={16} className="text-foreground-muted" /> Calendário do mês</span>
+          <span className="flex items-center gap-2"><CalendarDays size={16} className="text-foreground-muted" /> Calendário</span>
           <ChevronRight size={16} className="transition-transform group-open:rotate-90 text-foreground-muted" />
         </summary>
       {/* ── Quadro do mês ─────────────────────────────────────────────── */}
@@ -372,8 +372,6 @@ export default async function GravacoesPage({
       </div>
 
       </details>
-
-      <h2 className="text-sm font-semibold text-foreground-muted uppercase tracking-wide -mb-2">Histórico do mês</h2>
 
       {/* ── Um quadro por dia ─────────────────────────────────────────────
           Antes era tudo num cartão só, com a data crua no cabeçalho de cada

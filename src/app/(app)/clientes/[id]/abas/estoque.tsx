@@ -1,7 +1,7 @@
 import { Car, ExternalLink, PackageSearch, Tag } from "lucide-react";
 import { formatDateTime } from "@/lib/labels";
 import type { EstoqueDaFicha, SituacaoDoAnuncio } from "@/lib/estoque/da-loja";
-import { AnunciarAgora } from "./anunciar-agora";
+import { AnunciarAgora } from "../anunciar-agora";
 
 // O estoque da loja (lido do site dela) na ficha: cada carro com os dados, a FIPE e se já tem anúncio. Nos que não têm,
 // o botão "Anunciar agora" abre a bolha pra escolher campanha, conjunto e fotos e criar o rascunho PAUSADO na Meta.

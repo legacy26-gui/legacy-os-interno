@@ -6,9 +6,9 @@ import { gerarJson } from "@/lib/ai/client";
 import { CATEGORIAS_DA_LOJA, CATEGORIAS_DO_CARRO } from "./financeiro-tipos";
 import { dreDoMes, mesAtual } from "./financeiro";
 
-// FINANCEIRO PELO WHATSAPP (Falcão). O dono escreve do jeito dele — "gastei 800 de funilaria no compass", "comprei o onix
+// FINANCEIRO PELO WHATSAPP (Legacy One). O dono escreve do jeito dele — "gastei 800 de funilaria no compass", "comprei o onix
 // por 48 mil", "vendi o compass por 135 mil com 3 mil de retorno", "paguei 5 mil de aluguel", "como tá o mês?" — e isto
-// lança no app e confirma. Sem palavra de dinheiro na mensagem, devolve null e a conversa segue pro Falcão normal.
+// lança no app e confirma. Sem palavra de dinheiro na mensagem, devolve null e a conversa segue pra Áquila normal.
 
 const PISTA = /\b(gastei|gasto|paguei|pago|vendi|vendemos|comprei|compramos|entrou por|custo|custou|despesa|aluguel|sal[aá]rio|dre|lucro|como (t[aá]|est[aá]|foi) o m[eê]s|fechamento)\b/i;
 const Ordem = z.object({
@@ -47,7 +47,7 @@ export function textoDoDre(d: Awaited<ReturnType<typeof dreDoMes>>): string {
 
 export async function comandoFinanceiro(p: { clientId: string; lojistaId: string; ehDono: boolean; texto: string }): Promise<string | null> {
   if (!PISTA.test(p.texto)) return null;
-  if (!p.ehDono) return null; // vendedor: segue pro Falcão normal (que não mostra financeiro)
+  if (!p.ehDono) return null; // vendedor: segue pra Áquila normal (que não mostra financeiro)
   let o: z.infer<typeof Ordem>;
   try {
     o = (await gerarJson({

@@ -4,17 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Bell, CalendarDays, Calculator, Car, FileText, KanbanSquare, LayoutDashboard, LogOut, Megaphone, MessageCircle, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Settings, Sun, Wallet, X } from "lucide-react";
+import { IconeDaAquila } from "./aquila-marca";
 import { avisosDaLoja, sairDoAppDaLoja } from "@/lib/actions/loja";
 
-type Item = { href: string; rotulo: string; icone: typeof LayoutDashboard; dono?: boolean };
+type Item = { href: string; rotulo: string; icone: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>; dono?: boolean };
 // As 5 do celular (barra de baixo) são as primeiras 4 + "Mais".
 const PRINCIPAIS: Item[] = [
   { href: "/loja", rotulo: "Painel", icone: LayoutDashboard },
   { href: "/loja/conversas", rotulo: "Conversas", icone: MessageCircle },
+  { href: "/loja/aquila", rotulo: "Áquila", icone: IconeDaAquila },
   { href: "/loja/crm", rotulo: "CRM", icone: KanbanSquare },
-  { href: "/loja/agenda", rotulo: "Agenda", icone: CalendarDays },
 ];
 const OUTROS: Item[] = [
+  { href: "/loja/agenda", rotulo: "Agenda", icone: CalendarDays },
   { href: "/loja/estoque", rotulo: "Estoque", icone: Car },
   { href: "/loja/integrador", rotulo: "Integrador", icone: Megaphone },
   { href: "/loja/simulacao", rotulo: "Simulação", icone: Calculator },
@@ -130,7 +132,11 @@ export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: str
 
       {/* Celular: 5 opções embaixo (4 principais + Mais) */}
       <nav className={`${semBarraNoCelular ? "hidden" : ""} lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0C0E11]/95 backdrop-blur border-t border-[#282C32] grid grid-cols-5 pb-[env(safe-area-inset-bottom)]`}>
-        {principais.map((i) => (
+        {principais.map((i) => i.href === "/loja/aquila" ? (
+          <Link key={i.href} href={i.href} className="relative flex flex-col items-center justify-end pb-2 text-[10px] font-semibold text-yellow-400">
+            <span className="absolute -top-5 w-14 h-14 rounded-full bg-yellow-400 text-[#090B0D] border-4 border-[#0C0E11] flex items-center justify-center"><IconeDaAquila size={30} /></span> {i.rotulo}
+          </Link>
+        ) : (
           <Link key={i.href} href={i.href} className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10px] ${ativo(i.href) ? "text-yellow-400" : "text-[#9298A1]"}`}>
             <i.icone size={21} strokeWidth={1.6} /> {i.rotulo}
             {i.href === "/loja/conversas" && naoLidas > 0 && <span className="absolute top-1.5 left-1/2 ml-2 text-[9px] font-semibold bg-yellow-400 text-[#090B0D] rounded-full min-w-4 h-4 px-1 flex items-center justify-center">{naoLidas > 99 ? "99+" : naoLidas}</span>}

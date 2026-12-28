@@ -7,17 +7,17 @@ import { juntarFicha, marcarVisita, quandoDe } from "@/lib/loja/leitor";
 
 // PONTE ÁQUILA → LEGACY ONE. A Áquila (nossa IA de atendimento, que já roda no WhatsApp das lojas) manda cada conversa
 // pra cá depois de salvar. Aqui ela vira lead + mensagens no CRM / Conversas da loja: o que a Áquila respondeu aparece como
-// "IA da loja"; quando ela qualifica/agenda, o vendedor recebe o aviso no app. Mesmo segredo do espelhamento do WhatsApp.
+// da Áquila; quando ela qualifica/agenda, o vendedor recebe o aviso no app. Mesmo segredo do espelhamento do WhatsApp.
 
 export const dynamic = "force-dynamic";
 
-type Msg = { id?: unknown; role?: unknown; texto?: unknown; em?: unknown; imagem?: unknown; audio?: unknown };
-type Corpo = { visita?: { dia?: unknown; hora?: unknown } | null; dados?: Record<string, unknown> | null; id?: unknown; phone?: unknown; name?: unknown; status?: unknown; score?: unknown; scoreReason?: unknown; carro?: unknown; orcamento?: unknown; origem?: unknown; mensagens?: unknown };
+type Msg = { id?: unknown; role?: unknown; texto?: unknown; em?: unknown; imagem?: unknown; audio?: unknown; zapi?: unknown };
+type Corpo = { pausada?: unknown; visita?: { dia?: unknown; hora?: unknown } | null; dados?: Record<string, unknown> | null; id?: unknown; phone?: unknown; name?: unknown; status?: unknown; score?: unknown; scoreReason?: unknown; carro?: unknown; orcamento?: unknown; origem?: unknown; mensagens?: unknown };
 const str = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => (typeof v === "string" && /^https?:\/\//.test(v) ? v : null);
 // qualificado/passado NÃO muda a etapa: o lead fica em "Novo" até o vendedor assumir (aí conta o repasse).
 const ETAPA_DO_STATUS: Record<string, string> = { scheduled: "visita", converted: "vendido", lost: "perdido" };
-const AVISO_DO_STATUS: Record<string, string> = { qualified: "🤖 Áquila qualificou o lead — hora do vendedor assumir.", scheduled: "🤖 Áquila agendou uma visita.", in_contact: "🤖 Áquila passou o lead pro vendedor." };
+const AVISO_DO_STATUS: Record<string, string> = { qualified: "Áquila qualificou o lead — hora do vendedor assumir.", scheduled: "Áquila agendou uma visita.", in_contact: "Áquila passou o lead pro vendedor." };
 
 export async function POST(req: Request, { params }: { params: Promise<{ segredo: string }> }) {
   const { segredo } = await params;
@@ -38,13 +38,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const vendedorId = cfg.rodizio ? await proximoVendedor(w.clientId, conf?.ultimoVendedorId ?? null) : null;
     if (vendedorId) await prisma.lojaConfig.upsert({ where: { clientId: w.clientId }, create: { clientId: w.clientId, ultimoVendedorId: vendedorId }, update: { ultimoVendedorId: vendedorId } });
     const origem = str(c.origem, 30);
-    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: str(c.name, 120) || `Cliente ${telefone.slice(-4)}`, telefone, origem: ["whatsapp", "trafego", "site", "webmotors", "olx", "mobiauto", "icarros"].includes(origem) ? origem : "whatsapp", carroInteresse: carro, valorCents: orcamento, vendedorId, iaAtiva: !AVISO_DO_STATUS[status] } });
+    lead = await prisma.lojaLead.create({ data: { clientId: w.clientId, nome: str(c.name, 120) || `Cliente ${telefone.slice(-4)}`, telefone, origem: ["whatsapp", "trafego", "site", "webmotors", "olx", "mobiauto", "icarros"].includes(origem) ? origem : "whatsapp", carroInteresse: carro, valorCents: orcamento, vendedorId, iaAtiva: !AVISO_DO_STATUS[status] && c.pausada !== true } });
   }
 
   // Mensagens novas (cada uma uma vez só, pelo id da Áquila).
   const msgs = (Array.isArray(c.mensagens) ? (c.mensagens as Msg[]) : []).slice(-40);
   const ids = msgs.map((m) => `aquila:${str(m.id, 80)}`).filter((x) => x.length > 7);
   const jaTem = new Set((await prisma.lojaLeadMensagem.findMany({ where: { externoId: { in: ids } }, select: { externoId: true } })).map((m) => m.externoId));
+  // O vendedor respondeu pelo Legacy One: a mensagem já está guardada aqui, com o nome dele. O WhatsApp avisa a Áquila, a Áquila
+  // manda de volta, e sem isto a mesma fala apareceria duas vezes. Primeiro pelo id do WhatsApp; se ele mudou, pelo texto.
+  const limpar = (t: string) => t.replace(/^\*[^*]+:\*\n/, "").trim();
+  const minhas = msgs.some((m) => str(m.role, 20) === "agent")
+    ? await prisma.lojaLeadMensagem.findMany({ where: { leadId: lead.id, de: "loja", autorId: { not: null }, criadoEm: { gte: new Date(Date.now() - 2 * 86_400_000) } }, select: { externoId: true, texto: true, criadoEm: true } })
+    : [];
+  const jaEstaAqui = (zapi: string, texto: string, em: Date) =>
+    minhas.some((x) => (zapi && x.externoId === `${w.clientId}:${zapi}`) || (limpar(x.texto) === limpar(texto) && Math.abs(x.criadoEm.getTime() - em.getTime()) < 3 * 60_000));
   let doCliente = 0, ultima: Date | null = null;
   for (const m of msgs) {
     const externoId = `aquila:${str(m.id, 80)}`;
@@ -54,6 +62,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const texto = str(m.texto) || (imagem ? "📷 Foto" : audio ? "🎤 Áudio" : "");
     if (!texto) continue;
     const em = typeof m.em === "string" && !Number.isNaN(Date.parse(m.em)) ? new Date(m.em) : new Date();
+    if (role === "agent" && jaEstaAqui(str(m.zapi, 120), texto, em)) continue;
     try {
       await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: role === "user" ? "cliente" : "loja", via: role === "assistant" ? "ia" : "whatsapp", texto, externoId, criadoEm: em, midiaUrl: imagem ?? audio, midiaTipo: imagem ? "imagem" : audio ? "audio" : null } });
     } catch { continue; }
@@ -65,7 +74,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
   const ordem = ["novo", "atendimento", "visita", "proposta", "vendido"];
   const nova = ETAPA_DO_STATUS[status];
   const avanca = !!nova && (nova === "perdido" ? lead.etapa !== "vendido" && lead.etapa !== "perdido" : ordem.indexOf(nova) > ordem.indexOf(lead.etapa) && ordem.includes(lead.etapa));
-  if (AVISO_DO_STATUS[status] && lead.iaAtiva) {
+  // O aviso sai uma vez por conversa: se devolverem o cliente pra Áquila, o status antigo não pode "passar o lead" de novo.
+  const alguemRespondeu = msgs.some((m) => str(m.role, 20) === "agent");
+  // "Em contato" porque um vendedor escreveu não é a Áquila passando o lead: ele já está lá.
+  const passou = !!AVISO_DO_STATUS[status] && !(status === "in_contact" && alguemRespondeu) && lead.iaAtiva && !(await prisma.lojaLeadMensagem.findFirst({ where: { leadId: lead.id, de: "nota", texto: { startsWith: AVISO_DO_STATUS[status] } }, select: { id: true } }));
+  // Quem está atendendo agora: a própria Áquila conta. (Versão antiga dela não manda `pausada`; aí vale só o "passou".)
+  const iaAtiva = passou || c.pausada === true ? false : c.pausada === false && status === "active" ? true : lead.iaAtiva;
+  if (passou) {
     const motivo = str(c.scoreReason, 300);
     await prisma.lojaLeadMensagem.create({ data: { leadId: lead.id, de: "nota", via: "nota", texto: `${AVISO_DO_STATUS[status]}${motivo ? ` ${motivo}` : ""}` } });
   }
@@ -73,10 +88,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     where: { id: lead.id },
     data: {
       ...(ultima ? { ultimaMensagemEm: ultima } : {}),
-      ...(doCliente || (AVISO_DO_STATUS[status] && lead.iaAtiva) ? { naoLidas: { increment: Math.max(1, doCliente) } } : {}),
+      ...(doCliente || passou ? { naoLidas: { increment: Math.max(1, doCliente) } } : {}),
       ...(avanca ? { etapa: nova } : {}),
       // A Áquila passou o lead (qualificou/agendou/passou pro vendedor): a IA sai e o repasse começa a contar.
-      ...(AVISO_DO_STATUS[status] && lead.iaAtiva ? { iaAtiva: false, atribuidoEm: new Date() } : {}),
+      ...(passou ? { atribuidoEm: new Date() } : {}),
+      iaAtiva,
       ...(carro && !lead.carroInteresse ? { carroInteresse: carro } : {}),
       ...(orcamento && !lead.valorCents ? { valorCents: orcamento } : {}),
     },
@@ -93,7 +109,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ segredo
     const quando = quandoDe(dia, typeof c.visita?.hora === "string" ? c.visita.hora : null);
     if (quando.getTime() > Date.now() - 3600_000) await marcarVisita({ clientId: w.clientId, leadId: lead.id, quando, origem: "aquila", vendedorId: lead.vendedorId, carro: carro ?? lead.carroInteresse });
   }
-  if (AVISO_DO_STATUS[status] && lead.iaAtiva && lead.vendedorId) { const id = lead.id; after(() => avisarVendedor(id, "a Áquila passou o lead")); }
+  if (passou && lead.vendedorId) { const id = lead.id; after(() => avisarVendedor(id, "a Áquila passou o lead")); }
   await prisma.lojaWhatsapp.update({ where: { clientId: w.clientId }, data: { ultimoEventoEm: new Date() } });
   return NextResponse.json({ ok: true });
 }

@@ -2,11 +2,11 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { painelDoFalcao, reais } from "./falcao";
-import { recadosDoFalcao } from "./recado";
+import { recadosDaAquila } from "./recado";
 import { dreDoMes, mesAtual } from "./financeiro";
 
-// BOM DIA DO DONO (Legacy One): o resumo diário que o Falcão manda no WhatsApp do dono, no mesmo espírito do aviso da
-// manhã da equipe — curto, em blocos, com o número que importa e o que fazer hoje. Respondendo, ele cai no Falcão.
+// BOM DIA DO DONO (Legacy One): o resumo diário que a Áquila manda no WhatsApp do dono, no mesmo espírito do aviso da
+// manhã da equipe — curto, em blocos, com o número que importa e o que fazer hoje. Respondendo, ele cai na Áquila.
 
 export async function bomDiaDoDono(clientId: string, nome: string): Promise<string> {
   const ontem0 = new Date(Date.now() - 27 * 3600_000); // ~ontem 0h em SP, folga pra quem roda 8h40
@@ -19,7 +19,7 @@ export async function bomDiaDoDono(clientId: string, nome: string): Promise<stri
   ]);
   const { ano, mes } = mesAtual();
   const d = await dreDoMes(clientId, ano, mes);
-  const recado = recadosDoFalcao(p, true)[0];
+  const recado = recadosDaAquila(p, true)[0];
   const parado = p.parados[0];
   const blocos = [
     `🦅 *Bom dia, ${nome.split(" ")[0]}!*`,

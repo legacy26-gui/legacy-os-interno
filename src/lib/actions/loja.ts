@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/dal";
 import { canAccessModule } from "@/lib/permissions";
 import { criarSessaoDaLoja, exigirLojista, sairDaLoja } from "@/lib/loja/sessao";
 import { IDS_DOS_DESTINOS } from "@/lib/loja/destinos";
+import { pedirAAquila, vemDaAquila, type AjustesDaAquila } from "@/lib/loja/aquila";
 
 // ── Lojista ──────────────────────────────────────────────────────────────────
 
@@ -78,8 +79,8 @@ export async function ativarLojista(id: string, ativo: boolean) {
   return { ok: true };
 }
 
-/** Pergunta ao Falcão pelo painel. */
-export async function perguntarFalcao(pergunta: string, historico: { de: "eu" | "falcao"; texto: string }[]): Promise<{ ok: boolean; resposta?: string; erro?: string }> {
+/** Pergunta à Áquila pelo app. */
+export async function perguntarAquila(pergunta: string, historico: { de: "eu" | "falcao"; texto: string }[]): Promise<{ ok: boolean; resposta?: string; erro?: string }> {
   const l = await exigirLojista();
   try {
     const { perguntarAoFalcao } = await import("@/lib/loja/falcao-ia");
@@ -87,7 +88,7 @@ export async function perguntarFalcao(pergunta: string, historico: { de: "eu" | 
     return { ok: true, resposta };
   } catch (e) {
     console.error("[falcao]", e);
-    return { ok: false, erro: "O Falcão não conseguiu responder agora. Tenta de novo em instantes." };
+    return { ok: false, erro: "A Áquila não conseguiu responder agora. Tenta de novo em instantes." };
   }
 }
 
@@ -141,7 +142,7 @@ export async function criarAnuncioDoIntegrador(d: { carroId?: string | null; tit
   const titulo = String(d.titulo ?? "").trim().slice(0, 150);
   const descricao = String(d.descricao ?? "").trim().slice(0, 5000);
   if (titulo.length < 3) return { ok: false as const, erro: "Escreva o título do anúncio." };
-  if (descricao.length < 10) return { ok: false as const, erro: "Escreva a descrição (ou peça pro Falcão escrever)." };
+  if (descricao.length < 10) return { ok: false as const, erro: "Escreva a descrição (ou peça pra Áquila escrever)." };
   const destinos = (Array.isArray(d.destinos) ? d.destinos : []).filter((x) => IDS_DOS_DESTINOS.includes(x));
   if (!destinos.length) return { ok: false as const, erro: "Escolha pelo menos um lugar pra publicar." };
   const fotos = (Array.isArray(d.fotos) ? d.fotos : []).filter((u) => /^https?:\/\//.test(String(u))).slice(0, 20);
@@ -167,7 +168,7 @@ export async function descricaoComIa(d: { titulo: string; precoCents: number | n
     return { ok: true as const, descricao: r.dados.descricao };
   } catch (e) {
     console.error("[integrador]", e);
-    return { ok: false as const, erro: "O Falcão não conseguiu escrever agora." };
+    return { ok: false as const, erro: "A Áquila não conseguiu escrever agora." };
   }
 }
 
@@ -247,7 +248,7 @@ export async function responderLead(id: string, texto: string, comoNota = false)
   return { ok: true as const, via, erro };
 }
 
-/** Falcão analisa o atendimento deste lead (nota, o que foi bem, o que faltou, próximo passo e mensagem pronta). */
+/** A Áquila analisa o atendimento deste lead (nota, o que foi bem, o que faltou, próximo passo e mensagem pronta). */
 export async function analisarAtendimento(id: string) {
   const x = await leadDoLojista(id);
   if (!x) return { ok: false as const, erro: "Lead não encontrado." };
@@ -300,7 +301,7 @@ NOTA (seja rígido): 9–10 só pra atendimento exemplar em TODOS os pontos; 7�
     return { ok: true as const };
   } catch (e) {
     console.error("[falcao crm]", e);
-    return { ok: false as const, erro: "O Falcão não conseguiu analisar agora." };
+    return { ok: false as const, erro: "A Áquila não conseguiu analisar agora." };
   }
 }
 
@@ -332,19 +333,30 @@ export async function enviarNoChat(id: string, d: { texto?: string; imagem?: str
   const assinatura = w?.assinar !== false ? `*${x.l.nome.split(" ")[0]}:*\n` : "";
   const { enviarPelaLoja } = await import("@/lib/loja/zap");
   let r: Awaited<ReturnType<typeof enviarPelaLoja>> = { ok: false, erro: "Sem telefone" };
-  if (x.lead.telefone) {
+  // Loja que só tem o WhatsApp ligado na Áquila: o texto sai por lá, sem precisar cadastrar o mesmo número duas vezes.
+  const daAquila = !!x.lead.telefone && (await vemDaAquila(x.lead.id));
+  let idNaAquila: string | null = null;
+  const temZapi = !!(await prisma.lojaWhatsapp.findFirst({ where: { clientId: x.l.clientId, zapiInstancia: { not: null }, zapiToken: { not: null } }, select: { clientId: true } }));
+  if (daAquila && !temZapi && !imagem && !audio) {
+    const pela = await pedirAAquila<{ mensagemId?: string }>(x.l.clientId, { acao: "enviar", phone: x.lead.telefone!, texto: `${assinatura}${texto}` });
+    if (pela.ok) { idNaAquila = pela.mensagemId ?? null; r = { ok: true, id: null }; } else r = { ok: false, erro: pela.erro };
+  } else if (x.lead.telefone) {
+    // Pausa a Áquila ANTES de falar: se o cliente responder na hora, os dois não respondem juntos.
+    if (daAquila && x.lead.iaAtiva) await pedirAAquila(x.l.clientId, { acao: "pausar", phone: x.lead.telefone });
     r = imagem ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { imagem, legenda: String(d.legenda ?? texto).trim() ? `${assinatura}${String(d.legenda ?? texto).trim()}` : "" })
       : audio ? await enviarPelaLoja(x.l.clientId, x.lead.telefone, { audio })
       : await enviarPelaLoja(x.l.clientId, x.lead.telefone, { texto: `${assinatura}${texto}` });
   }
-  await prisma.lojaLeadMensagem.create({
-    data: {
+  const externoId = idNaAquila ? `aquila:${idNaAquila}` : r.ok && r.id ? `${x.l.clientId}:${r.id}` : null;
+  const guardar = {
       leadId: x.lead.id, de: "loja", autorId: x.l.id, via: r.ok ? "whatsapp" : "registro",
       texto: imagem ? (String(d.legenda ?? texto) || "📷 Foto") : audio ? "🎤 Áudio" : texto,
       midiaUrl: imagem ?? audio, midiaTipo: imagem ? "imagem" : audio ? "audio" : null,
-      externoId: r.ok && r.id ? `${x.l.clientId}:${r.id}` : null,
-    },
-  });
+      externoId,
+  };
+  // A Áquila devolve a conversa pela ponte e pode chegar primeiro: aí só completa a que já está gravada, com o nome do vendedor.
+  if (externoId) await prisma.lojaLeadMensagem.upsert({ where: { externoId }, create: guardar, update: { autorId: x.l.id, texto: guardar.texto, via: guardar.via } });
+  else await prisma.lojaLeadMensagem.create({ data: guardar });
   await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { ultimaMensagemEm: new Date(), naoLidas: 0, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}), vendedorId: x.lead.vendedorId ?? x.l.id, iaAtiva: false } });
   revalidatePath(`/loja/conversas/${id}`);
   if (x.lead.nome === NOME_DE_TESTE && !x.lead.telefone) await responderComoClienteDeTeste(x.lead.id);
@@ -385,14 +397,48 @@ export async function salvarAjustesDaLoja(d: { etapas: { id: string; nome: strin
 }
 
 /** Vendedor pega pra si um lead sem dono. */
-export async function assumirLead(id: string) {
+export async function assumirLead(id: string): Promise<{ ok: boolean; aviso?: string }> {
   const x = await leadDoLojista(id);
   if (!x) return { ok: false };
+  // A Áquila para ANTES de o lead ser marcado como assumido. Se ela não atender o pedido, a pessoa fica sabendo.
+  const parou = x.lead.telefone && (await vemDaAquila(x.lead.id)) ? await pedirAAquila(x.l.clientId, { acao: "pausar", phone: x.lead.telefone }) : null;
   // Assumir = o lead é meu e o atendimento começou (sai de "Novos").
   await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { vendedorId: x.lead.vendedorId ?? x.l.id, iaAtiva: false, ...(x.lead.etapa === "novo" ? { etapa: "atendimento" } : {}) } });
-  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: "nota", via: "nota", autorId: x.l.id, texto: `${x.l.nome.split(" ")[0]} assumiu o atendimento.` } });
-  revalidatePath(`/loja/conversas/${id}`); revalidatePath("/loja/conversas"); revalidatePath("/loja/crm");
+  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: "nota", via: "nota", autorId: x.l.id, texto: "assumiu o atendimento." } });
+  revalidatePath(`/loja/conversas/${id}`); revalidatePath("/loja/conversas"); revalidatePath("/loja/crm"); revalidatePath("/loja");
+  return parou && !parou.ok ? { ok: true, aviso: "O cliente é seu, mas não consegui pausar a Áquila. Ela para assim que você mandar a primeira mensagem." } : { ok: true };
+}
+
+/** Devolve a conversa: a Áquila volta a responder o cliente. */
+export async function devolverParaAquila(id: string): Promise<{ ok: boolean; erro?: string }> {
+  const x = await leadDoLojista(id);
+  if (!x?.lead.telefone) return { ok: false, erro: "Este cliente não tem WhatsApp." };
+  if (await vemDaAquila(x.lead.id)) {
+    const r = await pedirAAquila(x.l.clientId, { acao: "devolver", phone: x.lead.telefone });
+    if (!r.ok) return { ok: false, erro: r.erro };
+  } else {
+    // Loja sem a Áquila completa: quem atende é a IA do próprio app, se ela estiver ligada em Ajustes.
+    const cfg = await prisma.lojaConfig.findUnique({ where: { clientId: x.l.clientId }, select: { iaAtende: true } });
+    if (!cfg?.iaAtende) return { ok: false, erro: "A Áquila não está ligada nesta loja." };
+  }
+  await prisma.lojaLead.update({ where: { id: x.lead.id }, data: { iaAtiva: true } });
+  await prisma.lojaLeadMensagem.create({ data: { leadId: x.lead.id, de: "nota", via: "nota", autorId: x.l.id, texto: "devolveu o atendimento para a Áquila." } });
+  revalidatePath(`/loja/conversas/${id}`); revalidatePath("/loja/conversas"); revalidatePath("/loja");
   return { ok: true };
+}
+
+/** Quem está atendendo agora (a conversa aberta pergunta de tempos em tempos). */
+export async function quemAtende(id: string): Promise<{ aquila: boolean } | null> {
+  const x = await leadDoLojista(id);
+  return x ? { aquila: x.lead.iaAtiva } : null;
+}
+
+export async function salvarAjustesDaAquila(ajustes: Partial<AjustesDaAquila>): Promise<{ ok: true; ajustes: AjustesDaAquila } | { ok: false; erro: string }> {
+  const l = await exigirLojista();
+  if (!l.ehDono) return { ok: false, erro: "Só o dono pode mudar isso." };
+  const r = await pedirAAquila<{ ajustes: AjustesDaAquila }>(l.clientId, { acao: "ajustar", ajustes });
+  if (r.ok) revalidatePath("/loja/ajustes");
+  return r.ok ? { ok: true, ajustes: r.ajustes } : { ok: false, erro: r.erro };
 }
 
 /** Pro sininho do app: quantas mensagens não lidas e quais leads chegaram pra mim. */

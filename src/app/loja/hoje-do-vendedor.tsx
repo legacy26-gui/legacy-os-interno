@@ -3,7 +3,8 @@ import { CalendarDays, Car, CheckCircle2, MessageCircle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { filaDoVendedor, haQuanto, type ClienteNaFila } from "@/lib/loja/para-responder";
 import { CascaDaLoja, TopoDaTela } from "./casca";
-import { ConversaComFalcao } from "./conversa";
+import { ConversaComAquila } from "./conversa";
+import { SUGESTOES_DO_VENDEDOR } from "./sugestoes";
 import { AssumirAqui } from "./conversas/assumir";
 import { NotaDoLead, ds } from "./ui";
 
@@ -11,7 +12,6 @@ import { NotaDoLead, ds } from "./ui";
 
 const SP = 3 * 3600_000;
 const MOTIVO = { esperando: "Esperando resposta", retorno: "Retorno combinado", novo: "Chegou e ninguém chamou" } as const;
-const SUGESTOES = ["Qual carro mostrar pra quem quer SUV?", "Como respondo quem achou caro?", "Quais carros têm bom argumento de preço?"];
 
 export async function HojeDoVendedor({ l }: { l: { id: string; nome: string; clientId: string } }) {
   const agora = new Date();
@@ -74,7 +74,7 @@ export async function HojeDoVendedor({ l }: { l: { id: string; nome: string; cli
         </main>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
           <Link href="/loja/estoque" className={`${ds.card} px-5 py-4 flex items-center gap-3 font-semibold hover:border-yellow-400`}><Car size={18} strokeWidth={1.6} aria-hidden /> Ver estoque</Link>
-          <ConversaComFalcao nome={l.nome} sugestoes={SUGESTOES} exemplo="Ex.: tem SUV até 90 mil?" />
+          <ConversaComAquila nome={l.nome} sugestoes={SUGESTOES_DO_VENDEDOR} exemplo="Ex.: tem SUV até 90 mil?" />
         </aside>
       </div>
     </CascaDaLoja>

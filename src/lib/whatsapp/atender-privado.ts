@@ -76,7 +76,7 @@ export const RECADO_PARA_DESCONHECIDO =
 export type DesfechoPrivado =
   /** Não é número de ninguém da casa. Recado padrão, sem IA. */
   | { tipo: "desconhecido" }
-  /** Lojista (app da loja): respondido pelo Falcão. */
+  /** Lojista (app da loja): respondido pela Áquila. */
   | { tipo: "falcao"; userId: string }
   /** É da casa, mas não tem acesso ao módulo de clientes. */
   | { tipo: "sem-acesso"; userId: string }
@@ -298,7 +298,7 @@ export async function atenderMensagemPrivada(
   await anotar(m.messageId, `privado ${ponta}`, "privado-chegou", `${m.texto.length} caracteres`);
   const pessoa = await acharPessoaPeloNumero(m.telefone);
 
-  // ── Lojista (app da loja): o dono/vendedor fala com o FALCÃO ─────────
+  // ── Lojista (app da loja): o dono/vendedor fala com a ÁQUILA ─────────
   if (!pessoa && !/@lid$/i.test(m.telefone.trim())) {
     const digitos = soDigitos(m.telefone);
     const lojistas = digitos.length >= 10 ? await prisma.lojista.findMany({ where: { ativo: true, whatsapp: { not: null } }, select: { id: true, nome: true, papel: true, clientId: true, whatsapp: true } }) : [];

@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 
-// Sessão do APP DA LOJA (Falcão). Cookie e assinatura separados da equipe: um lojista nunca vira usuário do sistema
+// Sessão do APP DA LOJA (Legacy One). Cookie e assinatura separados da equipe: um lojista nunca vira usuário do sistema
 // interno, e a equipe não "vaza" pra área da loja pelo cookie dela.
 const COOKIE = "legacy_loja";
 const DURACAO_MS = 30 * 24 * 3600_000; // 30 dias: o dono abre pelo celular, não dá pra pedir senha toda hora

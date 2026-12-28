@@ -81,7 +81,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
             <FormDono clientId={c.id} donoNome={c.donoNome ?? ""} donoAniversario={iso(c.donoAniversario)} lojaAniversario={iso(c.lojaAniversario)} />
           </section>
           <section className={bloco}>
-            <h2 className="font-bold">🦅 App da loja (Falcão)</h2>
+            <h2 className="font-bold">🦅 App da loja (Legacy One)</h2>
             <AcessosDaLoja clientId={c.id} nomeNoApp={c.nomeNoApp ?? ""} acessos={acessos.map((a) => ({ id: a.id, nome: a.nome, email: a.email, papel: a.papel, ativo: a.ativo, ultimoAcesso: a.ultimoAcessoEm ? br(a.ultimoAcessoEm) : null }))} />
             <WhatsappDaLoja clientId={c.id} ligado={zap ? `/api/loja/whatsapp/${zap.segredo}` : null} numero={zap?.numero ?? ""} />
           </section>

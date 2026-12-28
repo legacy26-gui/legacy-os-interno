@@ -1,12 +1,14 @@
 import { exigirLojista } from "@/lib/loja/sessao";
 import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/loja/falcao";
 import { BotaoSair } from "./formularios";
-import { ConversaComFalcao } from "./conversa";
+import { IconeDaAquila } from "./aquila-marca";
+import { SUGESTOES_DO_DONO } from "./sugestoes";
+import Link from "next/link";
 import { CascaDaLoja } from "./casca";
 import { HojeDoVendedor } from "./hoje-do-vendedor";
-import { recadosDoFalcao } from "@/lib/loja/recado";
+import { recadosDaAquila } from "@/lib/loja/recado";
 
-export const metadata = { title: "Falcão — Painel" };
+export const metadata = { title: "Painel — Legacy One" };
 
 /** Dinheiro que cabe no card: acima de R$ 1 mi vira "R$ 2,50 mi". */
 const curto = (cents: number) => (cents >= 100_000_000 ? `R$ ${(cents / 100_000_000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} mi` : reais(cents));
@@ -20,13 +22,13 @@ const TOM = {
 
 type Card = { rotulo: string; valor: string; explica: string; destaque?: "bom" | "ruim" };
 
-export default async function PainelDoFalcao() {
+export default async function PainelDaLoja() {
   const l = await exigirLojista();
   if (!l.ehDono) return <HojeDoVendedor l={l} />;
   const p = await painelDoFalcao(l.clientId);
   const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b));
   const urgentes = estrategias.filter((c) => c.estrategia!.tom === "urgente").length;
-  const recados = recadosDoFalcao(p, l.ehDono);
+  const recados = recadosDaAquila(p, l.ehDono);
   const nomeLoja = l.client.nomeNoApp || l.client.companyName;
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "long" });
 
@@ -62,7 +64,7 @@ export default async function PainelDoFalcao() {
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/loja/l1.webp" alt="Legacy One" className="h-6 w-6 lg:hidden" />
-              <p className="lo-rotulo text-[#9298A1]">Falcão <span className="hidden sm:inline">· {hoje}</span></p>
+              <p className="lo-rotulo text-[#9298A1]">{hoje}</p>
             </div>
             <h1 className="lo-titulo text-xl sm:text-3xl mt-3 truncate">{nomeLoja}</h1>
             <div className="text-[13px] text-[#9298A1] mt-2 flex items-center gap-3">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="text-[#282C32]">|</span><BotaoSair /></div>
@@ -82,18 +84,32 @@ export default async function PainelDoFalcao() {
         </div>
       </header>
 
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 grid lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
+        {/* A Áquila vem primeiro: perguntar é mais rápido que procurar nos quadros. */}
+        <section className="rounded-2xl bg-yellow-400 text-[#090B0D] p-5 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-center gap-3.5">
+            <IconeDaAquila size={44} />
+            <h2 className="text-lg sm:text-xl font-semibold">O que você quer resolver hoje, {l.nome.split(" ")[0]}?</h2>
+          </div>
+          <form action="/loja/aquila" className="flex gap-2">
+            <input name="p" required maxLength={800} aria-label="Pergunte à Áquila" placeholder="Pergunte à Áquila" className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-white text-[#090B0D] placeholder:text-zinc-500 text-base outline-none focus:ring-2 focus:ring-[#090B0D]" />
+            <button className="px-5 rounded-xl bg-[#090B0D] text-white font-semibold">Perguntar</button>
+          </form>
+          <div className="flex flex-wrap gap-2">
+            {SUGESTOES_DO_DONO.slice(0, 3).map((x) => <Link key={x} href={`/loja/aquila?p=${encodeURIComponent(x)}`} prefetch={false} className="min-h-11 px-4 py-2 inline-flex items-center rounded-xl text-sm font-medium border border-[#090B0D]/25 hover:border-[#090B0D]">{x}</Link>)}
+          </div>
+        </section>
         <main className="flex flex-col gap-6 min-w-0">
           {recados.length > 0 && (
             <section className="relative overflow-hidden rounded-2xl bg-black text-white p-4 sm:p-5 sm:pr-56 flex flex-col gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/loja/falcao.webp" alt="" aria-hidden className="hidden sm:block absolute bottom-0 right-3 h-[94%] max-h-64 w-auto object-contain object-bottom pointer-events-none select-none" />
+              <img src="/loja/aquila.webp" alt="" aria-hidden className="hidden sm:block absolute bottom-0 right-3 h-40 my-auto top-0 opacity-20 w-auto object-contain object-bottom pointer-events-none select-none" />
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/loja/falcao-rosto.webp" alt="" className="sm:hidden w-10 h-10 rounded-xl bg-yellow-400" />
+                <img src="/loja/aquila-rosto.webp" alt="" className="w-10 h-10 rounded-xl" />
                 <div>
-                  <h2 className="text-sm font-semibold uppercase tracking-widest text-yellow-400">Recado do Falcão</h2>
-                  <p className="text-xs text-white/50">Sem enrolação: o que tá bom e o que precisa melhorar.</p>
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-yellow-400">Recado da Áquila</h2>
+                  
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-3 relative">
@@ -110,12 +126,12 @@ export default async function PainelDoFalcao() {
           <Grupo titulo={l.ehDono ? "Tráfego pago · este mês" : "Tráfego · este mês"} cards={trafego} />
           <Grupo titulo="Alertas" cards={alertas} />
 
-          {/* Estratégia do Falcão */}
+          {/* O que fazer com cada carro */}
           <section className="flex flex-col gap-3">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold tracking-tight">Estratégia do Falcão</h2>
-                <p className="text-sm text-foreground-muted">O que fazer com cada carro, e por quê. Os mais urgentes primeiro.</p>
+                <h2 className="text-lg font-semibold tracking-tight">O que fazer com cada carro</h2>
+                <p className="text-sm text-foreground-muted">Os mais urgentes primeiro</p>
               </div>
               <span className="text-xs text-foreground-muted shrink-0">{estrategias.length} carro(s)</span>
             </div>
@@ -184,9 +200,6 @@ export default async function PainelDoFalcao() {
           <p className="text-[11px] text-foreground-muted">“Saídas” = carros que saíram do site da loja (quase sempre vendidos). “Vendas do tráfego” = vendas registradas como vindas dos anúncios.</p>
         </main>
 
-        <aside className="lg:sticky lg:top-4 order-first lg:order-none">
-          <ConversaComFalcao nome={l.nome} />
-        </aside>
       </div>
     </CascaDaLoja>
   );

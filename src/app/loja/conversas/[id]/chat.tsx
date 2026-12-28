@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { NotaDoLead } from "@/app/loja/ui";
+import { IconeDaAquila } from "@/app/loja/aquila-marca";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CalendarDays, Calculator, Camera, Car, Mic, Paperclip, Send, Square, Trash2, X, Zap } from "lucide-react";
-import { agendarVisita, assumirLead, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, simularFinanciamento } from "@/lib/actions/loja";
+import { agendarVisita, assumirLead, devolverParaAquila, enviarNoChat, fotosDoCarroNoSite, mensagensDoChat, quemAtende, simularFinanciamento } from "@/lib/actions/loja";
 
 type Msg = Awaited<ReturnType<typeof mensagensDoChat>>[number] & { pendente?: boolean; falhou?: string };
 type CarroDoEstoque = { id: string; titulo: string; precoCents: number | null; foto: string | null; ano: number | null; url: string };
@@ -61,9 +62,11 @@ async function comprimir(f: File): Promise<string> {
 }
 const paraDataUrl = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.readAsDataURL(b); });
 
-export function Chat(p: { id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[]; semDono: boolean; nota: number | null; notaMotivo: string | null; visita: { quando: string; status: string } | null }) {
+export function Chat(p: { aquilaAtendendo: boolean; podeDevolver: boolean; id: string; nome: string; telefone: string | null; carro: string; valorCents: number; vendedor: string | null; eu: string; carros: CarroDoEstoque[]; semDono: boolean; nota: number | null; notaMotivo: string | null; visita: { quando: string; status: string } | null }) {
   const [agendando, setAgendando] = useState(false);
   const [semDono, setSemDono] = useState(p.semDono);
+  const [aquila, setAquila] = useState(p.aquilaAtendendo);
+  const [trocando, setTrocando] = useState(false);
   const [dispensado, setDispensado] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
@@ -77,7 +80,8 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
   const ultimo = useRef<string | null>(null);
 
   const buscar = useCallback(async () => {
-    const novas = await mensagensDoChat(p.id, ultimo.current);
+    const [novas, quem] = await Promise.all([mensagensDoChat(p.id, ultimo.current), quemAtende(p.id)]);
+    if (quem) setAquila(quem.aquila);
     if (novas.length) {
       ultimo.current = novas[novas.length - 1].em;
       setMsgs((v) => [...v.filter((m) => !m.pendente && !novas.some((n) => n.id === m.id)), ...novas, ...v.filter((m) => m.pendente)]);
@@ -92,6 +96,20 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
     const r = await enviarNoChat(p.id, d);
     if (!r.ok) setMsgs((v) => v.map((m) => (m.id === tmp.id ? { ...m, falhou: r.erro } : m)));
     else { setMsgs((v) => v.filter((m) => m.id !== tmp.id)); await buscar(); }
+  }
+
+  // Trocar quem atende. Um botão só, no mesmo lugar: nunca há dúvida de quem está falando com o cliente.
+  async function trocar(paraAquila: boolean) {
+    setTrocando(true);
+    if (paraAquila) {
+      const r = await devolverParaAquila(p.id).catch(() => ({ ok: false, erro: "Sem internet. Tente de novo." }));
+      if (r.ok) setAquila(true); else alert(r.erro);
+    } else {
+      const r: { ok: boolean; aviso?: string } = await assumirLead(p.id).catch(() => ({ ok: false }));
+      if (r.ok) { setAquila(false); setSemDono(false); if (r.aviso) alert(r.aviso); } else alert("Não consegui assumir. Tente de novo.");
+    }
+    setTrocando(false);
+    await buscar();
   }
 
   function enviarTexto() {
@@ -143,6 +161,13 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
 
       {p.visita && !agendando && <button onClick={() => setAgendando(true)} className={`text-xs font-semibold px-3 py-1.5 text-left ${p.visita.status === "confirmada" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"}`}>Visita {p.visita.quando} · {p.visita.status === "confirmada" ? "confirmada" : "aguardando confirmação"}</button>}
       {agendando && <Agendar id={p.id} fechar={() => setAgendando(false)} />}
+      {(aquila || p.podeDevolver) && !semDono && (
+        <div className={`flex items-center gap-3 px-3 py-2 text-sm ${aquila ? "bg-yellow-400 text-[#090B0D]" : "bg-white dark:bg-[#111b21] border-b border-zinc-200 dark:border-zinc-800"}`}>
+          <IconeDaAquila size={20} className={aquila ? "" : "opacity-50"} />
+          <p className="flex-1 min-w-0 font-medium">{aquila ? "A Áquila está atendendo" : "Áquila pausada. O atendimento é da equipe."}</p>
+          <button disabled={trocando} onClick={() => trocar(!aquila)} className={`shrink-0 min-h-10 px-3.5 rounded-lg font-semibold disabled:opacity-60 ${aquila ? "bg-[#090B0D] text-white" : "border border-zinc-300 dark:border-zinc-700"}`}>{trocando ? "…" : aquila ? "Assumir" : "Devolver para ela"}</button>
+        </div>
+      )}
       {/* Mensagens */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 flex flex-col gap-1">
         {msgs.map((m, i) => {
@@ -156,7 +181,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
                 <p className="self-center max-w-[90%] text-center text-xs bg-yellow-100 dark:bg-yellow-400/15 text-yellow-900 dark:text-yellow-200 px-3 py-1.5 rounded-lg my-1">{m.autor ? `${m.autor}: ` : ""}{corpo}</p>
               ) : (
                 <div className={`max-w-[85%] sm:max-w-[65%] rounded-xl px-2.5 py-1.5 shadow-sm text-[15px] ${minha ? "self-end bg-[#d9fdd3] dark:bg-[#005c4b] rounded-tr-none" : "self-start bg-white dark:bg-[#202c33] rounded-tl-none"}`}>
-                  {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "IA da loja" : m.autor}</p>}
+                  {minha && (m.autor || m.via === "ia") && <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{m.via === "ia" ? "Áquila" : m.autor}</p>}
                   {m.midiaUrl && (m.midiaTipo === "imagem" ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <a href={m.midiaUrl} target="_blank" rel="noreferrer"><img src={m.midiaUrl} alt="" className="rounded-lg max-h-72 w-auto my-1" /></a>
@@ -226,7 +251,7 @@ export function Chat(p: { id: string; nome: string; telefone: string | null; car
       {semDono && (
         <div className="bg-white dark:bg-zinc-900 border-t border-zinc-200 dark:border-zinc-800 p-3 flex items-center gap-3">
           <p className="text-sm flex-1">Lead novo! Toque em <b>Assumir</b> pra começar o atendimento — aí ele fica com você.</p>
-          <button onClick={async () => { await assumirLead(p.id); setSemDono(false); }} className="bg-yellow-400 text-[#090B0D] font-semibold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
+          <button disabled={trocando} onClick={() => trocar(false)} className="bg-yellow-400 text-[#090B0D] font-semibold rounded-lg px-4 py-2.5 shrink-0">Assumir</button>
         </div>
       )}
       {/* Sugestões (mudam conforme a última mensagem do cliente) */}

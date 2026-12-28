@@ -19,7 +19,7 @@ function Chave({ on, set, titulo, sub }: { on: boolean; set: (v: boolean) => voi
   );
 }
 
-export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores: string[] }) {
+export function Ajustes({ inicial, vendedores, comAquila }: { inicial: Inicial; vendedores: string[]; comAquila: boolean }) {
   const [f, setF] = useState(inicial);
   const [msg, setMsg] = useState<string | null>(null);
   const [pend, start] = useTransition();
@@ -64,7 +64,8 @@ export function Ajustes({ inicial, vendedores }: { inicial: Inicial; vendedores:
           {f.repasseMin > 0 && <p className="text-xs text-zinc-500">Se o vendedor não <b>assumir</b> nem <b>responder</b> o lead novo em {f.repasseMin} minutos, ele passa pro próximo vendedor (que recebe o aviso), e assim por diante. Se ninguém pegar, o dono é avisado.</p>}
           {f.repasseMin > 0 && <Chave on={f.repasseHorario} set={(v) => setF({ ...f, repasseHorario: v })} titulo="Só em horário comercial (8h às 20h)" sub="Lead que chega de madrugada espera a loja abrir antes de começar a contar." />}
         </div>
-        <Chave on={f.iaAtende} set={(v) => setF({ ...f, iaAtende: v })} titulo="IA faz o primeiro atendimento" sub="A IA responde o cliente na hora, manda foto e preço do estoque, e passa pro vendedor quando o cliente quer visitar, simular ou negociar. Para sozinha quando alguém da loja responde." />
+        {/* Com a Áquila completa ligada, a IA simples do app some daqui: duas IAs responderiam o mesmo cliente. */}
+        {!comAquila && <Chave on={f.iaAtende} set={(v) => setF({ ...f, iaAtende: v })} titulo="Áquila faz o primeiro atendimento" sub="Ela responde o cliente na hora, manda foto e preço do estoque, e passa pro vendedor quando o cliente quer visitar, simular ou negociar. Para sozinha quando alguém da loja responde." />}
         <Chave on={f.confirmarVisitas} set={(v) => setF({ ...f, confirmarVisitas: v })} titulo="Confirmar visitas pelo WhatsApp" sub="Na véspera a loja pergunta &quot;posso confirmar sua visita amanhã às 15h?&quot; e 2h antes manda um lembrete. Se o cliente responder que não vem, o vendedor é avisado. (Se a loja usa a Áquila pra isso, deixe desligado.)" />
         <Chave on={f.assinar} set={(v) => setF({ ...f, assinar: v })} titulo="Assinar mensagens com o nome do vendedor" sub="O cliente vê &quot;Carlos:&quot; em cima da mensagem." />
       </section>

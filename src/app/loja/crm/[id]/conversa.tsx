@@ -74,7 +74,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
           <div className="flex items-center justify-between"><p className="lo-rotulo text-zinc-500">Análise do atendimento</p>
             <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 hover:text-yellow-500 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
           </div>
-          {!p.analise ? <p className="text-sm text-white/60">O Falcão lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
+          {!p.analise ? <p className="text-sm text-white/60">A Áquila lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
             <>
               <p className="text-3xl font-semibold text-yellow-400">{p.analise.nota}<span className="text-base text-white/40">/10</span></p>
               <p className="text-sm text-white/80">{p.analise.resumo}</p>

@@ -57,7 +57,7 @@ export function CriadorDeAnuncio({ carros, loja }: { carros: CarroDoEstoque[]; l
         </div>
 
         <div className="flex items-end justify-between gap-2 mt-2"><h2 className="font-semibold">3. Descrição</h2>
-          <button type="button" disabled={escrevendo || f.titulo.length < 3} onClick={() => startIa(async () => { const r = await descricaoComIa({ titulo: f.titulo, precoCents, km: Number(f.km) || null, ano: f.ano }); if (r.ok) setF((x) => ({ ...x, descricao: r.descricao })); else setMsg({ ok: false, t: r.erro }); })} className="text-xs font-semibold px-3 py-2 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] inline-flex items-center gap-1.5 disabled:opacity-40">{escrevendo ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Falcão escreve</button>
+          <button type="button" disabled={escrevendo || f.titulo.length < 3} onClick={() => startIa(async () => { const r = await descricaoComIa({ titulo: f.titulo, precoCents, km: Number(f.km) || null, ano: f.ano }); if (r.ok) setF((x) => ({ ...x, descricao: r.descricao })); else setMsg({ ok: false, t: r.erro }); })} className="text-xs font-semibold px-3 py-2 rounded-lg bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D] inline-flex items-center gap-1.5 disabled:opacity-40">{escrevendo ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} Áquila escreve</button>
         </div>
         <textarea rows={7} className={campo} value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder="O que o cliente precisa saber do carro…" />
 

@@ -2,7 +2,7 @@ import { FormEntrar } from "../formularios";
 
 export const metadata = { title: "Legacy One" };
 
-// Entrada no clima da campanha "Legacy — A Evolução": fundo profundo, título leve e espaçado, Falcão discreto.
+// Entrada no clima da campanha "Legacy — A Evolução": fundo profundo, título leve e espaçado, a águia discreta.
 export default function Entrar() {
   return (
     <div className="min-h-dvh bg-[#090B0D] text-[#F5F5F5] grid lg:grid-cols-2">
@@ -11,9 +11,9 @@ export default function Entrar() {
         <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-4 w-auto self-start" />
         <div className="flex flex-col items-center text-center gap-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/loja/falcao.webp" alt="Falcão" className="w-64 h-64 object-contain opacity-95" />
+          <img src="/loja/aquila.webp" alt="" className="w-52 h-52 object-contain opacity-95" />
           <div>
-            <p className="lo-titulo text-2xl">Seu copiloto inteligente.</p>
+            <p className="lo-titulo text-2xl">Áquila, sua copiloto.</p>
             <p className="lo-rotulo text-[#9298A1] mt-4 !text-[11px]">Decisões mais estratégicas para sua loja.</p>
           </div>
         </div>

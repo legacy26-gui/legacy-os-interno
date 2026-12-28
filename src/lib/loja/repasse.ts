@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { pedirAAquila, vemDaAquila } from "./aquila";
 
 // REPASSE DE LEAD (Legacy One, liga em Ajustes). O lead caiu pro vendedor A (rodízio, portal, IA passou) e ficou parado
 // em "Novo" sem o A assumir nem responder em N minutos → vai pro próximo vendedor (B), que recebe o aviso; e assim por
@@ -52,7 +53,7 @@ export async function rodarRepasse(clientId?: string): Promise<number> {
 const BASE = () => (process.env.NEXT_PUBLIC_APP_URL?.trim() || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://legacy-os-interno.vercel.app")).replace(/\/$/, "");
 
 /**
- * Avisa o vendedor no WhatsApp dele (pelo robô/Falcão) que um lead caiu pra ele. Ele assume respondendo "1" ali mesmo
+ * Avisa o vendedor no WhatsApp dele (pelo robô da casa) que um lead caiu pra ele. Ele assume respondendo "1" ali mesmo
  * — ou pelo app (botão Assumir / respondendo o cliente). Só pra lead ainda em "Novo"; sem WhatsApp cadastrado, só o app avisa.
  */
 export async function avisarVendedor(leadId: string, motivo?: string): Promise<void> {
@@ -82,8 +83,9 @@ export async function avisarVendedor(leadId: string, motivo?: string): Promise<v
 /** O vendedor respondeu "1" no WhatsApp: assume o lead mais recente que caiu pra ele. Devolve a resposta (ou null). */
 export async function assumirPeloWhatsapp(lojistaId: string, texto: string): Promise<string | null> {
   if (!/^\s*(1|assumo|assumir|assumido|pego|eu pego|peguei|meu|é meu|e meu)\s*[!.]*\s*$/i.test(texto)) return null;
-  const l = await prisma.lojaLead.findFirst({ where: { vendedorId: lojistaId, etapa: "novo" }, orderBy: [{ atribuidoEm: { sort: "desc", nulls: "last" } }, { criadoEm: "desc" }], select: { id: true, nome: true, telefone: true } });
+  const l = await prisma.lojaLead.findFirst({ where: { vendedorId: lojistaId, etapa: "novo" }, orderBy: [{ atribuidoEm: { sort: "desc", nulls: "last" } }, { criadoEm: "desc" }], select: { id: true, nome: true, telefone: true, clientId: true } });
   if (!l) return "Não tem nenhum lead novo esperando com você agora 👍";
+  if (l.telefone && (await vemDaAquila(l.id))) await pedirAAquila(l.clientId, { acao: "pausar", phone: l.telefone });
   await prisma.lojaLead.update({ where: { id: l.id }, data: { etapa: "atendimento", iaAtiva: false } });
   const v = await prisma.lojista.findUnique({ where: { id: lojistaId }, select: { nome: true } });
   await prisma.lojaLeadMensagem.create({ data: { leadId: l.id, de: "nota", via: "nota", autorId: lojistaId, texto: `${v?.nome.split(" ")[0] ?? "Vendedor"} assumiu o atendimento (pelo WhatsApp).` } });

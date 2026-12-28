@@ -96,7 +96,7 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
               </div>
             ))}
           </section>
-          <p className="text-xs text-zinc-500 px-1">Dá pra lançar pelo WhatsApp com o Falcão: &quot;gastei 800 de funilaria no Compass&quot;, &quot;paguei 5 mil de aluguel&quot;, &quot;vendi o Onix por 62 mil&quot;, &quot;como tá o mês?&quot;.</p>
+          <p className="text-xs text-zinc-500 px-1">Dá pra lançar pelo WhatsApp com a Áquila: &quot;gastei 800 de funilaria no Compass&quot;, &quot;paguei 5 mil de aluguel&quot;, &quot;vendi o Onix por 62 mil&quot;, &quot;como tá o mês?&quot;.</p>
         </aside>
       </div>
     </CascaDaLoja>

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { NotaDoLead } from "@/app/loja/ui";
 import { prisma } from "@/lib/prisma";
 import { configDaLoja } from "@/lib/loja/config";
+import { IconeDaAquila } from "../aquila-marca";
+import { AoVivo } from "./ao-vivo";
 import { AssumirAqui } from "./assumir";
 
 // A lista de conversas (estilo WhatsApp). Usada sozinha no celular e na coluna da esquerda no computador.
@@ -19,9 +21,9 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
       clientId: l.clientId,
       AND: [
         ...(l.ehDono ? [] : [{ OR: [{ vendedorId: l.id }, { vendedorId: null }] }]),
-        ...(filtro === "naolidas" ? [{ naoLidas: { gt: 0 } }] : filtro === "minhas" ? [{ vendedorId: l.id }] : filtro === "novos" ? [{ OR: [{ vendedorId: null }, { etapa: "novo" }] }] : []),
+        ...(filtro === "naolidas" ? [{ naoLidas: { gt: 0 } }] : filtro === "minhas" ? [{ vendedorId: l.id }] : filtro === "aquila" ? [{ iaAtiva: true }] : filtro === "vendedor" ? [{ iaAtiva: false }] : filtro === "novos" ? [{ OR: [{ vendedorId: null }, { etapa: "novo" }] }] : []),
         ...(busca ? [{ OR: [{ nome: { contains: busca, mode: "insensitive" as const } }, { telefone: { contains: busca.replace(/\D/g, "") || "x" } }, { carroInteresse: { contains: busca, mode: "insensitive" as const } }] }] : []),
-        { etapa: { notIn: ["perdido"] } },
+        filtro === "encerradas" ? { etapa: { in: ["vendido", "perdido"] } } : { etapa: { notIn: ["vendido", "perdido"] } },
       ],
     },
     orderBy: [{ ultimaMensagemEm: { sort: "desc", nulls: "last" } }, { criadoEm: "desc" }],
@@ -29,13 +31,14 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
     take: 200,
   });
   const { etapas: ETAPAS } = await configDaLoja(l.clientId);
-  const abas = [{ v: "", r: "Todas" }, { v: "novos", r: "Novos" }, { v: "naolidas", r: "Não lidas" }, { v: "minhas", r: "Minhas" }];
+  const abas = [{ v: "", r: "Todas" }, { v: "naolidas", r: "Não lidas" }, { v: "aquila", r: "Áquila" }, { v: "vendedor", r: l.ehDono ? "Vendedor" : "Comigo" }, { v: "encerradas", r: "Encerradas" }];
   return (
     <div className="flex flex-col h-full bg-white dark:bg-zinc-900">
+      <AoVivo />
       <div className="p-3 flex flex-col gap-2 border-b border-zinc-200 dark:border-zinc-800">
         <form><input name="q" defaultValue={busca} placeholder="Buscar nome, telefone ou carro" className="w-full px-4 py-2.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-base sm:text-sm outline-none focus:ring-2 focus:ring-yellow-400" />{filtro && <input type="hidden" name="f" value={filtro} />}</form>
-        <div className="flex gap-1.5">
-          {abas.map((a) => <Link key={a.r} href={`/loja/conversas${a.v ? `?f=${a.v}` : ""}`} className={`text-xs font-semibold px-3 py-1.5 rounded-full ${(filtro ?? "") === a.v ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-zinc-100 dark:bg-zinc-800"}`}>{a.r}</Link>)}
+        <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          {abas.map((a) => <Link key={a.r} href={`/loja/conversas${a.v ? `?f=${a.v}` : ""}`} className={`shrink-0 text-xs font-semibold px-3 min-h-9 inline-flex items-center rounded-full ${(filtro ?? "") === a.v ? "bg-zinc-900 text-white dark:bg-white dark:text-[#090B0D]" : "bg-zinc-100 dark:bg-zinc-800"}`}>{a.r}</Link>)}
         </div>
       </div>
       <div className="flex-1 overflow-y-auto">
@@ -55,7 +58,7 @@ export async function ListaDeConversas({ l, ativo, filtro, busca }: { l: { id: s
                   <p className="text-sm text-zinc-500 truncate flex-1">{ult ? `${ult.de === "loja" ? "" : ult.de === "nota" ? "" : ""}${ult.texto.replace(/^\*[^*]+:\*\n/, "")}` : x.carroInteresse ? `${x.carroInteresse}` : "Sem mensagens"}</p>
                   {x.naoLidas > 0 && <span className="text-[11px] font-semibold bg-emerald-500 text-white rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center shrink-0">{x.naoLidas}</span>}
                 </div>
-                <p className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${etapa?.cor ?? "bg-zinc-400"}`} />{etapa?.nome}{x.vendedor ? ` · ${x.vendedor.nome.split(" ")[0]}` : " · sem vendedor"}{x.origem !== "whatsapp" ? ` · ${x.origem}` : ""}</p>
+                <p className="text-[10px] text-zinc-400 mt-0.5 flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full ${etapa?.cor ?? "bg-zinc-400"}`} />{etapa?.nome}{x.iaAtiva ? <span className="inline-flex items-center gap-1 font-semibold text-yellow-700 dark:text-yellow-400"> · <IconeDaAquila size={11} /> Áquila</span> : null}{x.vendedor ? ` · ${x.vendedor.nome.split(" ")[0]}` : " · sem vendedor"}{x.origem !== "whatsapp" ? ` · ${x.origem}` : ""}</p>
               </div>
               {(!x.vendedorId || (x.vendedorId === l.id && x.etapa === "novo")) && <AssumirAqui id={x.id} />}
             </Link>

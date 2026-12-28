@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { bomDiaDoDono } from "@/lib/loja/bom-dia";
 import { enviarTexto } from "@/lib/whatsapp/zapi";
 
-// Cron da manhã (8h40, seg a sáb): o "bom dia" do Falcão pra cada dono de loja com WhatsApp cadastrado no app.
+// Cron da manhã (8h40, seg a sáb): o "bom dia" da Áquila pra cada dono de loja com WhatsApp cadastrado no app.
 // Uma vez por dia só (trava em robo_execucoes), mesmo que a rota seja chamada de novo.
 
 export const dynamic = "force-dynamic";

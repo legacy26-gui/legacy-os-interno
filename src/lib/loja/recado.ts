@@ -1,14 +1,14 @@
 import type { painelDoFalcao } from "./falcao";
 import { reais } from "./falcao";
 
-// O RECADO DO FALCÃO: elogia, dá puxão de orelha e cobra — no jeito de falar de quem conhece a loja, simples e sem
+// O RECADO DA ÁQUILA: elogia, dá puxão de orelha e cobra — no jeito de falar de quem conhece a loja, simples e sem
 // formalidade. Regra da casa: NUNCA põe a culpa na agência/no tráfego; o tráfego é a parte que traz gente, o resto é a loja.
 // Feito por regra (não por IA): sai na hora, sem custo, e sempre com o número que justifica.
 
 export interface Recado { tipo: "elogio" | "puxao" | "dica"; titulo: string; texto: string }
 type Painel = Awaited<ReturnType<typeof painelDoFalcao>>;
 
-export function recadosDoFalcao(p: Painel, ehDono: boolean): Recado[] {
+export function recadosDaAquila(p: Painel, ehDono: boolean): Recado[] {
   const r: Recado[] = [];
   const conv = p.leadsMes ? (p.vendasNoMes / p.leadsMes) * 100 : null;
   const retorno = p.investimentoMesCents && p.vendidoNoMesCents ? Math.round(p.vendidoNoMesCents / p.investimentoMesCents) : null;

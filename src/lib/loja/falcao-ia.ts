@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { gerarJson } from "@/lib/ai/client";
 import { painelDoFalcao, reais, PARADO_DIAS } from "./falcao";
 
-// A conversa com o FALCÃO (painel e WhatsApp do lojista). A IA responde SÓ com os números da loja que vão no contexto —
+// A conversa com a ÁQUILA (painel e WhatsApp do lojista). A IA responde SÓ com os números da loja que vão no contexto —
 // nada de inventar preço de mercado, venda ou carro. Vendedor não recebe os valores financeiros da loja.
 
 const Resposta = z.object({ resposta: z.string() });
@@ -32,8 +32,8 @@ export async function perguntarAoFalcao(p: { clientId: string; ehDono: boolean; 
     `ESTOQUE (do mais antigo pro mais novo):\n${painel.carros.slice(0, 120).map(linhaCarro).join("\n") || "(estoque não ligado)"}`,
   ].join("\n\n");
 
-  const system = `Você é o FALCÃO 🦅, consultor de vendas da Legacy para lojas de carros seminovos. Você fala com o ${p.ehDono ? "DONO" : "VENDEDOR"} da loja.
-Seu trabalho: transformar os números do estoque em um PLANO PRÁTICO que a loja executa esta semana — preço, vídeo, anúncio, abordagem do vendedor. Pense como um gerente comercial experiente + um publicitário de concessionária.
+  const system = `Você é a ÁQUILA 🦅, consultora de vendas da Legacy para lojas de carros seminovos. Você fala com o ${p.ehDono ? "DONO" : "VENDEDOR"} da loja.
+Seu trabalho: transformar os números do estoque em um PLANO PRÁTICO que a loja executa esta semana — preço, vídeo, anúncio, abordagem do vendedor. Pense como uma gerente comercial experiente + uma publicitária de concessionária.
 
 REGRAS DE OURO
 - Use SÓ os dados do contexto. Nunca invente carro, preço, FIPE, venda ou concorrente. Sem o dado, diga que não tem (ex.: preço de mercado dos portais ainda não está ligado).
@@ -84,7 +84,7 @@ EXEMPLO DE BOA RESPOSTA (pergunta: "o que eu faço essa semana pra vender mais?"
 • Seg: ajustar preços · Ter: gravar os 2 vídeos · Qua: subir anúncios · Sex: conferir leads e ajustar"
 (O exemplo é só de FORMATO e nível de detalhe — use os carros e números REAIS do contexto.)`;
 
-  const conversa = (p.historico ?? []).slice(-6).map((h) => `${h.de === "eu" ? "Pessoa" : "Falcão"}: ${h.texto}`).join("\n");
+  const conversa = (p.historico ?? []).slice(-6).map((h) => `${h.de === "eu" ? "Pessoa" : "Áquila"}: ${h.texto}`).join("\n");
   const r = await gerarJson({ system, user: `${contexto}\n\n${conversa ? `CONVERSA ATÉ AQUI:\n${conversa}\n\n` : ""}PERGUNTA: ${pergunta}`, schema: Resposta, maxTokens: 3000, funcao: "falcao", nivel: "resposta" });
   return r.dados.resposta.trim();
 }

@@ -7,7 +7,7 @@ export interface AcessoNaTela { id: string; nome: string; email: string; papel: 
 
 const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm";
 
-/** Acessos do app da loja (Falcão): a equipe cria o do dono e dos vendedores; a senha provisória aparece uma vez. */
+/** Acessos do app da loja (Legacy One): a equipe cria o do dono e dos vendedores; a senha provisória aparece uma vez. */
 export function AcessosDaLoja({ clientId, acessos, nomeNoApp }: { clientId: string; acessos: AcessoNaTela[]; nomeNoApp: string }) {
   const [nome, setNome] = useState(nomeNoApp);
   const [f, setF] = useState({ nome: "", email: "", whatsapp: "", papel: "dono" as "dono" | "vendedor" });
@@ -43,7 +43,7 @@ export function AcessosDaLoja({ clientId, acessos, nomeNoApp }: { clientId: stri
         <div className="flex gap-2">
           {(["dono", "vendedor"] as const).map((p) => <button key={p} type="button" onClick={() => setF({ ...f, papel: p })} className={`flex-1 rounded-xl border py-2 text-sm font-semibold capitalize ${f.papel === p ? "border-accent bg-accent/10" : "border-border"}`}>{p}</button>)}
         </div>
-        <button disabled={pend} className="sm:col-span-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold disabled:opacity-50">{pend ? "Criando…" : "Criar acesso ao Falcão"}</button>
+        <button disabled={pend} className="sm:col-span-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold disabled:opacity-50">{pend ? "Criando…" : "Criar acesso aa Áquila"}</button>
       </form>
       {msg && <p className={`text-sm rounded-xl p-3 ${msg.tipo === "ok" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-red-500/10 text-red-600"}`}>{msg.texto}</p>}
     </div>

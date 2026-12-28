@@ -11,6 +11,8 @@ export interface ChamadaIa<S extends z.ZodType> {
   maxTokens: number;
   /** Troca o modelo só nesta chamada (tarefas simples usam um mais barato). */
   modelo?: string;
+  /** Quanto esperar (ms). Sem isto vale o AI_TIMEOUT_MS, pensado pra tarefa pesada. */
+  limiteMs?: number;
   /** Troca o esforço de raciocínio só nesta chamada. */
   esforco?: "minimal" | "low" | "medium" | "high";
 }

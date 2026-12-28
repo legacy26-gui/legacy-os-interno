@@ -74,15 +74,15 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
           <div className="flex items-center justify-between"><p className="lo-rotulo text-zinc-500">Análise do atendimento</p>
             <button disabled={analisando} onClick={() => startIa(async () => { const r = await analisarAtendimento(p.id); if (!r.ok) setAviso(r.erro); })} className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 hover:border-yellow-400 hover:text-yellow-500 disabled:opacity-50">{analisando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {p.analise ? "Analisar de novo" : "Analisar"}</button>
           </div>
-          {!p.analise ? <p className="text-sm text-white/60">A Áquila lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
+          {!p.analise ? <p className="text-sm text-zinc-700 dark:text-white/60">A Áquila lê a conversa e diz o que foi bem, o que faltou e qual o próximo passo.</p> : (
             <>
-              <p className="text-3xl font-semibold text-yellow-400">{p.analise.nota}<span className="text-base text-white/40">/10</span></p>
-              <p className="text-sm text-white/80">{p.analise.resumo}</p>
+              <p className="text-3xl font-semibold text-yellow-700 dark:text-yellow-400">{p.analise.nota}<span className="text-base text-zinc-500 dark:text-white/40">/10</span></p>
+              <p className="text-sm text-zinc-700 dark:text-white/80">{p.analise.resumo}</p>
               {p.analise.acertos.length > 0 && <div className="text-sm"><p className="lo-rotulo text-emerald-500 mb-1">Mandou bem</p>{p.analise.acertos.map((x) => <p key={x} className="text-zinc-600 dark:text-zinc-300">• {x}</p>)}</div>}
-              {p.analise.erros.length > 0 && <div className="text-sm"><p className="lo-rotulo text-red-400 mb-1">Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-zinc-600 dark:text-zinc-300">• {x}</p>)}</div>}
+              {p.analise.erros.length > 0 && <div className="text-sm"><p className="lo-rotulo text-red-600 dark:text-red-400 mb-1">Faltou</p>{p.analise.erros.map((x) => <p key={x} className="text-zinc-600 dark:text-zinc-300">• {x}</p>)}</div>}
               {(p.analise.frases?.length ?? 0) > 0 && (
                 <div className="text-sm flex flex-col gap-2">
-                  <p className="lo-rotulo text-red-400">Frases pra corrigir</p>
+                  <p className="lo-rotulo text-red-600 dark:text-red-400">Frases pra corrigir</p>
                   {p.analise.frases!.map((f) => (
                     <div key={f.trecho} className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 flex flex-col gap-1">
                       <p className="text-zinc-500 line-through decoration-red-400/70">&ldquo;{f.trecho}&rdquo;</p>
@@ -93,7 +93,7 @@ export function TelaDoLead(p: { id: string; telefone: string | null; etapa: stri
                 </div>
               )}
               <p className="text-sm"><span className="lo-rotulo text-yellow-500 dark:text-yellow-400 block mb-1">Próximo passo</span> <span className="text-zinc-700 dark:text-zinc-300">{p.analise.proximoPasso}</span></p>
-              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 text-sm hover:border-yellow-400/60"><span className="block text-[10px] uppercase tracking-widest text-yellow-400 font-semibold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
+              <button onClick={() => setTexto(p.analise!.mensagemSugerida)} className="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 text-sm hover:border-yellow-400/60"><span className="block text-[10px] uppercase tracking-widest text-yellow-700 dark:text-yellow-400 font-semibold mb-1">Mensagem sugerida · toque pra usar</span>{p.analise.mensagemSugerida}</button>
             </>
           )}
         </section>

@@ -85,6 +85,6 @@ EXEMPLO DE BOA RESPOSTA (pergunta: "o que eu faço essa semana pra vender mais?"
 (O exemplo é só de FORMATO e nível de detalhe — use os carros e números REAIS do contexto.)`;
 
   const conversa = (p.historico ?? []).slice(-6).map((h) => `${h.de === "eu" ? "Pessoa" : "Áquila"}: ${h.texto}`).join("\n");
-  const r = await gerarJson({ system, user: `${contexto}\n\n${conversa ? `CONVERSA ATÉ AQUI:\n${conversa}\n\n` : ""}PERGUNTA: ${pergunta}`, schema: Resposta, maxTokens: 3000, funcao: "falcao", nivel: "resposta" });
+  const r = await gerarJson({ system, user: `${contexto}\n\n${conversa ? `CONVERSA ATÉ AQUI:\n${conversa}\n\n` : ""}PERGUNTA: ${pergunta}`, schema: Resposta, maxTokens: 3000, funcao: "falcao", nivel: "simples", limiteMs: 70_000 });
   return r.dados.resposta.trim();
 }

@@ -13,8 +13,9 @@ export async function chamarAnthropic<S extends z.ZodType>({
   user,
   schema,
   maxTokens,
+  limiteMs,
 }: ChamadaIa<S>): Promise<RespostaBruta<z.infer<S>>> {
-  const client = new Anthropic({ apiKey, timeout: AI_CONFIG.timeoutMs, maxRetries: 0 });
+  const client = new Anthropic({ apiKey, timeout: limiteMs ?? AI_CONFIG.timeoutMs, maxRetries: 0 });
 
   // O modelo PENSA antes de responder (`thinking: adaptive`) e o pensamento conta dentro de `max_tokens`. Quem pedia um
   // teto baixo (1.000, 1.500…) pensando só no tamanho da resposta tinha a resposta cortada no meio: a IA "respondia fora do

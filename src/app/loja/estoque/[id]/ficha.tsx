@@ -25,14 +25,14 @@ export function FichaDoCarro(p: { carroId: string; precoCents: number | null; fi
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl bg-black text-white p-5 grid grid-cols-2 sm:grid-cols-5 gap-3 border-b-4 border-yellow-400">
+      <section className="rounded-2xl bg-[#FFFFFF] dark:bg-black text-zinc-900 dark:text-white p-5 grid grid-cols-2 sm:grid-cols-5 gap-3 border-b-4 border-yellow-400">
         {[
           { r: "FIPE", v: p.fipeCents ? R(p.fipeCents) : "—", sub: p.fipeCents && receita ? (() => { const d = Math.round(((receita - p.fipeCents) / p.fipeCents) * 100); return `${d > 0 ? "+" : ""}${d}% vs ${p.venda ? "venda" : "site"}`; })() : undefined },
           { r: "Entrou por", v: compra ? R(compra) : "—" },
           { r: "Gastos no carro", v: R(gastos) },
           { r: p.venda ? "Vendeu por" : "Preço no site", v: receita ? R(receita) : "—" },
-          { r: p.venda ? "Lucro" : "Lucro previsto", v: compra ? R(lucro) : "lance a compra", cor: compra ? (lucro >= 0 ? "text-emerald-400" : "text-red-400") : "text-yellow-400" },
-        ].map((x: { r: string; v: string; cor?: string; sub?: string }) => <div key={x.r}><p className="text-[11px] text-white/50 font-semibold">{x.r}</p><p className={`text-xl font-semibold ${x.cor ?? ""}`}>{x.v}</p>{x.sub && <p className="text-[11px] text-white/50">{x.sub}</p>}</div>)}
+          { r: p.venda ? "Lucro" : "Lucro previsto", v: compra ? R(lucro) : "lance a compra", cor: compra ? (lucro >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400") : "text-yellow-700 dark:text-yellow-400" },
+        ].map((x: { r: string; v: string; cor?: string; sub?: string }) => <div key={x.r}><p className="text-[11px] text-zinc-500 dark:text-white/50 font-semibold">{x.r}</p><p className={`text-xl font-semibold ${x.cor ?? ""}`}>{x.v}</p>{x.sub && <p className="text-[11px] text-zinc-500 dark:text-white/50">{x.sub}</p>}</div>)}
       </section>
 
       <section className={bloco}>

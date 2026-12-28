@@ -148,15 +148,15 @@ export function Chat(p: { aquilaAtendendo: boolean; podeDevolver: boolean; id: s
   return (
     <div className="flex flex-col h-full min-h-0 bg-[#efeae2] dark:bg-[#0b141a]">
       {/* Topo da conversa */}
-      <header className="flex items-center gap-3 px-3 py-2.5 bg-[#0C0E11] text-[#F5F5F5] border-b border-[#282C32]">
+      <header className="flex items-center gap-3 px-3 py-2.5 bg-[#FFFFFF] dark:bg-[#0C0E11] text-zinc-900 dark:text-[#F5F5F5] border-b border-zinc-200 dark:border-[#282C32]">
         <Link href="/loja/conversas" className="lg:hidden p-1 -ml-1" aria-label="Voltar"><ArrowLeft size={22} /></Link>
         <div className="min-w-0 flex-1">
           <p className="font-semibold truncate">{p.nome}</p>
-          <p className="text-[11px] text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
+          <p className="text-[11px] text-zinc-500 dark:text-white/50 truncate">{p.telefone ? (semDono ? `+${p.telefone.slice(0, 4)} •••• ${p.telefone.slice(-4)}` : `+${p.telefone}`) : "sem telefone"}{p.carro ? ` · ${p.carro}` : ""} · {p.vendedor ? `com ${p.vendedor}` : "sem vendedor"}</p>
         </div>
         <NotaDoLead nota={p.nota} titulo={p.notaMotivo} />
-        <button onClick={() => setAgendando(!agendando)} className="p-1.5 shrink-0 text-white/70 hover:text-yellow-400" aria-label="Agendar visita" title="Agendar visita"><CalendarDays size={19} strokeWidth={1.6} /></button>
-        <Link href={`/loja/crm/${p.id}`} className="text-xs font-semibold text-yellow-400 shrink-0">Ficha</Link>
+        <button onClick={() => setAgendando(!agendando)} className="p-1.5 shrink-0 text-zinc-700 dark:text-white/70 hover:text-yellow-700 dark:hover:text-yellow-400" aria-label="Agendar visita" title="Agendar visita"><CalendarDays size={19} strokeWidth={1.6} /></button>
+        <Link href={`/loja/crm/${p.id}`} className="text-xs font-semibold text-yellow-700 dark:text-yellow-400 shrink-0">Ficha</Link>
       </header>
 
       {p.visita && !agendando && <button onClick={() => setAgendando(true)} className={`text-xs font-semibold px-3 py-1.5 text-left ${p.visita.status === "confirmada" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-amber-100 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"}`}>Visita {p.visita.quando} · {p.visita.status === "confirmada" ? "confirmada" : "aguardando confirmação"}</button>}

@@ -9,8 +9,8 @@ import { RespostaIaInvalida, type ChamadaIa, type RespostaBruta } from "@/lib/ai
 // pedido e devolve o JSON já no formato pedido. Quem chama não sabe qual dos
 // dois está ligado.
 
-function cliente(apiKey: string) {
-  return new OpenAI({ apiKey, timeout: AI_CONFIG.timeoutMs, maxRetries: 0 });
+function cliente(apiKey: string, limiteMs?: number) {
+  return new OpenAI({ apiKey, timeout: limiteMs ?? AI_CONFIG.timeoutMs, maxRetries: 0 });
 }
 
 // A OpenAI aceita low | medium | high. Nossos níveis extras (xhigh/max) viram
@@ -61,8 +61,9 @@ async function chamarOpenAiCom<S extends z.ZodType>({
   schema,
   maxTokens,
   esforco,
+  limiteMs,
 }: ChamadaIa<S>, modelo: string): Promise<RespostaBruta<z.infer<S>>> {
-  const resposta = await cliente(apiKey)
+  const resposta = await cliente(apiKey, limiteMs)
     .chat.completions.parse({
       model: modelo,
       max_completion_tokens: Math.max(maxTokens, AI_CONFIG.maxTokens), // o raciocínio também conta no teto

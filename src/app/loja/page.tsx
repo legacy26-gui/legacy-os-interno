@@ -58,25 +58,25 @@ export default async function PainelDaLoja() {
   return (
     <CascaDaLoja>
       {/* Cabeçalho institucional (campanha "Legacy — A Evolução"): fundo profundo, título leve e espaçado */}
-      <header className="bg-[#0C0E11] text-[#F5F5F5] border-b border-[#282C32]">
+      <header className="bg-[#FFFFFF] dark:bg-[#0C0E11] text-zinc-900 dark:text-[#F5F5F5] border-b border-zinc-200 dark:border-[#282C32]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-7 sm:py-10 flex flex-col lg:flex-row lg:items-end gap-6 lg:gap-10">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/loja/l1.webp" alt="Legacy One" className="h-6 w-6 lg:hidden" />
-              <p className="lo-rotulo text-[#9298A1]">{hoje}</p>
+              <p className="lo-rotulo text-zinc-600 dark:text-[#9298A1]">{hoje}</p>
             </div>
             <h1 className="lo-titulo text-xl sm:text-3xl mt-3 truncate">{nomeLoja}</h1>
-            <div className="text-[13px] text-[#9298A1] mt-2 flex items-center gap-3">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="text-[#282C32]">|</span><BotaoSair /></div>
+            <div className="text-[13px] text-zinc-600 dark:text-[#9298A1] mt-2 flex items-center gap-3">Olá, {l.nome.split(" ")[0]} · {l.ehDono ? "Dono" : "Vendedor"} <span className="text-zinc-300 dark:text-[#282C32]">|</span><BotaoSair /></div>
           </div>
           <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:w-[420px]">
             {[
-              { n: urgentes, r: "Urgentes", cor: urgentes ? "text-red-400" : "" },
+              { n: urgentes, r: "Urgentes", cor: urgentes ? "text-red-600 dark:text-red-400" : "" },
               { n: p.saidas30, r: "Saídas · 30 dias", cor: "" },
               { n: p.giroMedio ?? "—", r: "Dias de giro", cor: "text-[#FFD000]" },
             ].map((x) => (
-              <div key={x.r} className="rounded-2xl border border-[#282C32] bg-[#111419] px-4 py-3.5">
-                <p className="lo-rotulo text-[#9298A1] !text-[9px]">{x.r}</p>
+              <div key={x.r} className="rounded-2xl border border-zinc-200 dark:border-[#282C32] bg-[#FFFFFF] dark:bg-[#111419] px-4 py-3.5">
+                <p className="lo-rotulo text-zinc-600 dark:text-[#9298A1] !text-[9px]">{x.r}</p>
                 <p className={`text-2xl font-light tabular-nums mt-1 ${x.cor}`}>{x.n}</p>
               </div>
             ))}
@@ -101,22 +101,22 @@ export default async function PainelDaLoja() {
         </section>
         <main className="flex flex-col gap-6 min-w-0">
           {recados.length > 0 && (
-            <section className="relative overflow-hidden rounded-2xl bg-black text-white p-4 sm:p-5 sm:pr-56 flex flex-col gap-3">
+            <section className="relative overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[#FFFFFF] dark:bg-black text-zinc-900 dark:text-white p-4 sm:p-5 sm:pr-56 flex flex-col gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/loja/aquila.webp" alt="" aria-hidden className="hidden sm:block absolute bottom-0 right-3 h-40 my-auto top-0 opacity-20 w-auto object-contain object-bottom pointer-events-none select-none" />
+              <img src="/loja/aquila.webp" alt="" aria-hidden className="hidden sm:block absolute bottom-0 right-3 h-40 my-auto top-0 invert dark:invert-0 opacity-10 dark:opacity-20 w-auto object-contain object-bottom pointer-events-none select-none" />
               <div className="flex items-center gap-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/loja/aquila-rosto.webp" alt="" className="w-10 h-10 rounded-xl" />
                 <div>
-                  <h2 className="text-sm font-semibold uppercase tracking-widest text-yellow-400">Recado da Áquila</h2>
+                  <h2 className="text-sm font-semibold uppercase tracking-widest text-yellow-700 dark:text-yellow-400">Recado da Áquila</h2>
                   
                 </div>
               </div>
               <div className="grid md:grid-cols-2 gap-3 relative">
                 {recados.map((x) => (
-                  <div key={x.titulo} className={`rounded-xl p-3.5 border-l-4 bg-white/[0.05] ${x.tipo === "puxao" ? "border-red-500" : x.tipo === "elogio" ? "border-emerald-400" : "border-yellow-400"}`}>
+                  <div key={x.titulo} className={`rounded-xl p-3.5 border-l-4 bg-zinc-900/[0.05] dark:bg-white/[0.05] ${x.tipo === "puxao" ? "border-red-500" : x.tipo === "elogio" ? "border-emerald-400" : "border-yellow-400"}`}>
                     <p className="font-semibold text-sm">{x.tipo === "puxao" ? "" : x.tipo === "elogio" ? "" : ""}{x.titulo}</p>
-                    <p className="text-sm text-white/75 mt-1 leading-relaxed">{x.texto}</p>
+                    <p className="text-sm text-zinc-700 dark:text-white/75 mt-1 leading-relaxed">{x.texto}</p>
                   </div>
                 ))}
               </div>

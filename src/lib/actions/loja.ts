@@ -79,19 +79,6 @@ export async function ativarLojista(id: string, ativo: boolean) {
   return { ok: true };
 }
 
-/** Pergunta à Áquila pelo app. */
-export async function perguntarAquila(pergunta: string, historico: { de: "eu" | "falcao"; texto: string }[]): Promise<{ ok: boolean; resposta?: string; erro?: string }> {
-  const l = await exigirLojista();
-  try {
-    const { perguntarAoFalcao } = await import("@/lib/loja/falcao-ia");
-    const resposta = await perguntarAoFalcao({ clientId: l.clientId, ehDono: l.ehDono, nome: l.nome, pergunta: String(pergunta ?? ""), historico: Array.isArray(historico) ? historico.slice(-6) : [], canal: "painel" });
-    return { ok: true, resposta };
-  } catch (e) {
-    console.error("[falcao]", e);
-    return { ok: false, erro: "A Áquila não conseguiu responder agora. Tenta de novo em instantes." };
-  }
-}
-
 /** O nome da loja como aparece no app (ex.: "R2 Multimarcas"). */
 export async function salvarNomeNoApp(clientId: string, nome: string) {
   await podeGerenciar();

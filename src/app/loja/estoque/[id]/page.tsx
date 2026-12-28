@@ -25,7 +25,7 @@ export default async function Carro({ params }: { params: Promise<{ id: string }
   ];
   return (
     <CascaDaLoja>
-      <TopoDaTela titulo={c.titulo} sub={c.venda ? `Vendido em ${c.venda.vendidoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : c.sumiuEm ? "Saiu do site" : "No pátio"} acao={<Link href="/loja/estoque" className="text-sm text-yellow-400 font-semibold shrink-0">← Estoque</Link>} />
+      <TopoDaTela titulo={c.titulo} sub={c.venda ? `Vendido em ${c.venda.vendidoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : c.sumiuEm ? "Saiu do site" : "No pátio"} acao={<Link href="/loja/estoque" className="text-sm text-yellow-700 dark:text-yellow-400 font-semibold shrink-0">← Estoque</Link>} />
       <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-5 grid lg:grid-cols-[380px_minmax(0,1fr)] gap-5 items-start">
         <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}

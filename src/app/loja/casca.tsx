@@ -6,7 +6,7 @@ export async function CascaDaLoja({ children, telaCheia }: { children: React.Rea
   const l = await exigirLojista();
   return (
     <div className={`casca-loja min-h-dvh bg-zinc-100 dark:bg-zinc-950 lg:pl-60 ${telaCheia ? "" : "pb-20"} lg:pb-0`}>
-      <MenuDaLoja loja={l.client.nomeNoApp || l.client.companyName} nome={l.nome} papel={l.ehDono ? "Dono" : "Vendedor"} semBarraNoCelular={telaCheia} />
+      <MenuDaLoja eu={l.id} loja={l.client.nomeNoApp || l.client.companyName} nome={l.nome} papel={l.ehDono ? "Dono" : "Vendedor"} semBarraNoCelular={telaCheia} />
       {children}
     </div>
   );

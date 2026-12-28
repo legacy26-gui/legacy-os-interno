@@ -39,8 +39,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
       <TopoDaTela titulo="Financeiro" sub={`DRE de ${d.nome}`} acao={
         <div className="flex items-center gap-1 shrink-0">
           <Link href={`/loja/relatorio?m=${ano}-${String(mes).padStart(2, "0")}`} className="px-3 py-1.5 rounded-lg bg-yellow-400 text-[#090B0D] text-sm font-semibold mr-1">Relatório</Link>
-          <Link href={`/loja/financeiro?m=${ant}`} className="px-3 py-1.5 rounded-lg bg-white/10 text-sm">‹</Link>
-          {!ehAtual && <Link href={`/loja/financeiro?m=${prox}`} className="px-3 py-1.5 rounded-lg bg-white/10 text-sm">›</Link>}
+          <Link href={`/loja/financeiro?m=${ant}`} className="px-3 py-1.5 rounded-lg bg-zinc-900/10 dark:bg-white/10 text-sm">‹</Link>
+          {!ehAtual && <Link href={`/loja/financeiro?m=${prox}`} className="px-3 py-1.5 rounded-lg bg-zinc-900/10 dark:bg-white/10 text-sm">›</Link>}
         </div>
       } />
       <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-5 grid lg:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">

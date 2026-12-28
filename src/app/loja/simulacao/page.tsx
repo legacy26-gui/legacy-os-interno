@@ -20,7 +20,7 @@ export default async function Simulacao({ searchParams }: { searchParams: Promis
   const reais = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
   return (
     <CascaDaLoja>
-      <TopoDaTela titulo="Simulação de financiamento" sub="Simula em 9 bancos de uma vez, em segundos." acao={l.ehDono ? <div className="text-right hidden sm:block"><p className="text-2xl font-semibold text-yellow-400">{doMes._count._all}</p><p className="text-[11px] text-white/50">simulações no mês · {reais(doMes._sum.custoCents ?? 0)}</p></div> : undefined} />
+      <TopoDaTela titulo="Simulação de financiamento" sub="Simula em 9 bancos de uma vez, em segundos." acao={l.ehDono ? <div className="text-right hidden sm:block"><p className="text-2xl font-semibold text-yellow-700 dark:text-yellow-400">{doMes._count._all}</p><p className="text-[11px] text-zinc-500 dark:text-white/50">simulações no mês · {reais(doMes._sum.custoCents ?? 0)}</p></div> : undefined} />
       <div className="max-w-[1400px] mx-auto px-4 sm:px-8 py-6 flex flex-col gap-6">
         <Simulador carros={carros} lead={lead ? { id: lead.id, nome: lead.nome, telefone: lead.telefone ?? "", valorCents: lead.valorCents } : null} retornoPadrao={cfg.retornoPct} verGanho={l.ehDono} />
         {ultimas.length > 0 && (

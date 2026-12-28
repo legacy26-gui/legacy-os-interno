@@ -74,7 +74,7 @@ export async function HojeDoVendedor({ l }: { l: { id: string; nome: string; cli
         </main>
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4">
           <Link href="/loja/estoque" className={`${ds.card} px-5 py-4 flex items-center gap-3 font-semibold hover:border-yellow-400`}><Car size={18} strokeWidth={1.6} aria-hidden /> Ver estoque</Link>
-          <ConversaComAquila nome={l.nome} sugestoes={SUGESTOES_DO_VENDEDOR} exemplo="Ex.: tem SUV até 90 mil?" />
+          <ConversaComAquila eu={l.id} nome={l.nome} sugestoes={SUGESTOES_DO_VENDEDOR} exemplo="Ex.: tem SUV até 90 mil?" />
         </aside>
       </div>
     </CascaDaLoja>

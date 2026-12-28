@@ -73,9 +73,9 @@ export function Simulador({ carros, lead, retornoPadrao, verGanho }: { carros: {
         ) : (
           <>
             {melhor && (
-              <div className="rounded-2xl bg-black text-white p-5 flex flex-wrap items-center gap-4">
-                <div className="flex-1 min-w-0"><p className="text-xs uppercase tracking-widest text-yellow-400 font-semibold">Melhor condição</p><p className="text-2xl font-semibold">{melhor.banco}</p><p className="text-sm text-white/60">{melhor.prazo}x · {melhor.taxaMes.toFixed(2).replace(".", ",")}% a.m. · financiando {reais(melhor.financiadoCents)}</p></div>
-                <p className="text-3xl sm:text-4xl font-semibold text-yellow-400">{reais(melhor.parcelaCents!)}<span className="text-base text-white/50">/mês</span></p>
+              <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-[#FFFFFF] dark:bg-black text-zinc-900 dark:text-white p-5 flex flex-wrap items-center gap-4">
+                <div className="flex-1 min-w-0"><p className="text-xs uppercase tracking-widest text-yellow-700 dark:text-yellow-400 font-semibold">Melhor condição</p><p className="text-2xl font-semibold">{melhor.banco}</p><p className="text-sm text-zinc-700 dark:text-white/60">{melhor.prazo}x · {melhor.taxaMes.toFixed(2).replace(".", ",")}% a.m. · financiando {reais(melhor.financiadoCents)}</p></div>
+                <p className="text-3xl sm:text-4xl font-semibold text-yellow-700 dark:text-yellow-400">{reais(melhor.parcelaCents!)}<span className="text-base text-zinc-500 dark:text-white/50">/mês</span></p>
               </div>
             )}
             {verGanho && melhor && (

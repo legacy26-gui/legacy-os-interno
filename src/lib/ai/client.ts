@@ -71,6 +71,7 @@ export async function gerarJson<S extends z.ZodType>({
   maxTokens = AI_CONFIG.maxTokens,
   funcao = "outros",
   nivel = "pesado",
+  limiteMs,
 }: {
   system: string;
   user: string;
@@ -80,6 +81,8 @@ export async function gerarJson<S extends z.ZodType>({
   funcao?: string;
   /** Quanto de IA a tarefa precisa (ver ajusteDoNivel): simples usa o modelo barato. */
   nivel?: NivelDaTarefa;
+  /** Quanto esperar pela IA (ms). Conversa com gente esperando pede um limite curto. */
+  limiteMs?: number;
 }): Promise<ResultadoIa<z.infer<S>>> {
   const apiKey = aiApiKey();
   if (!apiKey) throw new AiNaoConfigurado();
@@ -93,13 +96,13 @@ export async function gerarJson<S extends z.ZodType>({
       let resposta;
       const ajuste = ajusteDoNivel(nivel);
       try {
-        resposta = await provedor.chamar({ apiKey, system, user, schema, maxTokens, ...ajuste });
+        resposta = await provedor.chamar({ apiKey, system, user, schema, maxTokens, limiteMs, ...ajuste });
       } catch (erro) {
         // O modelo barato não existe/não está liberado nesta conta: segue com o principal, em vez de deixar a função sem IA.
         const st = (erro as { status?: number })?.status;
         if (!ajuste.modelo || (st !== 404 && st !== 403 && st !== 400)) throw erro;
         console.error(`[ia] modelo ${ajuste.modelo} recusado (${st}); usando o principal`);
-        resposta = await provedor.chamar({ apiKey, system, user, schema, maxTokens, esforco: ajuste.esforco });
+        resposta = await provedor.chamar({ apiKey, system, user, schema, maxTokens, limiteMs, esforco: ajuste.esforco });
       }
       await registrarUso(funcao, resposta.model, resposta.uso ?? null, Date.now() - comecou);
 

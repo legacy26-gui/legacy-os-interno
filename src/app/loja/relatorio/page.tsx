@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { exigirLojista } from "@/lib/loja/sessao";
 import { mesAtual } from "@/lib/loja/financeiro";
 import { relatorioDoMes } from "@/lib/loja/relatorio";
+import { LogoLegacyOne } from "../logo";
 import { CascaDaLoja } from "../casca";
 import { Imprimir } from "./imprimir";
 
@@ -31,17 +32,17 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
   const conv = r.leads.total ? Math.round((r.leads.vendidos / r.leads.total) * 1000) / 10 : null;
   return (
     <CascaDaLoja>
-      <header className="bg-black text-white border-b-2 border-yellow-400 print:bg-white print:text-black">
+      <header className="bg-[#FFFFFF] dark:bg-black text-zinc-900 dark:text-white border-b-2 border-yellow-400 print:bg-white print:text-black">
         <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-5 flex items-center gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/loja/legacy-one.webp" alt="Legacy One" className="h-3.5 w-auto mb-2 print:invert" />
+            <LogoLegacyOne className="h-3.5 w-auto mb-2 print:invert" />
             <h1 className="text-2xl sm:text-3xl font-semibold">Relatório de {r.nome}</h1>
-            <p className="text-sm text-white/50 print:text-zinc-500">{loja}</p>
+            <p className="text-sm text-zinc-500 dark:text-white/50 print:text-zinc-500">{loja}</p>
           </div>
           <div className="flex gap-1.5 print:hidden">
-            <Link href={`/loja/relatorio?m=${ant}`} className="px-3 py-2 rounded-lg bg-white/10 text-sm">‹</Link>
-            {!(ano === atual.ano && mes === atual.mes) && <Link href={`/loja/relatorio?m=${prox}`} className="px-3 py-2 rounded-lg bg-white/10 text-sm">›</Link>}
+            <Link href={`/loja/relatorio?m=${ant}`} className="px-3 py-2 rounded-lg bg-zinc-900/10 dark:bg-white/10 text-sm">‹</Link>
+            {!(ano === atual.ano && mes === atual.mes) && <Link href={`/loja/relatorio?m=${prox}`} className="px-3 py-2 rounded-lg bg-zinc-900/10 dark:bg-white/10 text-sm">›</Link>}
             <Imprimir />
           </div>
         </div>

@@ -16,7 +16,7 @@ export default async function PaginaDaAquila({ searchParams }: { searchParams: P
     <CascaDaLoja>
       <TopoDaTela titulo="Áquila" sub={l.ehDono ? "Sua copiloto. Ela olha estoque, preços e vendas da loja." : "Sua copiloto de vendas"} />
       <div className="max-w-[1100px] mx-auto px-4 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
-        <ConversaComAquila nome={l.nome} sugestoes={l.ehDono ? undefined : SUGESTOES_DO_VENDEDOR} exemplo={l.ehDono ? undefined : "Ex.: tem SUV até 90 mil?"} pergunta={p?.slice(0, 800)} telaInteira />
+        <ConversaComAquila eu={l.id} nome={l.nome} sugestoes={l.ehDono ? undefined : SUGESTOES_DO_VENDEDOR} exemplo={l.ehDono ? undefined : "Ex.: tem SUV até 90 mil?"} pergunta={p?.slice(0, 800)} telaInteira />
         {recados.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="font-semibold">Ela reparou nisto</h2>

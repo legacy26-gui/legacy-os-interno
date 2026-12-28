@@ -35,7 +35,7 @@ export function AbasDoControle({ ativa }: { ativa: string }) {
             // transparente nas outras pra o texto não pular 2px ao trocar.
             className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
               sim
-                ? "border-accent text-accent"
+                ? "border-accent text-accent-texto"
                 : "border-transparent text-foreground-muted hover:text-foreground"
             }`}
           >

@@ -56,7 +56,7 @@ export default async function ArtePage({ params }: { params: Promise<{ id: strin
       <div>
         <Voltar href="/studio">Legacy Studio</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2 mt-2">
-          <Sparkles size={20} className="text-accent" /> {arte.modelo}
+          <Sparkles size={20} className="text-accent-texto" /> {arte.modelo}
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           {arte.client.companyName}

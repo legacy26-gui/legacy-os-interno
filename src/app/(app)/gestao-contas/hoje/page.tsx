@@ -53,7 +53,7 @@ export default async function ChecklistHojePage() {
       <div>
         <Voltar href="/gestao-contas">Gestão de Contas</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <ClipboardCheck size={20} className="text-accent" /> Checklist de hoje
+          <ClipboardCheck size={20} className="text-accent-texto" /> Checklist de hoje
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">Quem já preencheu o checklist diário de cada cliente hoje</p>
       </div>
@@ -95,7 +95,7 @@ export default async function ChecklistHojePage() {
                   <Link
                     key={c.id}
                     href={`/gestao-contas/${c.id}`}
-                    className="flex items-center justify-between gap-2 py-2 text-sm hover:text-accent"
+                    className="flex items-center justify-between gap-2 py-2 text-sm hover:text-accent-texto"
                   >
                     <span className="flex items-center gap-2">
                       {c.doneToday ? (

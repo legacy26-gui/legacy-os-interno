@@ -125,7 +125,7 @@ export default async function VendaAVendaPage({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Car size={19} className="text-accent" /> Controle de vendas
+            <Car size={19} className="text-accent-texto" /> Controle de vendas
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             Cada venda lançada, da mais recente pra mais antiga, com o total de
@@ -135,7 +135,7 @@ export default async function VendaAVendaPage({
         </div>
         <Link
           href="/marcar-venda"
-          className="text-xs font-medium px-3 py-2 rounded-lg bg-accent text-white hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0"
+          className="text-xs font-medium px-3 py-2 rounded-lg bg-accent text-accent-foreground hover:opacity-90 transition-opacity inline-flex items-center gap-1.5 shrink-0"
         >
           <Plus size={13} /> Marcar venda
         </Link>
@@ -262,7 +262,7 @@ export default async function VendaAVendaPage({
                     <div className="min-w-0">
                       <Link
                         href={`/gestao-contas/${v.client.id}`}
-                        className="text-sm font-medium hover:text-accent hover:underline"
+                        className="text-sm font-medium hover:text-accent-texto hover:underline"
                       >
                         {v.client.companyName}
                       </Link>
@@ -320,7 +320,7 @@ function Numero({
         {titulo}
       </p>
       <p
-        className={`text-2xl font-semibold mt-2 ${destaque ? "text-accent" : ""}`}
+        className={`text-2xl font-semibold mt-2 ${destaque ? "text-accent-texto" : ""}`}
       >
         {valor}
       </p>

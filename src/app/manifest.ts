@@ -6,12 +6,12 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Legacy OS",
     description: "Sistema interno da Legacy Digital",
     // Abre direto no Meu Dia: é a tela que a equipe usa no celular.
-    start_url: "/meu-dia",
+    start_url: "/hoje",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#111114",
-    theme_color: "#111114",
+    background_color: "#0b0b0c",
+    theme_color: "#0b0b0c",
     lang: "pt-BR",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

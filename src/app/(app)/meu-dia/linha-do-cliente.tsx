@@ -125,7 +125,7 @@ export function LinhaDoCliente({ cliente }: { cliente: ClienteDoDia }) {
               disabled={ocupado}
               aria-pressed={false}
               title="Marcar que você olhou este cliente hoje"
-              className={`${caixa} border-2 border-foreground-muted/50 text-transparent hover:border-accent hover:bg-accent/10 hover:text-accent/40 disabled:opacity-50`}
+              className={`${caixa} border-2 border-foreground-muted/50 text-transparent hover:border-accent hover:bg-accent/10 hover:text-accent-texto/40 disabled:opacity-50`}
             >
               {ocupado ? (
                 <Loader2

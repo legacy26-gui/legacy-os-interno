@@ -3,34 +3,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f7f7f8;
+  /* As cores da Legacy: preto, branco e o amarelo da marca (#FFD000).
+     O amarelo é FUNDO de botão e de item aceso, sempre com texto preto em cima. Pra LETRA e ícone existe o
+     --accent-texto: amarelo puro sobre branco some (contraste 1,5), então no claro ele escurece. */
+  --background: #f4f4f1;
   --surface: #ffffff;
-  --surface-muted: #f1f1f3;
-  --foreground: #18181b;
-  --foreground-muted: #71717a;
-  --border: #e4e4e7;
+  --surface-muted: #f1f1ee;
+  --foreground: #161617;
+  --foreground-muted: #62625e;
+  --border: #e5e5e0;
   /* Para separar de verdade: a borda normal (#e4e4e7) quase some sobre
      branco, e quarenta linhas com ela viram parede. Esta é a da divisa
      entre blocos que precisam ser lidos como coisas separadas. */
-  --border-forte: #d4d4d8;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --sidebar: #0b0b0f;
-  --sidebar-foreground: #d4d4d8;
+  --border-forte: #cfcfc8;
+  --accent: #ffd000;
+  --accent-foreground: #111111;
+  --accent-texto: #7a6000;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3b3b3e;
 }
 
 .dark {
-  --background: #0a0a0c;
-  --surface: #131316;
-  --surface-muted: #1b1b1f;
-  --foreground: #f4f4f5;
-  --foreground-muted: #a1a1aa;
-  --border: #27272a;
-  --border-forte: #3f3f46;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
-  --sidebar: #000000;
-  --sidebar-foreground: #d4d4d8;
+  --background: #0b0b0c;
+  --surface: #151517;
+  --surface-muted: #1f1f23;
+  --foreground: #f4f4f2;
+  --foreground-muted: #a3a3a0;
+  --border: #26262a;
+  --border-forte: #3a3a40;
+  --accent: #ffd000;
+  --accent-foreground: #111111;
+  --accent-texto: #ffd000;
+  --sidebar: #111113;
+  --sidebar-foreground: #d4d4d1;
 }
 
 @theme inline {
@@ -43,9 +48,10 @@
   --color-border-forte: var(--border-forte);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-accent-texto: var(--accent-texto);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-sora);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -114,7 +120,7 @@ body {
   transition: scrollbar-color 0.2s;
 }
 .menu-lateral:hover nav {
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-color: rgb(128 128 128 / 0.35) transparent;
 }
 .menu-lateral nav::-webkit-scrollbar {
   width: 6px;
@@ -130,7 +136,7 @@ body {
   border-radius: 9999px;
 }
 .menu-lateral:hover nav::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.18);
+  background: rgb(128 128 128 / 0.35);
 }
 
 @media (min-width: 768px) {

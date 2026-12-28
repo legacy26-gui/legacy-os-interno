@@ -384,7 +384,7 @@ export function FormularioDaArte({ lojas }: { lojas: LojaDaArte[] }) {
         <button
           type="submit"
           disabled={pendente || !lojaId}
-          className="inline-flex items-center gap-2 px-5 min-h-11 bg-accent text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
+          className="inline-flex items-center gap-2 px-5 min-h-11 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
         >
           <Sparkles size={15} className={pendente ? "animate-pulse" : undefined} />
           {pendente ? "Gerando…" : loja ? `Gerar arte da ${loja.nome}` : "Gerar arte"}

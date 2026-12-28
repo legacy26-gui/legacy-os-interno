@@ -71,7 +71,7 @@ export function BlocoMetaDoDia({ painel }: { painel: PainelDoDia }) {
   return (
     <div className="rounded-2xl border border-border-forte bg-surface p-4 flex flex-col gap-3">
       <p className="text-xs uppercase text-foreground-muted tracking-wide font-medium flex items-center gap-2">
-        <Megaphone size={14} className="text-accent" /> Nas contas de anúncio
+        <Megaphone size={14} className="text-accent-texto" /> Nas contas de anúncio
       </p>
 
       {/* Cobrança vencida vem primeiro: ali não falta só dinheiro, falta uma
@@ -185,7 +185,7 @@ export function BlocoMetaDoDia({ painel }: { painel: PainelDoDia }) {
 
       <p className="text-xs text-foreground-muted">
         Comparação dos últimos 7 dias com os 7 anteriores, anúncio por anúncio.{" "}
-        <Link href="/meta-ads" className="text-accent hover:underline">
+        <Link href="/meta-ads" className="text-accent-texto hover:underline">
           Ver tudo no Meta Ads
         </Link>
         .
@@ -230,7 +230,7 @@ function Loja({ l, children }: { l: LojaNoDia; children: React.ReactNode }) {
   return (
     <Link
       href={`/meta-ads/${l.clientId}`}
-      className="flex items-baseline gap-2 flex-wrap hover:text-accent"
+      className="flex items-baseline gap-2 flex-wrap hover:text-accent-texto"
     >
       <span className="font-medium">{l.nome}</span>
       <span className="text-foreground-muted">— {children}</span>

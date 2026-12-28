@@ -106,7 +106,7 @@ export default async function InteligenciaComercialPage() {
             </p>
             <p className={`font-bold ${texto ? "text-xl break-words" : "text-3xl tabular-nums"}`}>{numero}</p>
             <p className="text-sm text-foreground-muted">{legenda}</p>
-            <p className="text-sm font-medium text-accent mt-auto pt-2 inline-flex items-center gap-1">
+            <p className="text-sm font-medium text-accent-texto mt-auto pt-2 inline-flex items-center gap-1">
               {ver} <ArrowRight size={14} />
             </p>
           </Link>
@@ -118,14 +118,14 @@ export default async function InteligenciaComercialPage() {
           <h2 id="sugestoes" className="font-semibold flex items-center gap-2">
             <Sparkles size={16} /> Sugestões
           </h2>
-          <Link href="/inteligencia-comercial/sugestoes" className="text-sm font-medium text-accent inline-flex items-center gap-1">
+          <Link href="/inteligencia-comercial/sugestoes" className="text-sm font-medium text-accent-texto inline-flex items-center gap-1">
             Ver todas ({todas.length}) <ArrowRight size={14} />
           </Link>
         </div>
         {sugestoes.lojas.length === 0 ? (
           <p className="text-sm text-foreground-muted">
             As sugestões nascem do estoque do site cruzado com os anúncios. Liga o site de uma loja em{" "}
-            <Link href="/inteligencia-comercial/estoque" className="text-accent underline underline-offset-2">
+            <Link href="/inteligencia-comercial/estoque" className="text-accent-texto underline underline-offset-2">
               Estoque
             </Link>{" "}
             pra elas aparecerem.

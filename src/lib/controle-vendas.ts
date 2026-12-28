@@ -97,9 +97,9 @@ export const ROTULO_DO_TOM: Record<TomDaVenda, string> = {
 // das outras cores pra a tela não precisar saber de nenhuma: trocar a escada
 // de cores é mexer num arquivo só.
 export const ESTILO_DO_LINK: Record<TomDaVenda, string> = {
-  verde: "hover:text-accent",
-  amarelo: "hover:text-accent",
-  vermelho: "hover:text-accent",
+  verde: "hover:text-accent-texto",
+  amarelo: "hover:text-accent-texto",
+  vermelho: "hover:text-accent-texto",
   critico: "text-white",
 };
 

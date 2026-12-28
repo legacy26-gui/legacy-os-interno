@@ -23,7 +23,7 @@ export async function SininhoAlertas() {
 /** O lugar do sininho enquanto a conta não volta — sem pulo de layout. */
 export function SininhoVazio() {
   return (
-    <span className="flex items-center justify-center w-9 h-9 rounded-lg border border-border bg-surface-muted text-foreground-muted">
+    <span className="flex items-center justify-center w-11 h-11 rounded-xl border border-border bg-surface-muted text-foreground-muted">
       <Bell size={16} />
     </span>
   );

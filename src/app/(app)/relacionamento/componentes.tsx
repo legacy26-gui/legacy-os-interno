@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Arrastavel, Coluna } from "@/components/kanban-arrastar";
 import { useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { Check, ChevronRight, Loader2, Plus, Trash2, X } from "lucide-react";
+import { Cake, CalendarDays, ChartColumn, Check, ChevronRight, Gem, HeartPulse, LayoutGrid, Loader2, Map as MapIcon, Megaphone, Plus, Rocket, Store, Trash2, UserPlus, Wrench, X, type LucideIcon } from "lucide-react";
 import { apagarRegistro, atualizarRegistro, criarRegistro } from "@/lib/actions/relacionamento";
 import { CATEGORIAS_DE_OPORTUNIDADE, COLUNAS, PRIORIDADES, STATUS, TIPOS, type DadosRel, type PrioridadeRel, type StatusRel, type TipoRel } from "@/lib/relacionamento/tipos";
 
@@ -31,18 +31,18 @@ const campo = "w-full px-3 py-2.5 rounded-xl border border-border bg-background 
 const rotulo = "text-xs font-medium text-foreground-muted";
 
 const ABAS = [
-  { href: "/relacionamento", rotulo: "Painel", emoji: "✨" },
-  { href: "/relacionamento/clientes", rotulo: "Clientes 360°", emoji: "🏪" },
-  { href: "/relacionamento/agenda", rotulo: "Agenda", emoji: "📅" },
-  { href: "/relacionamento/intervencoes", rotulo: "Intervenções", emoji: "🛠️" },
-  { href: "/relacionamento/oportunidades", rotulo: "Oportunidades", emoji: "💎" },
-  { href: "/relacionamento/indicacoes", rotulo: "Indicações", emoji: "🎯" },
-  { href: "/relacionamento/acoes", rotulo: "Ações comerciais", emoji: "🎪" },
-  { href: "/relacionamento/onboarding", rotulo: "Onboarding", emoji: "🚀" },
-  { href: "/relacionamento/saude", rotulo: "Health Score", emoji: "❤️" },
-  { href: "/relacionamento/mapa", rotulo: "Mapa e viagens", emoji: "🗺️" },
-  { href: "/relacionamento/encantamento", rotulo: "Encantamento", emoji: "🎂" },
-  { href: "/relacionamento/relatorios", rotulo: "Relatórios", emoji: "📊" },
+  { href: "/relacionamento", rotulo: "Painel", icone: LayoutGrid },
+  { href: "/relacionamento/clientes", rotulo: "Clientes", icone: Store },
+  { href: "/relacionamento/agenda", rotulo: "Agenda", icone: CalendarDays },
+  { href: "/relacionamento/intervencoes", rotulo: "Problemas", icone: Wrench },
+  { href: "/relacionamento/oportunidades", rotulo: "Oportunidades", icone: Gem },
+  { href: "/relacionamento/indicacoes", rotulo: "Indicações", icone: UserPlus },
+  { href: "/relacionamento/acoes", rotulo: "Ações comerciais", icone: Megaphone },
+  { href: "/relacionamento/onboarding", rotulo: "Onboarding", icone: Rocket },
+  { href: "/relacionamento/saude", rotulo: "Nota das lojas", icone: HeartPulse },
+  { href: "/relacionamento/mapa", rotulo: "Mapa e viagens", icone: MapIcon },
+  { href: "/relacionamento/encantamento", rotulo: "Datas especiais", icone: Cake },
+  { href: "/relacionamento/relatorios", rotulo: "Relatórios", icone: ChartColumn },
 ];
 
 export function AbasDoRelacionamento() {
@@ -57,10 +57,10 @@ export function AbasDoRelacionamento() {
             href={a.href}
             ref={ativa ? (el) => el?.scrollIntoView({ block: "nearest", inline: "center" }) : undefined}
             className={`shrink-0 snap-start inline-flex items-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl text-sm font-semibold transition-all ${
-              ativa ? "bg-white text-indigo-700 shadow-sm" : "text-white/85 hover:bg-white/15"
+              ativa ? "bg-foreground text-background" : "border border-border bg-surface text-foreground hover:bg-surface-muted"
             }`}
           >
-            <span aria-hidden>{a.emoji}</span> {a.rotulo}
+            <a.icone size={15} aria-hidden /> {a.rotulo}
           </Link>
         );
       })}
@@ -102,8 +102,8 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className={classe ?? `inline-flex items-center justify-center gap-2 rounded-xl font-semibold shadow-sm transition-all active:scale-95 sm:hover:-translate-y-0.5 ${
-          grande ? "px-5 py-3.5 sm:py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white" : "px-4 py-3.5 sm:py-2.5 bg-accent text-white text-sm"
+        className={classe ?? `inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all active:scale-95 sm:hover:-translate-y-0.5 ${
+          grande ? "px-5 py-3.5 sm:py-3 bg-accent text-accent-foreground" : "px-4 py-3.5 sm:py-2.5 border border-border bg-surface text-foreground hover:bg-surface-muted text-sm"
         }`}
       >
         {icone ?? <Plus size={16} />} {rotuloDoBotao ?? `Nova ${TIPOS[tipos[0]].rotulo.toLowerCase()}`}
@@ -118,7 +118,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
             {tipos.length > 1 && (
               <div className="flex gap-1.5 flex-wrap">
                 {tipos.map((t) => (
-                  <button key={t} type="button" onClick={() => setTipo(t)} className={`px-3.5 py-2 rounded-full text-sm font-medium border ${tipo === t ? "bg-accent text-white border-accent" : "border-border"}`}>
+                  <button key={t} type="button" onClick={() => setTipo(t)} className={`px-3.5 py-2 rounded-full text-sm font-medium border ${tipo === t ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>
                     {TIPOS[t].emoji} {TIPOS[t].rotulo}
                   </button>
                 ))}
@@ -165,7 +165,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={rotulo}>Potencial:</span>
                 {(["alto", "medio", "baixo"] as const).map((p) => (
-                  <button key={p} type="button" onClick={() => muda("potencial", p)} className={`px-3.5 py-2 rounded-full text-sm sm:text-xs font-medium border ${dados.potencial === p ? "bg-accent text-white border-accent" : "border-border"}`}>{p === "medio" ? "médio" : p}</button>
+                  <button key={p} type="button" onClick={() => muda("potencial", p)} className={`px-3.5 py-2 rounded-full text-sm sm:text-xs font-medium border ${dados.potencial === p ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>{p === "medio" ? "médio" : p}</button>
                 ))}
               </div>
             )}
@@ -198,7 +198,7 @@ export function NovoRegistro({ tipos, clientes, pessoas, clienteFixo, rotuloDoBo
               </div>
             )}
             {erro && <p className="text-sm text-red-500">{erro}</p>}
-            <button type="button" onClick={salvar} disabled={pendente} className="mt-1 inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold disabled:opacity-60">
+            <button type="button" onClick={salvar} disabled={pendente} className="mt-1 inline-flex justify-center items-center gap-2 px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-60">
               {pendente ? <Loader2 size={18} className="animate-spin" /> : <Check size={18} />} Salvar
             </button>
           </div>
@@ -298,18 +298,18 @@ export function Quadro({ tipo, registros }: { tipo: TipoRel; registros: Registro
 /** Celular: a barra fixa embaixo com o que o Brendon mais usa — e o "+" no meio pra registrar qualquer coisa. */
 export function BarraDoCelular({ clientes, pessoas }: { clientes: Opcao[]; pessoas: Opcao[] }) {
   const p = usePathname();
-  const item = (href: string, emoji: string, rotulo: string) => {
+  const item = (href: string, Icone: LucideIcon, rotulo: string) => {
     const ativa = href === "/relacionamento" ? p === href : p.startsWith(href);
     return (
-      <Link href={href} className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${ativa ? "text-violet-600 dark:text-violet-400" : "text-foreground-muted"}`}>
-        <span className="text-xl leading-none" aria-hidden>{emoji}</span>{rotulo}
+      <Link href={href} className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${ativa ? "text-accent-texto" : "text-foreground-muted"}`}>
+        <Icone size={21} aria-hidden />{rotulo}
       </Link>
     );
   };
   return (
     <nav data-barra-rel className="sm:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-surface/95 backdrop-blur flex items-end px-1 pb-[env(safe-area-inset-bottom)]">
-      {item("/relacionamento", "✨", "Painel")}
-      {item("/relacionamento/agenda", "📅", "Agenda")}
+      {item("/relacionamento", LayoutGrid, "Painel")}
+      {item("/relacionamento/agenda", CalendarDays, "Agenda")}
       <div className="flex-1 flex justify-center -mt-6">
         <NovoRegistro
           tipos={["visita", "ligacao", "intervencao", "oportunidade", "indicacao", "reuniao", "retorno", "compromisso", "acao"]}
@@ -317,11 +317,11 @@ export function BarraDoCelular({ clientes, pessoas }: { clientes: Opcao[]; pesso
           pessoas={pessoas}
           rotuloDoBotao=""
           icone={<Plus size={28} />}
-          classe="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-lg flex items-center justify-center active:scale-90 transition-transform"
+          classe="w-14 h-14 rounded-full bg-accent text-accent-foreground shadow-lg flex items-center justify-center active:scale-90 transition-transform"
         />
       </div>
-      {item("/relacionamento/clientes", "🏪", "Clientes")}
-      {item("/relacionamento/intervencoes", "🛠️", "Problemas")}
+      {item("/relacionamento/clientes", Store, "Clientes")}
+      {item("/relacionamento/intervencoes", Wrench, "Problemas")}
     </nav>
   );
 }

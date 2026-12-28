@@ -242,7 +242,7 @@ function Cabecalho() {
     <div>
       <Voltar href="/meta-ads">Meta Ads</Voltar>
       <h1 className="text-xl font-semibold flex items-center gap-2 mt-2">
-        <FileBarChart size={20} className="text-accent" /> Relatório para o cliente
+        <FileBarChart size={20} className="text-accent-texto" /> Relatório para o cliente
       </h1>
       <p className="text-sm text-foreground-muted mt-0.5">
         Escolha a loja, o período e o detalhe. O relatório sai pronto pra mandar.

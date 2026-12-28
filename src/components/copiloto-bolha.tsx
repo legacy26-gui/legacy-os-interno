@@ -261,7 +261,7 @@ export function BolhaDoCopiloto({
         <button
           type="button"
           aria-label={aberta ? "Fechar o Copiloto" : "Abrir o Copiloto"}
-          className={`size-full rounded-full bg-accent text-white shadow-lg
+          className={`size-full rounded-full bg-accent text-accent-foreground shadow-lg
             flex items-center justify-center transition-transform
             hover:scale-105 active:scale-95
             ${arrastando ? "scale-110 shadow-2xl" : ""}`}

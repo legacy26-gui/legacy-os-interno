@@ -88,7 +88,7 @@ export function BlocoRelatorios({
         <p className="text-xs uppercase text-foreground-muted tracking-wide font-medium flex items-center gap-2">
           <FileBarChart
             size={14}
-            className={atrasado ? "text-red-500" : "text-accent"}
+            className={atrasado ? "text-red-500" : "text-accent-texto"}
           />
           Relatórios da semana
         </p>
@@ -234,7 +234,7 @@ function Linha({
           type="button"
           onClick={mandar}
           disabled={mandando}
-          className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-xs font-medium bg-accent text-white hover:opacity-90 disabled:opacity-50"
+          className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-xs font-medium bg-accent text-accent-foreground hover:opacity-90 disabled:opacity-50"
         >
           {mandando ? (
             <>

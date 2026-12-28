@@ -46,7 +46,7 @@ export default async function Ficha({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/relacionamento/clientes" className="text-sm text-accent font-semibold">← Clientes</Link>
+      <Link href="/relacionamento/clientes" className="text-sm text-accent-texto font-semibold">← Clientes</Link>
       <section className={`${bloco} sm:flex-row sm:items-center`}>
         {eu && <Anel nota={eu.saude.nota} faixa={eu.saude.faixa} tam={84} />}
         <div className="flex-1 min-w-0">

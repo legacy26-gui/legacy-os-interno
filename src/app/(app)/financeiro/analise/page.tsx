@@ -185,7 +185,7 @@ export default async function FinanceiroPage({
 
       <div className="rounded-2xl border border-border bg-surface p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
         <div className="flex items-center gap-2">
-          <Target size={16} className="text-accent" />
+          <Target size={16} className="text-accent-texto" />
           <div>
             <p className="text-sm font-medium">Meta do mês</p>
             <p className="text-xs text-foreground-muted">

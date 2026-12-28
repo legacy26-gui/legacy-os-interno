@@ -93,6 +93,18 @@ export const meusAlertas = cache(async (hoje: Date = new Date()): Promise<Alerta
 });
 
 /**
+ * Tudo que esta pessoa pode VER (empresa, tela e cargo), seja ou não ela quem recebe o aviso no celular.
+ *
+ * É o que a tela Hoje usa pra dono e gerência. Sem isto, quem não é dono de alerta nenhum abria a tela com 30
+ * lojas paradas e lia "tudo em dia".
+ */
+export async function alertasQueAPessoaVe(hoje: Date = new Date()): Promise<AlertasDivididos> {
+  const user = await getCurrentUser();
+  const todos = await calcularTodosOsAlertas(hoje);
+  return montarParaTela(user, todos.filter((a) => podeVerAlerta(user, a)), hoje);
+}
+
+/**
  * Tudo que a equipe está vendo, pro dono acompanhar sem receber no celular.
  *
  * Note que isto passa por `podeVerAlerta` e não por "mostra tudo": nem o dono

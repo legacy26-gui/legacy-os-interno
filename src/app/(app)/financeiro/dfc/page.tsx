@@ -159,7 +159,7 @@ export default async function DfcPage({
 
           <div className={`p-5 ${(atual.saldoFinal ?? 0) >= 0 ? "bg-accent/5" : "bg-red-500/10"}`}>
             <div
-              className={`flex items-center gap-2 mb-2 ${(atual.saldoFinal ?? 0) >= 0 ? "text-accent" : "text-red-500"}`}
+              className={`flex items-center gap-2 mb-2 ${(atual.saldoFinal ?? 0) >= 0 ? "text-accent-texto" : "text-red-500"}`}
             >
               <Scale size={15} />
               <span className="text-xs font-semibold uppercase tracking-wide">(=) Saldo final</span>
@@ -184,7 +184,7 @@ export default async function DfcPage({
           {cf.months.map((m) => (
             <div key={m.month} className={`flex flex-col gap-1.5 ${m.month === atual.month ? "" : "opacity-80"}`}>
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className={`font-medium capitalize ${m.month === atual.month ? "text-accent" : ""}`}>
+                <span className={`font-medium capitalize ${m.month === atual.month ? "text-accent-texto" : ""}`}>
                   {m.shortLabel}
                 </span>
                 <span className={m.fluxoLiquido >= 0 ? "text-emerald-500" : "text-red-500"}>

@@ -51,7 +51,7 @@ export default async function ContratoDetailPage({ params }: { params: Promise<{
               type="submit"
               disabled={contract.status === s}
               className={`text-xs font-medium px-3 py-1.5 rounded-full transition-colors ${
-                contract.status === s ? "bg-accent text-white" : "bg-surface-muted text-foreground-muted hover:bg-border/60"
+                contract.status === s ? "bg-accent text-accent-foreground" : "bg-surface-muted text-foreground-muted hover:bg-border/60"
               }`}
             >
               {CONTRACT_STATUS_LABELS[s]}

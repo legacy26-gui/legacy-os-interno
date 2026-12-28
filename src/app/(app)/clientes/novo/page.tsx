@@ -54,10 +54,10 @@ export default async function NovoClientePage({
       {ficha && (
         <div className="rounded-2xl border border-accent/40 bg-accent/5 p-4 mb-4 flex items-center justify-between gap-3">
           <p className="text-sm flex items-center gap-2">
-            <ClipboardPen size={15} className="text-accent shrink-0" />
+            <ClipboardPen size={15} className="text-accent-texto shrink-0" />
             Dados vindos do formulário de <strong>{ficha.companyName}</strong>. Confira e complete o que falta.
           </p>
-          <Link href="/formularios" className="text-xs text-accent hover:underline shrink-0">
+          <Link href="/formularios" className="text-xs text-accent-texto hover:underline shrink-0">
             Ver ficha
           </Link>
         </div>

@@ -19,7 +19,7 @@ export default async function Mapa() {
           <section key={x.cidade} className={`rounded-3xl border bg-surface p-4 flex flex-col gap-2 ${x.pedem ? "border-amber-500/50" : "border-border"}`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-bold">📍 {x.cidade}</h3>
-              {x.cidade !== "Sem cidade cadastrada" && <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(x.cidade)}`} className="text-xs text-accent font-semibold">Abrir mapa ↗</a>}
+              {x.cidade !== "Sem cidade cadastrada" && <a target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/${encodeURIComponent(x.cidade)}`} className="text-xs text-accent-texto font-semibold">Abrir mapa ↗</a>}
             </div>
             <p className="text-xs text-foreground-muted">{x.lojas.length} loja(s){x.pedem ? <> · <b className="text-amber-600 dark:text-amber-400">{x.pedem} pedindo visita</b></> : " · tudo em dia"}</p>
             <ul className="flex flex-col gap-1">

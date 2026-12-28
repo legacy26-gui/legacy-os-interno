@@ -53,8 +53,8 @@ export function CadastroDeDatas({ lojas }: { lojas: LojaDatas[] }) {
             </div>
           ))}
           <datalist id="sugestoes-datas">{SUGESTOES.map((s) => <option key={s} value={s} />)}</datalist>
-          <button type="button" onClick={() => setF({ ...f, outras: [...f.outras, { rotulo: "", data: "" }] })} className="self-start text-xs font-semibold text-accent inline-flex items-center gap-1"><Plus size={14} /> Adicionar data</button>
-          <button disabled={pend} className="self-start px-5 py-2.5 rounded-xl bg-accent text-white font-semibold disabled:opacity-50">{pend ? "Salvando…" : "Salvar datas"}</button>
+          <button type="button" onClick={() => setF({ ...f, outras: [...f.outras, { rotulo: "", data: "" }] })} className="self-start text-xs font-semibold text-accent-texto inline-flex items-center gap-1"><Plus size={14} /> Adicionar data</button>
+          <button disabled={pend} className="self-start px-5 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-50">{pend ? "Salvando…" : "Salvar datas"}</button>
         </form>
       )}
       {ok && <p className="text-sm text-emerald-600 dark:text-emerald-400 font-semibold">{ok}</p>}

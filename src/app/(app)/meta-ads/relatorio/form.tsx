@@ -118,7 +118,7 @@ export function FormDoRelatorio({
               }}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                 periodo === a
-                  ? "bg-accent text-white border-accent"
+                  ? "bg-accent text-accent-foreground border-accent"
                   : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
               }`}
             >
@@ -159,7 +159,7 @@ export function FormDoRelatorio({
       <button
         type="submit"
         disabled={!loja}
-        className="self-start inline-flex items-center gap-2 px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium disabled:opacity-50"
+        className="self-start inline-flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-medium disabled:opacity-50"
       >
         <FileBarChart size={15} /> Gerar relatório
       </button>

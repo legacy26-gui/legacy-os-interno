@@ -23,7 +23,7 @@ export default async function MarcasPage() {
       <div>
         <Voltar href="/studio">Legacy Studio</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2 mt-2">
-          <Palette size={20} className="text-accent" /> Identidade das lojas
+          <Palette size={20} className="text-accent-texto" /> Identidade das lojas
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           Logo, cores e rodapé de cada loja. As artes já existentes passam a sair com isto —

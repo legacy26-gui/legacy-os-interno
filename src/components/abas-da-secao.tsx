@@ -59,12 +59,12 @@ export function AbasDaSecao({
                   // e a ativa presa na borda de baixo como uma pasta aberta.
                   `px-5 py-3 rounded-t-xl text-sm font-semibold border border-b-0 -mb-px transition-colors ${
                     acesa
-                      ? "bg-surface text-accent border-border"
+                      ? "bg-surface text-accent-texto border-border"
                       : "bg-transparent text-foreground-muted border-transparent hover:bg-surface-muted"
                   }`
                 : `px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors ${
                     acesa
-                      ? "bg-accent text-white border-accent"
+                      ? "bg-accent text-accent-foreground border-accent"
                       : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
                   }`
             }

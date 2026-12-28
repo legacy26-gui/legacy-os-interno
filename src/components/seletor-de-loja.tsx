@@ -69,7 +69,7 @@ export function SeletorDeLoja({
   if (escolhida) {
     return (
       <div className="flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-3 py-2">
-        <Store size={15} className="text-accent shrink-0" />
+        <Store size={15} className="text-accent-texto shrink-0" />
         <span className="text-sm font-medium min-w-0 truncate">{escolhida.nome}</span>
         {escolhida.onde && (
           <span className="text-xs text-foreground-muted truncate">{escolhida.onde}</span>

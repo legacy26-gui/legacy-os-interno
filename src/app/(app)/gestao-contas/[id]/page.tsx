@@ -300,7 +300,7 @@ export default async function ContaDetailPage({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h2 className="text-sm font-semibold flex items-center gap-2">
-            <ClipboardCheck size={15} className={todayDaily ? "text-emerald-500" : "text-accent"} />
+            <ClipboardCheck size={15} className={todayDaily ? "text-emerald-500" : "text-accent-texto"} />
             Checklist de hoje
           </h2>
           {todayDaily ? (

@@ -60,7 +60,7 @@ export function EmpresasDoUsuario({
               aria-pressed={ativa}
               className={`text-xs font-medium px-2.5 py-1 rounded-full border transition-colors ${
                 ativa
-                  ? "bg-accent/15 text-accent border-accent/30"
+                  ? "bg-accent/15 text-accent-texto border-accent/30"
                   : "bg-surface-muted text-foreground-muted border-border hover:bg-border/60"
               }`}
             >

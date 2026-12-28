@@ -77,7 +77,7 @@ function Secao({
         ? "text-red-500"
         : tom === "ambar"
           ? "text-amber-500"
-          : "text-accent";
+          : "text-accent-texto";
   return (
     <section className="flex flex-col gap-3">
       <h3 className={`text-xs uppercase tracking-wide font-semibold flex items-center gap-1.5 ${cor}`}>
@@ -250,7 +250,7 @@ function Conteudo({ d }: { d: Diagnostico }) {
           <ol className="flex flex-col gap-2">
             {d.perguntas_onboarding.map((p, i) => (
               <li key={i} className="text-sm flex gap-2.5">
-                <span className="text-xs font-semibold text-accent shrink-0 mt-0.5">{i + 1}.</span>
+                <span className="text-xs font-semibold text-accent-texto shrink-0 mt-0.5">{i + 1}.</span>
                 {p}
               </li>
             ))}
@@ -274,7 +274,7 @@ function Conteudo({ d }: { d: Diagnostico }) {
               ["Parar", d.decisoes.parar, Ban, "text-red-500"],
               ["Começar", d.decisoes.comecar, Play, "text-emerald-500"],
               ["Manter", d.decisoes.manter, Repeat, "text-foreground-muted"],
-              ["Aumentar", d.decisoes.aumentar, ArrowUpRight, "text-accent"],
+              ["Aumentar", d.decisoes.aumentar, ArrowUpRight, "text-accent-texto"],
             ] as const
           ).map(([titulo, itens, Icone, cor]) => (
             <div key={titulo} className="rounded-xl border border-border p-4">
@@ -316,7 +316,7 @@ function Conteudo({ d }: { d: Diagnostico }) {
             {d.oportunidades_comerciais.map((o, i) => (
               <div key={i} className="rounded-xl border border-border p-3.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent">
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent-texto">
                     {CATEGORIA_COMERCIAL_LABELS[o.categoria]}
                   </span>
                   <span
@@ -336,7 +336,7 @@ function Conteudo({ d }: { d: Diagnostico }) {
       )}
 
       <div className="rounded-xl border border-accent/40 bg-accent/5 p-4">
-        <p className="text-xs uppercase tracking-wide text-accent font-semibold flex items-center gap-1.5">
+        <p className="text-xs uppercase tracking-wide text-accent-texto font-semibold flex items-center gap-1.5">
           <ChevronRight size={13} /> Próximo passo
         </p>
         <p className="text-sm mt-1.5">{d.proximo_passo}</p>
@@ -410,7 +410,7 @@ export function DiagnosticoPanel({
           </button>
 
           {processando && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent/15 text-accent">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-accent/15 text-accent-texto">
               <Loader2 size={12} className="animate-spin" /> gerando...
             </span>
           )}
@@ -496,7 +496,7 @@ export function DiagnosticoPanel({
       {/* Estados: processando, erro, vazio, pronto */}
       {tentativa?.status === "PROCESSANDO" && (
         <div className="rounded-xl border border-accent/40 bg-accent/5 p-6 flex items-center gap-3">
-          <Loader2 size={18} className="animate-spin text-accent shrink-0" />
+          <Loader2 size={18} className="animate-spin text-accent-texto shrink-0" />
           <div>
             <p className="text-sm font-medium">A IA está analisando a operação...</p>
             <p className="text-xs text-foreground-muted mt-0.5">

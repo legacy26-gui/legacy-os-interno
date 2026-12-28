@@ -48,7 +48,7 @@ export function SeletorEmpresa({
         aria-haspopup="listbox"
         aria-expanded={aberto}
       >
-        <IconeAtual size={15} className="text-accent shrink-0" />
+        <IconeAtual size={15} className="text-accent-texto shrink-0" />
         {/* Mais curto no celular. Com 9rem o cabeçalho inteiro passava uns
             nove pixels da largura da tela, e a PÁGINA toda ganhava rolagem
             lateral — em toda tela do sistema, não só aqui. Truncado ainda se
@@ -88,9 +88,9 @@ export function SeletorEmpresa({
                     e === atual ? "font-medium" : ""
                   }`}
                 >
-                  <Icone size={15} className={e === atual ? "text-accent" : "text-foreground-muted"} />
+                  <Icone size={15} className={e === atual ? "text-accent-texto" : "text-foreground-muted"} />
                   <span className="flex-1 truncate">{rotulos[e]}</span>
-                  {e === atual && <Check size={14} className="text-accent shrink-0" />}
+                  {e === atual && <Check size={14} className="text-accent-texto shrink-0" />}
                 </button>
               );
             })}

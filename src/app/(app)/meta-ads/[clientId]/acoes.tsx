@@ -199,7 +199,7 @@ export function TrocarPraPix({
         type="button"
         onClick={trocar}
         disabled={pendente}
-        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline disabled:opacity-60"
+        className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-accent-texto hover:underline disabled:opacity-60"
       >
         <QrCode size={12} /> {pendente ? "Trocando…" : "É Pix? Trocar"}
       </button>

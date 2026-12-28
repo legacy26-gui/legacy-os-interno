@@ -107,7 +107,7 @@ export function Verba({
               }}
               // Alvo de 44px mesmo num ícone pequeno: esta tela é usada no
               // telefone, e errar o clique aqui abre a linha errada.
-              className="inline-flex items-center justify-center w-11 h-11 -my-3 text-foreground-muted hover:text-accent"
+              className="inline-flex items-center justify-center w-11 h-11 -my-3 text-foreground-muted hover:text-accent-texto"
               aria-label={`Mudar a verba de ${nivel}`}
             >
               <Pencil size={13} />

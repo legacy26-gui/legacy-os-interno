@@ -34,7 +34,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2 flex-wrap">
         <h2 className="text-xl font-bold mr-2">📊 Relatório do relacionamento</h2>
-        {per.map(([k, r]) => <Link key={k} href={`/relacionamento/relatorios?p=${k}`} className={`px-3 py-1.5 rounded-xl text-sm font-semibold border ${(p ?? "semana") === k ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>{r}</Link>)}
+        {per.map(([k, r]) => <Link key={k} href={`/relacionamento/relatorios?p=${k}`} className={`px-3 py-1.5 rounded-xl text-sm font-semibold border ${(p ?? "semana") === k ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>{r}</Link>)}
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {cards.map(([e, r, v]) => <div key={r} className="rounded-2xl border border-border bg-surface p-4"><p className="text-xl">{e}</p><p className="text-3xl font-bold tabular-nums">{v}</p><p className="text-xs text-foreground-muted">{r}</p></div>)}

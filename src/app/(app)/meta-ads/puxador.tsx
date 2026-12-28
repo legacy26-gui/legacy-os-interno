@@ -311,7 +311,7 @@ function Acao({
       className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-sm text-left whitespace-nowrap
         disabled:opacity-60 ${
           destaque
-            ? "font-medium text-accent hover:bg-accent/10"
+            ? "font-medium text-accent-texto hover:bg-accent/10"
             : "text-foreground-muted hover:text-foreground hover:bg-surface-muted"
         }`}
     >

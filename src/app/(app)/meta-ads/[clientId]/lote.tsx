@@ -389,7 +389,7 @@ export function AbasDoNivel({
             }
             className={`px-4 py-2.5 rounded-t-xl text-sm font-semibold border border-b-0 -mb-px transition-colors ${
               acesa
-                ? "bg-surface text-accent border-border"
+                ? "bg-surface text-accent-texto border-border"
                 : "bg-transparent text-foreground-muted border-transparent hover:bg-surface-muted"
             }`}
           >

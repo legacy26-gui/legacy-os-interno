@@ -47,7 +47,7 @@ export function EstoqueBalao({ clientId, loja }: { clientId: string; loja: strin
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-border">
           <div className="min-w-0">
             <h2 className="font-semibold flex items-center gap-2 truncate">
-              <Car size={17} className="text-accent shrink-0" /> Estoque — {loja}
+              <Car size={17} className="text-accent-texto shrink-0" /> Estoque — {loja}
             </h2>
             <p className="text-xs text-foreground-muted mt-0.5">Escolha o carro e aperte “Anunciar agora”: o rascunho nasce pausado na Meta.</p>
           </div>

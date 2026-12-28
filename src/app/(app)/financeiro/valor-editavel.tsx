@@ -36,7 +36,7 @@ export function ValorEditavel({ revenueId, value, className = "" }: { revenueId:
             setEditando(true);
           }}
           title="Corrigir o valor (o cliente pagou a menos ou a mais)"
-          className="p-0.5 rounded text-foreground-muted/60 hover:text-accent"
+          className="p-0.5 rounded text-foreground-muted/60 hover:text-accent-texto"
         >
           <Pencil size={12} />
         </button>

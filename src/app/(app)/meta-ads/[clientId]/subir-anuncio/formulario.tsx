@@ -432,7 +432,7 @@ export function Formulario({
             </ul>
           )}
           {resultado.linkDoGerenciador && (
-            <a href={resultado.linkDoGerenciador} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 self-start px-3.5 py-2 bg-accent text-white rounded-lg text-sm font-medium">
+            <a href={resultado.linkDoGerenciador} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 self-start px-3.5 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-medium">
               Abrir no Gerenciador <ExternalLink size={14} />
             </a>
           )}
@@ -570,7 +570,7 @@ export function Formulario({
           <div className="text-sm">
             <p>Ok: é um anúncio de {base.formato === "carrossel" ? "carrossel" : "foto"}. Dá pra duplicar.</p>
             {base.legenda && (
-              <button type="button" onClick={() => setDoBaseAberto((v) => !v)} className="text-accent underline underline-offset-2 mt-1">
+              <button type="button" onClick={() => setDoBaseAberto((v) => !v)} className="text-accent-texto underline underline-offset-2 mt-1">
                 {doBaseAberto ? "Esconder" : "Ver"} a legenda dele (é de outro carro)
               </button>
             )}
@@ -581,7 +581,7 @@ export function Formulario({
 
       {editandoMolde && (
         <div className="flex items-center gap-3 flex-wrap -mt-2">
-          <button type="button" disabled={salvandoMolde || !conjuntoId || !baseId || !!base.erro} onClick={() => void guardarMolde()} className="px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-50">
+          <button type="button" disabled={salvandoMolde || !conjuntoId || !baseId || !!base.erro} onClick={() => void guardarMolde()} className="px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50">
             {salvandoMolde ? "Salvando…" : "Salvar como molde da loja"}
           </button>
           <span className="text-xs text-foreground-muted">Usa o conjunto, o anúncio-base, o orçamento e a cidade escolhidos acima.</span>
@@ -622,7 +622,7 @@ export function Formulario({
           <span className="text-xs text-foreground-muted">
             Já vem o do anúncio base (site ou WhatsApp). Só mude se quiser levar pra outro lugar.
             {carro && carro.url !== link && (
-              <> <button type="button" className="text-accent underline underline-offset-2" onClick={() => setLink(carro.url)}>Usar a página deste carro no site</button></>
+              <> <button type="button" className="text-accent-texto underline underline-offset-2" onClick={() => setLink(carro.url)}>Usar a página deste carro no site</button></>
             )}
           </span>
         </label>
@@ -719,7 +719,7 @@ export function Formulario({
         {resultado && !resultado.ok && resultado.avisos && resultado.avisos.length > 0 && (
           <ul className="text-sm list-disc pl-5">{resultado.avisos.map((a, i) => <li key={i}>{a.texto}</li>)}</ul>
         )}
-        <button type="button" disabled={!podeSubir} onClick={() => void subir()} className="self-start inline-flex items-center gap-2 px-4 py-2.5 bg-accent text-white rounded-lg text-sm font-medium disabled:opacity-50">
+        <button type="button" disabled={!podeSubir} onClick={() => void subir()} className="self-start inline-flex items-center gap-2 px-4 py-2.5 bg-accent text-accent-foreground rounded-lg text-sm font-medium disabled:opacity-50">
           {enviando ? <><Loader2 size={15} className="animate-spin" /> {enviando}</> : "Subir como rascunho"}
         </button>
       </section>

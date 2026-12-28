@@ -91,7 +91,7 @@ export function CartaoDaAcao({ acao }: { acao: AcaoSugerida }) {
   return (
     <div className="rounded-xl border border-border-forte bg-surface-muted px-3.5 py-3 flex flex-col gap-2.5">
       <div className="flex items-start gap-2">
-        <Icone size={15} className="text-accent shrink-0 mt-0.5" />
+        <Icone size={15} className="text-accent-texto shrink-0 mt-0.5" />
         <div className="flex flex-col gap-0.5 min-w-0">
           <p className="text-sm font-medium">
             {ehPausar
@@ -129,7 +129,7 @@ export function CartaoDaAcao({ acao }: { acao: AcaoSugerida }) {
             disabled:opacity-50 ${
               confirmar
                 ? "bg-amber-600 text-white hover:opacity-90"
-                : "bg-accent text-white hover:opacity-90"
+                : "bg-accent text-accent-foreground hover:opacity-90"
             }`}
         >
           <Check size={13} />

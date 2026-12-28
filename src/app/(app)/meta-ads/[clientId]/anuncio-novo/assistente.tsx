@@ -417,7 +417,7 @@ export function Assistente(props: {
                   disabled={!pode}
                   onClick={() => setPasso(i)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                    atual ? "bg-accent text-white" : feito ? "bg-accent/15 text-accent" : "bg-surface-muted text-foreground-muted"
+                    atual ? "bg-accent text-accent-foreground" : feito ? "bg-accent/15 text-accent-texto" : "bg-surface-muted text-foreground-muted"
                   }`}
                 >
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${atual ? "bg-white/25" : feito ? "bg-accent/20" : "bg-border"}`}>
@@ -471,7 +471,7 @@ export function Assistente(props: {
                         <span className="text-xs font-medium text-foreground-muted">Objetivo</span>
                         <div className="flex gap-2">
                           {(["leads", "engajamento"] as const).map((o) => (
-                            <button key={o} type="button" onClick={() => setObjetivo(o)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${objetivo === o ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>
+                            <button key={o} type="button" onClick={() => setObjetivo(o)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${objetivo === o ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>
                               {o === "leads" ? "Leads (WhatsApp)" : "Engajamento"}
                             </button>
                           ))}
@@ -480,8 +480,8 @@ export function Assistente(props: {
                       <div className="sm:col-span-2 flex flex-col gap-1">
                         <span className="text-xs font-medium text-foreground-muted">Orçamento</span>
                         <div className="flex gap-2 flex-wrap items-center">
-                          <button type="button" onClick={() => { setOrcNaCampanha(false); setNomeCampanha((n) => n.replace("[CBO]", "[ABO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${!orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>No conjunto</button>
-                          <button type="button" onClick={() => { setOrcNaCampanha(true); setNomeCampanha((n) => n.replace("[ABO]", "[CBO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${orcNaCampanha ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>Na campanha (CBO)</button>
+                          <button type="button" onClick={() => { setOrcNaCampanha(false); setNomeCampanha((n) => n.replace("[CBO]", "[ABO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${!orcNaCampanha ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>No conjunto</button>
+                          <button type="button" onClick={() => { setOrcNaCampanha(true); setNomeCampanha((n) => n.replace("[ABO]", "[CBO]")); }} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${orcNaCampanha ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>Na campanha (CBO)</button>
                           {orcNaCampanha && (
                             <label className="flex items-center gap-2 text-sm">R$ <input className={`${campo} w-24`} inputMode="decimal" value={verbaCampanha} onChange={(e) => setVerbaCampanha(e.target.value)} /> por dia</label>
                           )}
@@ -496,7 +496,7 @@ export function Assistente(props: {
                 <span className="text-xs font-semibold uppercase tracking-wide text-foreground-muted">Quantos carros?</span>
                 <div className="flex gap-2">
                   {([false, true] as const).map((v) => (
-                    <button key={String(v)} type="button" onClick={() => { setVarios(v); setAdsetId(NOVO); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-white border-accent" : "border-border"}`}>
+                    <button key={String(v)} type="button" onClick={() => { setVarios(v); setAdsetId(NOVO); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>
                       {v ? "Vários carros" : "Um carro"}
                     </button>
                   ))}
@@ -539,7 +539,7 @@ export function Assistente(props: {
                     <span className="text-xs font-medium text-foreground-muted">Público</span>
                     <div className="flex gap-2">
                       {(["todos", "homens", "mulheres"] as const).map((g) => (
-                        <button key={g} type="button" onClick={() => setGenero(g)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${genero === g ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>
+                        <button key={g} type="button" onClick={() => setGenero(g)} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${genero === g ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>
                           {g[0].toUpperCase() + g.slice(1)}
                         </button>
                       ))}
@@ -555,7 +555,7 @@ export function Assistente(props: {
               <Titulo n={3} texto={varios ? "Quais carros?" : "Qual carro?"} ajuda={varios ? "Cada carro ganha o seu conjunto e o seu anúncio, todos na mesma campanha. Nome + fotos (feed 1:1 e stories 9:16) de cada um." : "Escolha do estoque do site ou escreva o nome."} />
               <div className="flex gap-2">
                 {([false, true] as const).map((v) => (
-                  <button key={String(v)} type="button" onClick={() => { setVarios(v); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-white border-accent" : "border-border"}`}>
+                  <button key={String(v)} type="button" onClick={() => { setVarios(v); if (v && lote.length === 0) setLote([novoCarro(nome, dados)]); }} className={`px-4 py-2 rounded-lg border text-sm font-semibold ${varios === v ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>
                     {v ? "Vários carros" : "Um carro"}
                   </button>
                 ))}
@@ -568,7 +568,7 @@ export function Assistente(props: {
                       {["SUV", "Sedan", "Hatch", "Picape"].filter((n) => !grupos.some((g) => g.nome === nomeDeConjunto(n))).map((n) => (
                         <button key={n} type="button" onClick={() => setGrupos((l) => [...l, novoGrupo(n)])} className="text-xs px-2.5 py-1 rounded-full border border-border bg-surface hover:border-accent">+ {n}</button>
                       ))}
-                      <button type="button" onClick={() => setGrupos((l) => [...l, novoGrupo()])} className="text-xs px-2.5 py-1 rounded-full border border-dashed border-accent/60 text-accent">+ Outro</button>
+                      <button type="button" onClick={() => setGrupos((l) => [...l, novoGrupo()])} className="text-xs px-2.5 py-1 rounded-full border border-dashed border-accent/60 text-accent-texto">+ Outro</button>
                     </div>
                   </div>
                   {grupos.map((g) => (
@@ -603,7 +603,7 @@ export function Assistente(props: {
                     return (
                       <div key={c.id} className="rounded-xl border border-border p-3 flex flex-col gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-full bg-accent/15 text-accent text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                          <span className="w-6 h-6 rounded-full bg-accent/15 text-accent-texto text-xs font-bold flex items-center justify-center shrink-0">{i + 1}</span>
                           <input className={campo} value={c.nome} maxLength={120} placeholder="Nome do carro (vira o nome do conjunto)" onChange={(e) => mudarCarro(c.id, { nome: e.target.value })} />
                           {props.estoque.length > 0 && (
                             <select className={`${campo} max-w-[180px]`} value="" onChange={(e) => { const x = props.estoque.find((k) => k.id === e.target.value); if (x) mudarCarro(c.id, { nome: x.titulo, dados: descrever(x) }); }}>
@@ -628,7 +628,7 @@ export function Assistente(props: {
                         {a.prontas.length > 2 && (
                           <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 flex items-center gap-2 flex-wrap text-sm">
                             <span>{a.prontas.length} fotos aqui viram <strong>um carrossel só</strong>. São carros diferentes?</span>
-                            <button type="button" onClick={() => separarEmAnuncios(c)} className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-semibold">
+                            <button type="button" onClick={() => separarEmAnuncios(c)} className="px-3 py-1.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold">
                               Separar: um anúncio por carro (mesmo conjunto)
                             </button>
                           </div>
@@ -659,7 +659,7 @@ export function Assistente(props: {
                       </div>
                     );
                   })}
-                  <button type="button" onClick={() => setLote((l) => [...l, novoCarro()])} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-dashed border-accent/60 text-accent text-sm font-semibold hover:bg-accent/5">
+                  <button type="button" onClick={() => setLote((l) => [...l, novoCarro()])} className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-dashed border-accent/60 text-accent-texto text-sm font-semibold hover:bg-accent/5">
                     ➕ Adicionar carro
                   </button>
 
@@ -667,10 +667,10 @@ export function Assistente(props: {
                   <div className="mt-4 pt-4 border-t-2 border-dashed border-border flex flex-col gap-3">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
-                        <p className="font-semibold flex items-center gap-2"><ImagePlus size={17} className="text-accent" /> Banco de fotos</p>
+                        <p className="font-semibold flex items-center gap-2"><ImagePlus size={17} className="text-accent-texto" /> Banco de fotos</p>
                         <p className="text-xs text-foreground-muted">Sobe todas as artes de uma vez e escolhe pra qual carro vai cada uma. Dica: com o nome do carro no arquivo (&quot;s10 feed.jpg&quot;, &quot;s10 stories.jpg&quot;) eu encaixo sozinho.</p>
                       </div>
-                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold cursor-pointer">
+                      <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold cursor-pointer">
                         <ImagePlus size={16} /> Subir várias
                         <input type="file" accept="image/jpeg,image/png" multiple hidden onChange={(e) => void subirNoBanco(e.target.files)} />
                       </label>
@@ -765,7 +765,7 @@ export function Assistente(props: {
             <>
               <Titulo n={4} texto="Fotos ou vídeo" ajuda="Arte do feed (1:1) + arte dos stories (9:16): manda as duas juntas que eu encaixo cada uma no lugar. Ou várias fotos (carrossel), ou um vídeo." />
               <div className="flex gap-2 flex-wrap">
-                <button type="button" onClick={() => entrada.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold">
+                <button type="button" onClick={() => entrada.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold">
                   <ImagePlus size={16} /> Escolher fotos
                 </button>
                 <button type="button" onClick={() => entradaVideo.current?.click()} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border text-sm font-semibold">
@@ -800,8 +800,8 @@ export function Assistente(props: {
               {prontas.length === 2 && (
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm text-foreground-muted">Duas fotos:</span>
-                  <button type="button" onClick={() => setDuasComo("posicao")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${feedEStories ? "bg-accent text-white border-accent" : "border-border"}`}>Feed + Stories</button>
-                  <button type="button" onClick={() => setDuasComo("carrossel")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${!feedEStories ? "bg-accent text-white border-accent" : "border-border"}`}>Carrossel</button>
+                  <button type="button" onClick={() => setDuasComo("posicao")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${feedEStories ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Feed + Stories</button>
+                  <button type="button" onClick={() => setDuasComo("carrossel")} className={`px-3 py-1.5 rounded-lg border text-sm font-semibold ${!feedEStories ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Carrossel</button>
                   {feedEStories && <button type="button" onClick={() => setTrocado((t) => !t)} className="px-3 py-1.5 rounded-lg border border-border text-sm">⇄ trocar qual é qual</button>}
                 </div>
               )}
@@ -835,7 +835,7 @@ export function Assistente(props: {
           {passo === 5 && varios && (
             <>
               <Titulo n={6} texto="Legendas" ajuda="A IA escreve uma pra cada carro; você ajusta." />
-              <button type="button" onClick={() => void legendasDoLote()} disabled={gerandoLote} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
+              <button type="button" onClick={() => void legendasDoLote()} disabled={gerandoLote} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-60">
                 {gerandoLote ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} Escrever as que faltam com a IA
               </button>
               {lote.map((c, i) => (
@@ -850,7 +850,7 @@ export function Assistente(props: {
           {passo === 5 && !varios && (
             <>
               <Titulo n={6} texto="Legenda" ajuda="A IA escreve com os dados do carro; você ajusta." />
-              <button type="button" onClick={() => void escreverLegenda()} disabled={gerando} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-60">
+              <button type="button" onClick={() => void escreverLegenda()} disabled={gerando} className="self-start inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-60">
                 {gerando ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />} {legenda ? "Escrever de novo" : "Escrever com a IA"}
               </button>
               {erroLegenda && <p className="text-sm text-red-500">{erroLegenda}</p>}
@@ -883,7 +883,7 @@ export function Assistente(props: {
                         <span className="text-xs text-foreground-muted"> → {c.grupo.startsWith("existe:") ? conjuntosDaCampanha.find((x) => `existe:${x.id}` === c.grupo)?.nome ?? "conjunto existente" : grupos.find((g) => g.chave === c.grupo)?.nome || (conjuntoExistente ? conjuntoExistente.nome : "conjunto próprio")}</span>
                         {c.msg && <span className={`block text-xs ${c.estado === "erro" ? "text-red-500" : "text-amber-600 dark:text-amber-400"}`}>{c.msg}</span>}
                       </span>
-                      {c.estado === "criando" && <Loader2 size={16} className="animate-spin text-accent" />}
+                      {c.estado === "criando" && <Loader2 size={16} className="animate-spin text-accent-texto" />}
                       {c.estado === "ok" && (c.link ? <a href={c.link} target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 font-semibold text-xs inline-flex items-center gap-1"><Check size={14} /> Criado <ExternalLink size={12} /></a> : <Check size={16} className="text-emerald-500" />)}
                       {c.estado === "erro" && <TriangleAlert size={16} className="text-red-500" />}
                     </div>
@@ -912,7 +912,7 @@ export function Assistente(props: {
                   {resultado.avisos?.map((a) => <p key={a} className="text-sm text-amber-600 dark:text-amber-400">{a}</p>)}
                   <div className="flex gap-2 flex-wrap">
                     {resultado.link && (
-                      <a href={resultado.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-white text-sm font-semibold">
+                      <a href={resultado.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-sm font-semibold">
                         Abrir no Gerenciador <ExternalLink size={14} />
                       </a>
                     )}
@@ -940,7 +940,7 @@ export function Assistente(props: {
                   setPasso((p) => p + 1);
                 }}
                 disabled={!podeAvancar}
-                className="inline-flex items-center gap-1 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-40"
+                className="inline-flex items-center gap-1 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-40"
               >
                 Continuar <ChevronRight size={16} />
               </button>
@@ -1007,7 +1007,7 @@ function descrever(c: Carro): string {
 function Titulo({ n, texto, ajuda }: { n: number; texto: string; ajuda: string }) {
   return (
     <div>
-      <h2 className="text-lg font-semibold"><span className="text-accent">{n}.</span> {texto}</h2>
+      <h2 className="text-lg font-semibold"><span className="text-accent-texto">{n}.</span> {texto}</h2>
       <p className="text-sm text-foreground-muted">{ajuda}</p>
     </div>
   );
@@ -1042,12 +1042,12 @@ export function EscolherCidade({ clientId, cidade, raio, mudar }: { clientId: st
     <div className="flex flex-col gap-2">
       {cidade && (
         <div className="flex items-center gap-2 flex-wrap rounded-xl border border-accent/40 bg-accent/5 p-3">
-          <MapPin size={16} className="text-accent" />
+          <MapPin size={16} className="text-accent-texto" />
           <span className="font-semibold">{cidade.nome}</span>
           {!ehCidade && <span className="text-xs text-foreground-muted">{cidade.chave.startsWith("pais:") ? "país inteiro" : "estado inteiro"}</span>}
           <div className={`gap-1 flex-wrap ml-auto ${ehCidade ? "flex" : "hidden"}`}>
             {RAIOS.map((r) => (
-              <button key={r} type="button" onClick={() => mudar(cidade, r)} className={`text-xs px-2.5 py-1 rounded-full border ${raio === r ? "bg-accent text-white border-accent" : "border-border"}`}>
+              <button key={r} type="button" onClick={() => mudar(cidade, r)} className={`text-xs px-2.5 py-1 rounded-full border ${raio === r ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>
                 +{r} km
               </button>
             ))}
@@ -1186,7 +1186,7 @@ export function PassoLoja({ clientId, loja, contas, config, raioPadrao, salvo }:
         <EscolherCidade clientId={clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} />
       </div>
       {erro && <p className="text-sm text-red-500">{erro}</p>}
-      <button type="button" onClick={() => void salvar()} disabled={salvando || !contaId || !paginaId} className="self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-40">
+      <button type="button" onClick={() => void salvar()} disabled={salvando || !contaId || !paginaId} className="self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-40">
         {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar e continuar
       </button>
     </>

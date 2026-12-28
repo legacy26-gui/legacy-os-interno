@@ -70,7 +70,7 @@ export function FormularioDoMolde({ inicial }: { inicial: MoldeNaTela }) {
       </label>
       <p className="text-xs text-foreground-muted">Sempre: tudo nasce pausado, &quot;alcançar mais pessoas&quot; (Advantage+) desligado, aprimoramentos automáticos desligados.</p>
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => void salvar()} disabled={salvando} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-white text-sm font-semibold disabled:opacity-50">
+        <button type="button" onClick={() => void salvar()} disabled={salvando} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50">
           {salvando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Salvar molde
         </button>
         {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}`}>{msg.texto}</span>}
@@ -81,7 +81,7 @@ export function FormularioDoMolde({ inicial }: { inicial: MoldeNaTela }) {
 
 function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${ativo ? "bg-accent text-white border-accent" : "border-border hover:bg-surface-muted"}`}>
+    <button type="button" onClick={onClick} className={`px-3.5 py-2 rounded-lg border text-sm font-medium ${ativo ? "bg-accent text-accent-foreground border-accent" : "border-border hover:bg-surface-muted"}`}>
       {children}
     </button>
   );

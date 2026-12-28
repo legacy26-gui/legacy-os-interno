@@ -423,7 +423,7 @@ function Teste({ conectado }: { conectado: boolean }) {
           onClick={() =>
             comecar(async () => setEstado(await mandarTesteNoWhatsapp(destino)))
           }
-          className="inline-flex items-center gap-2 min-h-11 px-4 rounded-lg bg-accent text-white
+          className="inline-flex items-center gap-2 min-h-11 px-4 rounded-lg bg-accent text-accent-foreground
             text-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
           <Send size={15} /> {pendente ? "Mandando…" : "Mandar"}

@@ -39,7 +39,7 @@ export default async function ConferirEscritaPage() {
 
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <KeyRound size={20} className="text-accent" /> A chave de escrita da Meta
+          <KeyRound size={20} className="text-accent-texto" /> A chave de escrita da Meta
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           O que o token configurado no sistema alcança hoje. Esta tela pergunta à Meta na hora e

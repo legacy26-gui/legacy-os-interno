@@ -110,7 +110,7 @@ export function Legenda({
           <button
             type="button"
             onClick={abrir}
-            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs text-foreground-muted hover:text-accent"
+            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs text-foreground-muted hover:text-accent-texto"
           >
             <Pencil size={12} />{" "}
             {mostrado ? "Ver e editar o texto" : "Escrever o texto"}
@@ -126,7 +126,7 @@ export function Legenda({
           <button
             type="button"
             onClick={() => setEspiando((v) => !v)}
-            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs text-foreground-muted hover:text-accent"
+            className="inline-flex items-center gap-1.5 min-h-11 -my-2 text-xs text-foreground-muted hover:text-accent-texto"
           >
             <Pencil size={12} /> {espiando ? "Esconder o texto" : "Ver o texto"}
           </button>
@@ -248,7 +248,7 @@ export function Legenda({
             type="button"
             onClick={() => salvar(false)}
             disabled={pendente}
-            className="px-4 min-h-11 rounded-lg bg-accent text-white text-sm font-medium hover:opacity-90 disabled:opacity-50"
+            className="px-4 min-h-11 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
           >
             {pendente ? "Mandando pra Meta…" : "Salvar na Meta"}
           </button>

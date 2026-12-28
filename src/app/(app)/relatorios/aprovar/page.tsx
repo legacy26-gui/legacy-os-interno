@@ -44,7 +44,7 @@ export default async function AprovarRelatoriosPage() {
   const user = await requireModuleAccess("gestao-contas");
   // Mesma régua da ação que decide: quem não enxerga a casa inteira não tem
   // como saber se R$ 18 por lead é ruim nesta loja ou normal nela.
-  if (!veTodaACarteira(user)) redirect("/dashboard?erro=acesso-negado");
+  if (!veTodaACarteira(user)) redirect("/hoje?erro=acesso-negado");
 
   const [pendentes, decididos] = await Promise.all([
     prisma.relatorioParaAprovar.findMany({
@@ -82,7 +82,7 @@ export default async function AprovarRelatoriosPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <CheckCheck size={19} className="text-accent" /> Relatórios para
+          <CheckCheck size={19} className="text-accent-texto" /> Relatórios para
           aprovar
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
@@ -113,7 +113,7 @@ export default async function AprovarRelatoriosPage() {
                   <div>
                     <Link
                       href={`/meta-ads/${p.client.id}`}
-                      className="font-semibold hover:text-accent hover:underline"
+                      className="font-semibold hover:text-accent-texto hover:underline"
                     >
                       {p.client.companyName}
                     </Link>

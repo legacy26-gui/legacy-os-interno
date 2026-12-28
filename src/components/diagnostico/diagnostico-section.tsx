@@ -43,7 +43,7 @@ export async function DiagnosticoSection({
     <div className="rounded-2xl border border-border bg-surface p-5 flex flex-col gap-4">
       <div>
         <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Sparkles size={15} className="text-accent" /> {titulo}
+          <Sparkles size={15} className="text-accent-texto" /> {titulo}
         </h2>
         <p className="text-xs text-foreground-muted mt-0.5">
           {subtitulo ??

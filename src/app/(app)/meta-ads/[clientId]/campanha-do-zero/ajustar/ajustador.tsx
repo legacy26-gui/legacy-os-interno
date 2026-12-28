@@ -87,7 +87,7 @@ export function Ajustador(p: { clientId: string; contas: { id: string; nome: str
         {msg.ok && <p className="text-sm text-emerald-600 dark:text-emerald-400">{msg.ok}</p>}
         {msg.erro && <p className="text-sm text-red-500">{msg.erro}</p>}
         {camp && (
-          <a href={`https://adsmanager.facebook.com/adsmanager/manage/ads?act=${camp.contaMeta.replace(/^act_/, "")}&selected_campaign_ids=${camp.id}`} target="_blank" rel="noreferrer" className="text-xs text-accent inline-flex items-center gap-1 w-fit">
+          <a href={`https://adsmanager.facebook.com/adsmanager/manage/ads?act=${camp.contaMeta.replace(/^act_/, "")}&selected_campaign_ids=${camp.id}`} target="_blank" rel="noreferrer" className="text-xs text-accent-texto inline-flex items-center gap-1 w-fit">
             Abrir no Gerenciador <ExternalLink size={12} />
           </a>
         )}

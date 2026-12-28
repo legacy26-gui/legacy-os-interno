@@ -132,7 +132,7 @@ function TelaCampanha(p: { clientId: string; loja: string; molde: Molde; campanh
           </div>
           <label className="flex flex-col gap-1 text-sm font-semibold">Nome da campanha<input className={campo} value={nome} onChange={(e) => { setNome(e.target.value); setNomeMexido(true); }} /></label>
           {erro && <p className="text-sm text-red-500 flex gap-1.5"><TriangleAlert size={16} className="shrink-0 mt-0.5" />{erro}</p>}
-          <button type="button" disabled={ocupado} onClick={criar} className="self-start px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-50 inline-flex items-center gap-2">{ocupado ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Criar campanha (pausada) e seguir</button>
+          <button type="button" disabled={ocupado} onClick={criar} className="self-start px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-50 inline-flex items-center gap-2">{ocupado ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Criar campanha (pausada) e seguir</button>
         </div>
       )}
     </Caixa>
@@ -182,7 +182,7 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
             <span className="text-[11px] text-foreground-muted shrink-0">{c.orcamentoCents ? `${reais(c.orcamentoCents)}/dia` : ""}</span>
           </div>
         ))}
-        <button type="button" disabled={p.conjuntos.length === 0} onClick={p.seguir} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40">Seguir pros anúncios →</button>
+        <button type="button" disabled={p.conjuntos.length === 0} onClick={p.seguir} className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-40">Seguir pros anúncios →</button>
       </Caixa>
       <Caixa titulo="+ Novo conjunto" ajuda={p.conjuntos.length ? "Duplica um conjunto que já roda nesta campanha (mesmo WhatsApp e otimização) com o nome, a verba, o público e a cidade daqui." : "Campanha sem conjunto: este nasce do zero, pelo molde."}>
         <label className="flex flex-col gap-1 text-sm font-semibold">Nome<input className={campo} value={nome} placeholder="Ex.: SUV, Sedan, Hilux…" onChange={(e) => setNome(e.target.value)} /><span className="text-xs font-normal text-foreground-muted">Vira “{nome.trim() ? (nome.trim().startsWith("[") ? nome.trim() : nomeDeConjunto(nome.trim())) : "[Conj] [SUV]"}”</span></label>
@@ -196,7 +196,7 @@ function TelaConjuntos(p: { clientId: string; molde: Molde; cidadePadrao: Local 
         </div>
         <div><p className="text-sm font-semibold mb-1">Onde mostrar</p><EscolherCidade clientId={p.clientId} cidade={cidade} raio={raio} mudar={(c, r) => { setCidade(c); setRaio(r); }} /></div>
         {erro && <p className="text-sm text-red-500 flex gap-1.5"><TriangleAlert size={16} className="shrink-0 mt-0.5" />{erro}</p>}
-        <button type="button" disabled={ocupado} onClick={criar} className="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">{ocupado ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Criar conjunto (pausado)</button>
+        <button type="button" disabled={ocupado} onClick={criar} className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2">{ocupado ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />} Criar conjunto (pausado)</button>
       </Caixa>
     </div>
   );
@@ -336,7 +336,7 @@ function TelaAnuncios({ clientId, contaMeta, conjuntos }: { clientId: string; co
         <label className="flex flex-col gap-1 text-sm font-semibold">Informação extra pra IA (opcional)<textarea rows={2} className={campo} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Ex.: Torra Torra — preços abaixo da FIPE, só este mês" /><span className="text-xs font-normal text-foreground-muted">Escreva o título de cada anúncio: a IA gera a legenda a partir dele + os dados da loja.</span></label>
         {anuncios.length > 0 && (
           <div className="flex flex-wrap gap-2 items-center">
-            <button type="button" disabled={semLegenda.length === 0 || escrevendo.size > 0} onClick={() => void escrever(semLegenda)} className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-semibold disabled:opacity-40 inline-flex items-center gap-2 text-sm">
+            <button type="button" disabled={semLegenda.length === 0 || escrevendo.size > 0} onClick={() => void escrever(semLegenda)} className="px-4 py-2.5 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-40 inline-flex items-center gap-2 text-sm">
               {escrevendo.size > 0 ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {escrevendo.size > 0 ? `IA escrevendo… (${escrevendo.size})` : semLegenda.length ? `Escrever ${semLegenda.length} legenda(s) com IA` : "Legendas escritas ✓"}
             </button>
             {conjuntos.length > 1 && (
@@ -352,7 +352,7 @@ function TelaAnuncios({ clientId, contaMeta, conjuntos }: { clientId: string; co
         <div className="sticky top-2 z-30 rounded-2xl border border-border bg-surface/95 backdrop-blur p-3 flex flex-col sm:flex-row sm:items-center gap-2 shadow-lg">
           <p className="text-xs text-foreground-muted flex-1">{porConjunto.filter((x) => x.n).map((x) => `${x.c.nome}: ${x.n}`).join(" · ") || "Nenhum anúncio com conjunto ainda"}</p>
           {falta && abertos.length > 0 && <p className="text-xs text-amber-600 dark:text-amber-400">{falta}</p>}
-          <button type="button" disabled={rodando || !!falta || abertos.length === 0} onClick={subirTodos} className="px-5 py-3 rounded-xl bg-accent text-white font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
+          <button type="button" disabled={rodando || !!falta || abertos.length === 0} onClick={subirTodos} className="px-5 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
             {rodando ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {abertos.length === 0 ? "Tudo criado ✓" : `Criar ${abertos.length} anúncio(s) pausado(s)`}
           </button>
         </div>
@@ -391,8 +391,8 @@ function TelaAnuncios({ clientId, contaMeta, conjuntos }: { clientId: string; co
                   <option value="">Qual conjunto?</option>{conjuntos.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
                 </select>
                 <textarea rows={5} className={`${campo} text-xs`} value={a.legenda} disabled={a.estado === "ok" || escrevendo.has(a.chave)} placeholder={escrevendo.has(a.chave) ? "IA escrevendo…" : a.nome.trim().length >= 2 ? "Legenda (a IA escreve do título)" : "Escreva o título primeiro — a legenda sai dele"} onChange={(e) => muda(a.chave, { legenda: e.target.value })} />
-                {a.estado !== "ok" && <button type="button" disabled={a.nome.trim().length < 2 || escrevendo.has(a.chave)} onClick={() => void escrever([a])} className="self-start text-xs font-semibold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1 disabled:opacity-40">{escrevendo.has(a.chave) ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {a.legenda.trim() ? "Reescrever com IA" : "Escrever com IA"}</button>}
-                {a.estado === "subindo" && <p className="text-xs text-accent flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
+                {a.estado !== "ok" && <button type="button" disabled={a.nome.trim().length < 2 || escrevendo.has(a.chave)} onClick={() => void escrever([a])} className="self-start text-xs font-semibold text-accent-texto inline-flex items-center gap-1 disabled:opacity-40">{escrevendo.has(a.chave) ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />} {a.legenda.trim() ? "Reescrever com IA" : "Escrever com IA"}</button>}
+                {a.estado === "subindo" && <p className="text-xs text-accent-texto flex gap-1 items-center"><Loader2 size={12} className="animate-spin" /> criando anúncio…</p>}
                 {a.estado === "ok" && <p className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex gap-1 items-center"><Check size={12} /> Criado (pausado) {a.link && <a href={a.link} target="_blank" rel="noreferrer" className="underline inline-flex items-center gap-0.5">ver <ExternalLink size={10} /></a>}</p>}
                 {a.msg && <p className={`text-xs ${a.estado === "erro" ? "text-red-500" : "text-foreground-muted"}`}>{a.msg}</p>}
               </div>

@@ -100,7 +100,7 @@ export default async function Encantamento() {
           {g.l.length === 0 ? <p className="text-sm text-foreground-muted">Nada.</p> : (
             <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-2">
               {g.l.map((d, i) => (
-                <Link key={i} href={`/relacionamento/clientes/${d.clientId}`} className={`rounded-2xl border bg-surface p-3 flex items-center gap-3 hover:shadow-md ${d.dias === 0 ? "border-fuchsia-500 bg-fuchsia-500/10" : "border-border"}`}>
+                <Link key={i} href={`/relacionamento/clientes/${d.clientId}`} className={`rounded-2xl border bg-surface p-3 flex items-center gap-3 hover:shadow-md ${d.dias === 0 ? "border-accent bg-accent/10" : "border-border"}`}>
                   <span className="text-2xl">{d.emoji}</span>
                   <div className="min-w-0 flex-1"><p className="font-semibold truncate">{d.loja}</p><p className="text-xs text-foreground-muted truncate">{d.tipo}{d.anos ? ` · ${d.anos} ano(s)` : ""}</p></div>
                   <div className="text-right shrink-0"><p className="text-sm font-bold">{d.dia.toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" })}</p><p className="text-xs text-foreground-muted">{d.dias === 0 ? "HOJE 🎉" : `em ${d.dias}d`}</p></div>

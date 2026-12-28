@@ -85,7 +85,7 @@ export function ListaDeVinculos({
               type="button"
               onClick={vincular}
               disabled={pendente || prontas.length === 0}
-              className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium disabled:opacity-50"
+              className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-medium disabled:opacity-50"
             >
               {pendente
                 ? "Vinculando…"

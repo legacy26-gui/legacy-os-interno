@@ -379,7 +379,7 @@ export default async function ComercialDashboardPage({
           </p>
           <Link
             href="/comercial/eventos/novo"
-            className="inline-flex items-center gap-1.5 text-sm text-accent hover:underline shrink-0"
+            className="inline-flex items-center gap-1.5 text-sm text-accent-texto hover:underline shrink-0"
           >
             <Plus size={14} /> Lançar manualmente
           </Link>

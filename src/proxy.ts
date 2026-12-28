@@ -27,7 +27,7 @@ export default async function proxy(request: NextRequest) {
   }
 
   if (isAuthenticated && isPublicRoute) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/hoje", request.url));
   }
 
   // O Igor só tem a tela de Gravações: qualquer outra página (inclusive o painel) leva pra lá.
@@ -42,7 +42,7 @@ export default async function proxy(request: NextRequest) {
   const decidirNaPagina = !session?.email && !!modulo && moduleHasPersonalGrant(modulo);
 
   if (isAuthenticated && session && !decidirNaPagina && !canAccessPath(session.role, pathname, session.email)) {
-    return NextResponse.redirect(new URL("/dashboard?erro=acesso-negado", request.url));
+    return NextResponse.redirect(new URL("/hoje?erro=acesso-negado", request.url));
   }
 
   return NextResponse.next();

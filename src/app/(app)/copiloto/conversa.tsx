@@ -35,6 +35,7 @@ export function Conversa({
   provedor,
   modelo,
   compacto = false,
+  perguntaInicial = "",
 }: {
   /**
    * Só pra dizer, na tela vazia, quais lojas ele enxerga. Opcional porque a
@@ -48,9 +49,11 @@ export function Conversa({
   modelo: string;
   /** Na bolha o espaço é curto: menos texto de apoio, tudo mais junto. */
   compacto?: boolean;
+  /** Texto que já vem no campo (da busca do topo). Não é enviado sozinho. */
+  perguntaInicial?: string;
 }) {
   const [turnos, setTurnos] = useState<TurnoNaTela[]>([]);
-  const [texto, setTexto] = useState("");
+  const [texto, setTexto] = useState(perguntaInicial);
   const [erro, setErro] = useState<string | null>(null);
   const [pensando, comecar] = useTransition();
   const fim = useRef<HTMLDivElement>(null);
@@ -195,7 +198,7 @@ export function Conversa({
             disabled={pensando || !texto.trim()}
             aria-label="Perguntar"
             className="shrink-0 inline-flex items-center justify-center size-11 rounded-xl
-              bg-accent text-white hover:opacity-90 disabled:opacity-40"
+              bg-accent text-accent-foreground hover:opacity-90 disabled:opacity-40"
           >
             {pensando ? (
               <Loader2 size={17} className="animate-spin" />
@@ -232,7 +235,7 @@ function Turno({ turno }: { turno: TurnoNaTela }) {
   return (
     <div className="flex gap-2.5">
       <span className="shrink-0 size-7 rounded-full bg-accent/15 border border-accent/30 flex items-center justify-center mt-0.5">
-        <Bot size={14} className="text-accent" />
+        <Bot size={14} className="text-accent-texto" />
       </span>
       <div className="flex flex-col gap-2 max-w-[85%]">
         <div className="text-sm bg-surface border border-border rounded-2xl rounded-bl-sm px-3.5 py-2.5 whitespace-pre-wrap leading-relaxed">

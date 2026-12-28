@@ -80,8 +80,8 @@ export const LEAD_STAGE_LABELS = {
 export const LEAD_STAGE_COLORS = {
   LEAD: "bg-zinc-400",
   QUALIFICADO: "bg-sky-500",
-  REUNIAO_AGENDADA: "bg-indigo-500",
-  REUNIAO_REALIZADA: "bg-violet-500",
+  REUNIAO_AGENDADA: "bg-yellow-400",
+  REUNIAO_REALIZADA: "bg-amber-500",
   PROPOSTA: "bg-amber-500",
   NEGOCIACAO: "bg-orange-500",
   FECHADO: "bg-emerald-500",
@@ -101,7 +101,7 @@ export const LEAD_CHANNEL_LABELS = {
 export const LEAD_CHANNEL_COLORS = {
   META: "bg-blue-500/15 text-blue-400 border-blue-500/30",
   PRESENCIAL: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  REDE: "bg-violet-500/15 text-violet-400 border-violet-500/30",
+  REDE: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30",
   MESA_LOJISTA: "bg-amber-500/15 text-amber-400 border-amber-500/30",
   ORGANICO: "bg-teal-500/15 text-teal-400 border-teal-500/30",
 } as const;
@@ -110,7 +110,7 @@ export const LEAD_CHANNEL_COLORS = {
 export const LEAD_CHANNEL_SOLID = {
   META: "#3b82f6",
   PRESENCIAL: "#10b981",
-  REDE: "#8b5cf6",
+  REDE: "#f97316",
   MESA_LOJISTA: "#f59e0b",
   ORGANICO: "#14b8a6",
 } as const;

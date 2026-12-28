@@ -121,7 +121,7 @@ export function MarcarVendaForm({ lojas, hoje }: { lojas: LojaDaLista[]; hoje: s
         // Sem loja escolhida não dá pra enviar: barrar aqui evita a ida ao
         // servidor só pra voltar com "escolha a loja".
         disabled={enviando || !escolhida}
-        className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-medium hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        className="self-start inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-medium hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         <Plus size={15} />
         {enviando ? "Marcando..." : "Marcar venda"}

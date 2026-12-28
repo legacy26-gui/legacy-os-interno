@@ -117,7 +117,7 @@ export function BlocoMetaAds({
           {podeVincular && (
             <>
               {" "}
-              <Link href="/meta-ads/vincular" className="text-accent hover:underline">
+              <Link href="/meta-ads/vincular" className="text-accent-texto hover:underline">
                 Ver as contas disponíveis na Meta
               </Link>
               .
@@ -297,7 +297,7 @@ export function BlocoMetaAds({
               href="/meta-ads/vincular"
               className="flex items-start gap-2.5 rounded-xl border border-accent/40 bg-accent/5 px-3.5 py-3 hover:bg-accent/10 transition-colors"
             >
-              <Sparkles size={15} className="text-accent shrink-0 mt-0.5" />
+              <Sparkles size={15} className="text-accent-texto shrink-0 mt-0.5" />
               <span className="text-sm">
                 <span className="font-medium block">Não sabe o ID? Deixa comigo.</span>
                 <span className="text-xs text-foreground-muted">
@@ -338,7 +338,7 @@ export function BlocoMetaAds({
               <button
                 type="submit"
                 disabled={pendente}
-                className="px-4 py-2 bg-accent text-white rounded-lg text-sm font-medium disabled:opacity-60"
+                className="px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-medium disabled:opacity-60"
               >
                 {pendente ? "Vinculando…" : "Vincular conta"}
               </button>

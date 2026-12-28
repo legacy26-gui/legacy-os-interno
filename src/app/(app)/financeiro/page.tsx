@@ -169,7 +169,7 @@ export default async function FinanceiroPage({
             saldo >= 0 ? "border-accent/40 bg-accent/5" : "border-red-500/40 bg-red-500/10"
           }`}
         >
-          <div className={`flex items-center gap-2 mb-2 ${saldo >= 0 ? "text-accent" : "text-red-500"}`}>
+          <div className={`flex items-center gap-2 mb-2 ${saldo >= 0 ? "text-accent-texto" : "text-red-500"}`}>
             <Scale size={17} />
             <span className="text-xs font-semibold uppercase tracking-wide">Sobrou (saldo)</span>
           </div>
@@ -187,7 +187,7 @@ export default async function FinanceiroPage({
           {saldoEmCaixa === null ? (
             <>
               <p className="text-2xl font-bold text-foreground-muted">—</p>
-              <Link href="/financeiro/dfc" className="text-xs text-accent hover:underline mt-3 inline-block">
+              <Link href="/financeiro/dfc" className="text-xs text-accent-texto hover:underline mt-3 inline-block">
                 Informar saldo do banco
               </Link>
               <div><Conciliacao calculado={null} desde={null} /></div>

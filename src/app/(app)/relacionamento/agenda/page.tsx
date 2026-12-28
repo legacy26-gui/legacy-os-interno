@@ -17,7 +17,7 @@ export default async function Agenda() {
   const amanha = diaBr(new Date(agora.getTime() + 86_400_000));
   const grupos: { titulo: string; tom: string; itens: RegistroNaTela[] }[] = [
     { titulo: "⏰ Atrasados", tom: "text-red-500", itens: abertos.filter((r) => r.quando && diaBr(new Date(r.quando)) < hoje) },
-    { titulo: "☀️ Hoje", tom: "text-accent", itens: abertos.filter((r) => r.quando && diaBr(new Date(r.quando)) === hoje) },
+    { titulo: "☀️ Hoje", tom: "text-accent-texto", itens: abertos.filter((r) => r.quando && diaBr(new Date(r.quando)) === hoje) },
     { titulo: "🌙 Amanhã", tom: "", itens: abertos.filter((r) => r.quando && diaBr(new Date(r.quando)) === amanha) },
     { titulo: "🗓️ Próximos dias", tom: "", itens: abertos.filter((r) => r.quando && diaBr(new Date(r.quando)) > amanha) },
     { titulo: "📝 Sem data", tom: "", itens: abertos.filter((r) => !r.quando) },

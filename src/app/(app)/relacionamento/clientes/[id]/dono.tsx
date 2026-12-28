@@ -14,7 +14,7 @@ export function FormDono({ clientId, donoNome, donoAniversario, lojaAniversario 
         <label className="text-xs text-foreground-muted">🎂 Aniversário do dono<input type="date" className={campo} value={v.donoAniversario} onChange={(e) => setV({ ...v, donoAniversario: e.target.value })} /></label>
         <label className="text-xs text-foreground-muted">🏪 Aniversário da loja<input type="date" className={campo} value={v.lojaAniversario} onChange={(e) => setV({ ...v, lojaAniversario: e.target.value })} /></label>
       </div>
-      <button disabled={pend} className="justify-self-start px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold disabled:opacity-50">{pend ? "Salvando…" : ok ? "Salvo ✓" : "Salvar"}</button>
+      <button disabled={pend} className="justify-self-start px-4 py-2 rounded-xl bg-accent text-accent-foreground text-sm font-semibold disabled:opacity-50">{pend ? "Salvando…" : ok ? "Salvo ✓" : "Salvar"}</button>
     </form>
   );
 }

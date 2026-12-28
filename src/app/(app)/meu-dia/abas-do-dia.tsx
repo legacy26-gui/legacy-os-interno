@@ -52,7 +52,7 @@ export function AbasDoDia({ abas, inicial }: { abas: AbaDoDia[]; inicial: string
                   <span aria-hidden>{a.emoji}</span> {a.rotulo}
                 </span>
                 {tem && (
-                  <span className={`min-w-6 h-6 px-1.5 rounded-full text-xs font-bold flex items-center justify-center text-white ${a.urgente ? "bg-red-500" : "bg-accent"}`}>
+                  <span className={`min-w-6 h-6 px-1.5 rounded-full text-xs font-bold flex items-center justify-center ${a.urgente ? "bg-red-500 text-white" : "bg-accent text-accent-foreground"}`}>
                     {a.pendente}
                   </span>
                 )}

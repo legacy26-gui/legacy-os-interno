@@ -27,7 +27,7 @@ export default async function PlaybookDetailPage({ params }: { params: Promise<{
         <Voltar href="/playbooks">Playbooks</Voltar>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center flex-shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-accent/15 text-accent-texto flex items-center justify-center flex-shrink-0">
               <BookOpen size={20} />
             </div>
             <div>

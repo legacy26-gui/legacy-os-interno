@@ -60,7 +60,7 @@ export default async function AlertasPage({
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <BellRing size={20} className="text-accent" /> Alertas
+            <BellRing size={20} className="text-accent-texto" /> Alertas
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             {ativos.length === 0
@@ -184,7 +184,7 @@ function Cartao({ alerta, mostrarEmpresa }: { alerta: AlertaNaTela; mostrarEmpre
               </span>
             )}
             {alerta.novo && !alerta.silenciado && (
-              <span className={`text-[11px] font-medium ${critico ? "text-white" : "text-accent"}`}>
+              <span className={`text-[11px] font-medium ${critico ? "text-white" : "text-accent-texto"}`}>
                 novo
               </span>
             )}
@@ -210,7 +210,7 @@ function Cartao({ alerta, mostrarEmpresa }: { alerta: AlertaNaTela; mostrarEmpre
           <Link
             href={alerta.link}
             className={`text-xs font-medium px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 transition-colors ${
-              critico ? "bg-white text-red-700 hover:bg-red-50" : "bg-accent/15 text-accent hover:bg-accent/25"
+              critico ? "bg-white text-red-700 hover:bg-red-50" : "bg-accent/15 text-accent-texto hover:bg-accent/25"
             }`}
           >
             Resolver <ArrowRight size={12} />

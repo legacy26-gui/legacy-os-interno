@@ -75,7 +75,7 @@ export function GravacaoLinha({
       <div className="min-w-0">
         <p className="text-sm flex items-center gap-2 flex-wrap">
           <span className="font-semibold truncate">{g.loja}</span>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-accent/15 text-accent-texto">
             <Video size={11} />
             {g.quantidade} {g.quantidade === 1 ? "vídeo" : "vídeos"}
           </span>
@@ -104,7 +104,7 @@ export function GravacaoLinha({
               type="submit"
               title={g.gravado ? "Desmarcar gravado" : "Marcar como gravado"}
               className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg transition-colors ${
-                g.gravado ? "text-indigo-500 hover:bg-indigo-500/10" : "border border-indigo-500/50 text-indigo-500 hover:bg-indigo-500/10"
+                g.gravado ? "text-accent-texto hover:bg-accent/10" : "border border-accent/50 text-accent-texto hover:bg-accent/10"
               }`}
             >
               <Video size={14} /> {g.gravado ? "Gravado ✓" : "Gravei"}

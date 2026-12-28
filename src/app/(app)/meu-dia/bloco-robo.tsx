@@ -47,7 +47,7 @@ export function BlocoDoRobo({ oQueFez }: { oQueFez: OQueORoboFez }) {
       {feitos.length > 0 && (
         <section className="rounded-xl border border-border bg-surface px-4 py-3 flex flex-col gap-2">
           <p className="text-sm font-semibold flex items-center gap-2">
-            <Bot size={15} className="text-accent shrink-0" />
+            <Bot size={15} className="text-accent-texto shrink-0" />
             {feitos.length === 1
               ? "O robô tirou 1 anúncio do ar (hoje e ontem)"
               : `O robô tirou ${feitos.length} anúncios do ar (hoje e ontem)`}
@@ -86,7 +86,7 @@ function Linha({ acao }: { acao: AcaoDoRobo }) {
       <span className="flex flex-wrap items-baseline gap-x-1.5">
         <Link
           href={`/meta-ads/${acao.clientId}?nivel=anuncio`}
-          className="font-medium hover:text-accent"
+          className="font-medium hover:text-accent-texto"
         >
           {acao.loja}
         </Link>

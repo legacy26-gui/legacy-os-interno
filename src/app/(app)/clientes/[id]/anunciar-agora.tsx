@@ -191,7 +191,7 @@ export function AnunciarAgora({ carroId, carro, grande = false }: { carroId: str
                     <p key={i} className="text-amber-600 dark:text-amber-400">⚠️ {a}</p>
                   ))}
                   {resultado.linkDoGerenciador && (
-                    <a href={resultado.linkDoGerenciador} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent underline">
+                    <a href={resultado.linkDoGerenciador} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-accent-texto underline">
                       <ExternalLink size={13} /> Conferir e publicar no Gerenciador
                     </a>
                   )}

@@ -106,7 +106,7 @@ export default async function ClienteDetailPage({ params }: { params: Promise<{ 
     <div className="flex flex-col gap-6 max-w-5xl">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center flex-shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-accent/15 text-accent-texto flex items-center justify-center flex-shrink-0">
             <Building2 size={20} />
           </div>
           <div>

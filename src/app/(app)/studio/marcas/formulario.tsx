@@ -118,7 +118,7 @@ function LinhaDaMarca({ loja, podeEditar }: { loja: MarcaNaTela; podeEditar: boo
             <span className="text-xs uppercase tracking-wide text-foreground-muted font-medium">
               Logo
             </span>
-            <label className="inline-flex items-center gap-2 text-sm cursor-pointer text-accent hover:underline">
+            <label className="inline-flex items-center gap-2 text-sm cursor-pointer text-accent-texto hover:underline">
               <Upload size={14} />
               {loja.logoUrl ? "Trocar a logo" : "Escolher a logo"}
               <input
@@ -225,7 +225,7 @@ function LinhaDaMarca({ loja, podeEditar }: { loja: MarcaNaTela; podeEditar: boo
             <button
               type="submit"
               disabled={pendente}
-              className="self-start px-4 min-h-11 bg-accent text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
+              className="self-start px-4 min-h-11 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
             >
               {pendente ? "Guardando…" : "Guardar identidade"}
             </button>

@@ -954,18 +954,18 @@ export function FormularioDoZero(p: {
       {resumo && <p className="text-sm font-medium">{resumo}</p>}
       <div className="flex flex-wrap items-center gap-3">
         {fase !== "pronto" && (
-          <button type="button" disabled={travado || pendente} onClick={criarTudo} className="px-4 py-2.5 rounded-lg bg-accent text-white text-sm font-medium inline-flex items-center gap-2 disabled:opacity-60">
+          <button type="button" disabled={travado || pendente} onClick={criarTudo} className="px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-sm font-medium inline-flex items-center gap-2 disabled:opacity-60">
             {fase === "criando" ? <Loader2 size={15} className="animate-spin" /> : null}
             {fase === "criando" ? "Criando… (não feche a página)" : `Criar tudo pausado (${marcados.length} carros)`}
           </button>
         )}
         {linkDaCampanha && (
-          <a href={linkDaCampanha} target="_blank" rel="noreferrer" className="text-sm inline-flex items-center gap-1.5 text-accent">
+          <a href={linkDaCampanha} target="_blank" rel="noreferrer" className="text-sm inline-flex items-center gap-1.5 text-accent-texto">
             Abrir a campanha no Gerenciador <ExternalLink size={13} />
           </a>
         )}
         {linkDoAjuste && (
-          <a href={linkDoAjuste} className="text-sm inline-flex items-center gap-1.5 text-accent font-medium">
+          <a href={linkDoAjuste} className="text-sm inline-flex items-center gap-1.5 text-accent-texto font-medium">
             Ajustar esta campanha (mover carro de conjunto, nomes, orçamento)
           </a>
         )}

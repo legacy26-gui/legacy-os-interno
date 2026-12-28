@@ -67,7 +67,7 @@ export function SeletorDePeriodo({
               href={base({ periodo: a, de: undefined, ate: undefined })}
               className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
                 ativo
-                  ? "bg-accent text-white border-accent"
+                  ? "bg-accent text-accent-foreground border-accent"
                   : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
               }`}
             >
@@ -80,7 +80,7 @@ export function SeletorDePeriodo({
           onClick={() => setAberto((v) => !v)}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
             !atalhoAtivo
-              ? "bg-accent text-white border-accent"
+              ? "bg-accent text-accent-foreground border-accent"
               : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
           }`}
         >
@@ -116,7 +116,7 @@ export function SeletorDePeriodo({
           <button
             type="submit"
             disabled={!de || !ate}
-            className="px-4 py-1.5 bg-accent text-white rounded-lg text-sm font-medium disabled:opacity-50"
+            className="px-4 py-1.5 bg-accent text-accent-foreground rounded-lg text-sm font-medium disabled:opacity-50"
           >
             Ver
           </button>

@@ -97,7 +97,7 @@ export default async function ClientesPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Clientes</h1>
+          <h1 className="text-xl font-semibold">Lojas</h1>
           <p className="text-sm text-foreground-muted mt-0.5">Contas ativas e histórico da agência</p>
         </div>
         <Link
@@ -105,7 +105,7 @@ export default async function ClientesPage({
           className="inline-flex items-center gap-2 px-4 py-2 bg-accent text-accent-foreground font-medium rounded-lg text-sm hover:opacity-90 transition-opacity self-start"
         >
           <Plus size={16} />
-          Novo Cliente
+          Nova loja
         </Link>
       </div>
 
@@ -150,7 +150,7 @@ export default async function ClientesPage({
               key={s}
               href={status === s ? "/clientes" : `/clientes?status=${s}`}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                status === s ? "bg-accent text-white border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
+                status === s ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
               }`}
             >
               {CLIENT_STATUS_LABELS[s]} <span className="opacity-70">({count})</span>
@@ -204,7 +204,7 @@ export default async function ClientesPage({
                   }`}
                 >
                   <td className="px-5 py-3.5">
-                    <Link href={`/clientes/${c.id}`} className="font-medium hover:text-accent">
+                    <Link href={`/clientes/${c.id}`} className="font-medium hover:text-accent-texto">
                       {c.companyName}
                     </Link>
                   </td>

@@ -298,7 +298,7 @@ export default async function MeuDiaPage({
     <div className="flex flex-col gap-4 max-w-3xl">
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <ClipboardList size={20} className="text-accent" /> Meu Dia
+          <ClipboardList size={20} className="text-accent-texto" /> Meu Dia
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           {ehOMeu ? (
@@ -497,7 +497,7 @@ export default async function MeuDiaPage({
             <strong>{paraAprovar.length} {paraAprovar.length === 1 ? "relatório esperando" : "relatórios esperando"} aprovação</strong>
             <span className="text-foreground-muted"> — {paraAprovar.slice(0, 4).map((r) => r.client.companyName).join(", ")}{paraAprovar.length > 4 ? "…" : ""}</span>
           </span>
-          <span className="shrink-0 text-sm font-semibold text-accent">Aprovar →</span>
+          <span className="shrink-0 text-sm font-semibold text-accent-texto">Aprovar →</span>
         </Link>
       )}
       <BlocoRelatorios

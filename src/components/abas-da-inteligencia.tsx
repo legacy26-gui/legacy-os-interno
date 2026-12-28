@@ -33,7 +33,7 @@ export function AbasDaInteligencia() {
             aria-current={ativa ? "page" : undefined}
             className={`inline-flex items-center gap-2 px-3.5 min-h-10 rounded-lg text-sm font-medium border transition-colors ${
               ativa
-                ? "bg-accent text-white border-accent"
+                ? "bg-accent text-accent-foreground border-accent"
                 : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
             }`}
           >

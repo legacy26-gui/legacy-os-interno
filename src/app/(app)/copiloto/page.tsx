@@ -26,7 +26,8 @@ import { Conversa } from "./conversa";
 
 export const dynamic = "force-dynamic";
 
-export default async function CopilotoPage() {
+export default async function CopilotoPage({ searchParams }: { searchParams: Promise<{ pergunta?: string }> }) {
+  const { pergunta } = await searchParams;
   const user = await requireModuleAccess("clientes");
 
   const lojas = await prisma.client.findMany({
@@ -39,7 +40,7 @@ export default async function CopilotoPage() {
     <div className="flex flex-col gap-4 max-w-3xl">
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <Bot size={20} className="text-accent" /> Copiloto
+          <Bot size={20} className="text-accent-texto" /> Copiloto
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           Pergunte em português sobre as contas que você acompanha. Todo número
@@ -48,6 +49,9 @@ export default async function CopilotoPage() {
       </div>
 
       <Conversa
+        // Outra pergunta vinda da busca recomeça o campo com o texto novo.
+        key={pergunta ?? ""}
+        perguntaInicial={pergunta?.slice(0, 300)}
         lojas={lojas.map((l) => l.companyName)}
         temChave={aiApiKey() !== null}
         variavelDaChave={nomeDaVariavelDaChave()}

@@ -109,7 +109,7 @@ export function ChaveDeStatus({
           }`}
         >
           {pendente && (
-            <Loader2 size={10} className="animate-spin text-accent" />
+            <Loader2 size={10} className="animate-spin text-accent-texto" />
           )}
         </span>
       </button>

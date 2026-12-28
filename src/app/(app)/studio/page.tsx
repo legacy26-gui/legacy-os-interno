@@ -92,7 +92,7 @@ export default async function StudioPage() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Sparkles size={20} className="text-accent" /> Legacy Studio
+            <Sparkles size={20} className="text-accent-texto" /> Legacy Studio
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             Arte de veículo pronta em feed e Stories, com a identidade de cada loja.{" "}
@@ -108,7 +108,7 @@ export default async function StudioPage() {
           </Link>
           <Link
             href="/studio/nova"
-            className="inline-flex items-center gap-2 px-4 min-h-11 bg-accent text-white rounded-lg text-sm font-medium hover:opacity-90"
+            className="inline-flex items-center gap-2 px-4 min-h-11 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:opacity-90"
           >
             <Plus size={15} /> Nova arte
           </Link>
@@ -152,7 +152,7 @@ export default async function StudioPage() {
           </p>
           <Link
             href="/studio/nova"
-            className="mt-4 inline-flex items-center gap-2 px-4 min-h-11 bg-accent text-white rounded-lg text-sm font-medium hover:opacity-90"
+            className="mt-4 inline-flex items-center gap-2 px-4 min-h-11 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:opacity-90"
           >
             <Plus size={15} /> Criar a primeira
           </Link>

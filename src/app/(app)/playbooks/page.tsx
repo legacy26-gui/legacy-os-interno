@@ -34,7 +34,7 @@ export default async function PlaybooksPage({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <BookOpen size={20} className="text-accent" /> Playbooks
+            <BookOpen size={20} className="text-accent-texto" /> Playbooks
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             Base de consulta obrigatória — sempre que tiver dúvida, é aqui que a resposta está.
@@ -58,7 +58,7 @@ export default async function PlaybooksPage({
               key={t}
               href={tag === t ? "/playbooks" : `/playbooks?tag=${encodeURIComponent(t)}`}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                tag === t ? "bg-accent text-white border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
+                tag === t ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
               }`}
             >
               {t} <span className="opacity-70">({count})</span>

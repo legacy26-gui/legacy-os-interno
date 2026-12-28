@@ -50,7 +50,7 @@ export function ClientChecklistRow({
             <AlertCircle size={18} className="text-red-500 shrink-0" />
           )}
           <div className="min-w-0">
-            <p className="font-medium truncate group-hover:text-accent transition-colors flex items-center gap-1.5">
+            <p className="font-medium truncate group-hover:text-accent-texto transition-colors flex items-center gap-1.5">
               {companyName}
               <ExternalLink
                 size={12}

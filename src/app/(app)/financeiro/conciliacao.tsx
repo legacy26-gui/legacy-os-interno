@@ -22,7 +22,7 @@ export function Conciliacao({ calculado, desde }: { calculado: number | null; de
 
   return (
     <>
-      <button type="button" onClick={() => setAberto(true)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-accent/10 text-accent hover:bg-accent/20">
+      <button type="button" onClick={() => setAberto(true)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-accent/10 text-accent-texto hover:bg-accent/20">
         <Scale size={14} /> Conciliar com o banco
       </button>
       {aberto && (
@@ -49,7 +49,7 @@ export function Conciliacao({ calculado, desde }: { calculado: number | null; de
             {dif !== null && Math.abs(dif) < 0.01 && <p className="text-sm text-emerald-600 dark:text-emerald-400 font-semibold">Bateu certinho com o sistema. 👍</p>}
             <div className="flex flex-col gap-2">
               {dif !== null && Math.abs(dif) >= 0.01 && (
-                <button type="button" disabled={pend} onClick={() => ir("lancar")} className="px-4 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold disabled:opacity-50 text-left">
+                <button type="button" disabled={pend} onClick={() => ir("lancar")} className="px-4 py-3 rounded-xl bg-accent text-accent-foreground font-semibold disabled:opacity-50 text-left">
                   ✅ Lançar a diferença como {dif < 0 ? "“gastos não lançados”" : "“entradas não lançadas”"}
                   <span className="block text-xs font-normal opacity-85">Entra no DRE e no fluxo de hoje — o resultado do mês fica certo.</span>
                 </button>
@@ -59,7 +59,7 @@ export function Conciliacao({ calculado, desde }: { calculado: number | null; de
                 <span className="block text-xs font-normal text-foreground-muted">Regrava o saldo do banco. A diferença não entra no resultado.</span>
               </button>
             </div>
-            {msg && <p className="text-sm font-semibold text-accent">{msg}</p>}
+            {msg && <p className="text-sm font-semibold text-accent-texto">{msg}</p>}
           </div>
         </div>
       )}

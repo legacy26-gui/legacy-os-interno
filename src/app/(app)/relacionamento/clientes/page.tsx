@@ -21,7 +21,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <form className="sm:order-last sm:ml-auto"><input name="q" defaultValue={q} placeholder="🔎 Buscar loja ou cidade…" className="w-full px-4 py-3 sm:py-2 rounded-xl border border-border bg-surface text-base sm:text-sm" /></form>
         <div className="flex gap-2 overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none]">
         {filtros.map((f) => (
-          <Link key={f.rotulo} href={f.v ? `/relacionamento/clientes?faixa=${f.v}` : "/relacionamento/clientes"} className={`shrink-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-sm font-semibold border ${faixa === f.v ? "bg-accent text-white border-accent" : "border-border bg-surface"}`}>{f.rotulo}</Link>
+          <Link key={f.rotulo} href={f.v ? `/relacionamento/clientes?faixa=${f.v}` : "/relacionamento/clientes"} className={`shrink-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-sm font-semibold border ${faixa === f.v ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface"}`}>{f.rotulo}</Link>
         ))}
         </div>
       </div>

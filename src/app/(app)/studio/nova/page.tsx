@@ -25,7 +25,7 @@ export default async function NovaArtePage() {
       <div>
         <Voltar href="/studio">Legacy Studio</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2 mt-2">
-          <Sparkles size={20} className="text-accent" /> Nova arte
+          <Sparkles size={20} className="text-accent-texto" /> Nova arte
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           A foto e os dados do carro. Feed e Stories saem dos dois de uma vez.

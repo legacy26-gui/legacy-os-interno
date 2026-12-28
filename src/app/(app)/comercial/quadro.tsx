@@ -260,7 +260,7 @@ export function QuadroCrm({ leads }: { leads: LeadDoQuadro[] }) {
             type="button"
             onClick={() => setFiltro(null)}
             className={`text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${
-              filtro === null ? "bg-accent text-white border-accent" : "border-border text-foreground-muted hover:bg-surface-muted"
+              filtro === null ? "bg-accent text-accent-foreground border-accent" : "border-border text-foreground-muted hover:bg-surface-muted"
             }`}
           >
             Todos

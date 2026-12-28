@@ -96,7 +96,7 @@ export function DecidirRelatorio({
           onClick={() =>
             comecar(async () => setEstado(await aprovarRelatorio(id)))
           }
-          className="min-h-10 px-4 rounded-lg bg-accent text-white text-sm font-medium
+          className="min-h-10 px-4 rounded-lg bg-accent text-accent-foreground text-sm font-medium
             hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
         >
           <Send size={14} />

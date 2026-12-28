@@ -35,7 +35,7 @@ export default async function RankingGestoresPage() {
       <div>
         <Voltar href="/indicadores">Indicadores da Equipe</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <Trophy size={20} className="text-accent" /> Ranking de gestores
+          <Trophy size={20} className="text-accent-texto" /> Ranking de gestores
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">Performance de acompanhamento por gestor</p>
       </div>

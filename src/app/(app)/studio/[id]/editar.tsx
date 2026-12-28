@@ -175,7 +175,7 @@ export function Editar({
       <button
         type="submit"
         disabled={pendente}
-        className="self-start px-4 min-h-11 bg-accent text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
+        className="self-start px-4 min-h-11 bg-accent text-accent-foreground rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60"
       >
         {pendente ? "Salvando…" : "Salvar e mandar pra revisão"}
       </button>

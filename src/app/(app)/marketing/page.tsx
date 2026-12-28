@@ -60,7 +60,7 @@ export default async function MarketingPage() {
               <ContentStatusSelect itemId={item.id} status={item.status} />
             </div>
             {item.mediaUrl && (
-              <a href={item.mediaUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-accent flex items-center gap-1 hover:underline">
+              <a href={item.mediaUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-accent-texto flex items-center gap-1 hover:underline">
                 Ver material <ExternalLink size={11} />
               </a>
             )}

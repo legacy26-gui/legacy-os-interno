@@ -48,7 +48,7 @@ export function ArteRenovada({ clientId, dataForm }: { clientId: string; dataFor
         type="button"
         disabled={salvando}
         onClick={() => iniciar(() => void marcarArteRenovada(clientId))}
-        className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-accent/15 text-accent hover:bg-accent/25 transition-colors disabled:opacity-50"
+        className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-accent/15 text-accent-texto hover:bg-accent/25 transition-colors disabled:opacity-50"
       >
         {salvando ? <Loader2 size={13} className="animate-spin" /> : <Paintbrush size={13} />}
         Renovei a arte hoje
@@ -123,7 +123,7 @@ export function PassoComercial({
         className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${
           ehReuniao
             ? "bg-red-600 text-white hover:bg-red-700"
-            : "bg-accent text-white hover:bg-accent/90"
+            : "bg-accent text-accent-foreground hover:bg-accent/90"
         }`}
       >
         {enviando ? (

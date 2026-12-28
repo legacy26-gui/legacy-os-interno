@@ -34,7 +34,7 @@ export default async function VincularPage() {
         <h1 className="font-semibold">Vincular contas é da direção</h1>
         <p className="text-sm text-foreground-muted mt-2">
           Você continua vendo o saldo e os números das suas lojas em{" "}
-          <Link href="/meta-ads" className="text-accent hover:underline">
+          <Link href="/meta-ads" className="text-accent-texto hover:underline">
             Meta Ads
           </Link>
           .
@@ -95,7 +95,7 @@ export default async function VincularPage() {
       <div>
         <Voltar href="/meta-ads">Meta Ads</Voltar>
         <h1 className="text-xl font-semibold flex items-center gap-2 mt-2">
-          <Link2 size={20} className="text-accent" /> Vincular contas de anúncio
+          <Link2 size={20} className="text-accent-texto" /> Vincular contas de anúncio
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           Estas são as contas que o nosso acesso enxerga na Meta. Confira a loja de cada uma e

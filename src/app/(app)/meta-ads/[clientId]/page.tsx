@@ -294,7 +294,7 @@ export default async function LojaNoMetaAdsPage({
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold flex items-center gap-2">
-              <Megaphone size={22} className="text-accent shrink-0" /> <span className="truncate">{cliente.companyName}</span>
+              <Megaphone size={22} className="text-accent-texto shrink-0" /> <span className="truncate">{cliente.companyName}</span>
             </h1>
             {/* Aqui a idade importa ainda mais que na lista: esta é a tela que fica aberta enquanto o gestor está no
                 telefone com a loja, e é dela que sai a frase "o saldo seu está em tanto". */}
@@ -309,7 +309,7 @@ export default async function LojaNoMetaAdsPage({
             <EstoqueBalao clientId={cliente.id} loja={cliente.companyName} />
             <Link
               href={`/meta-ads/${cliente.id}/subir`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-accent text-white rounded-lg text-sm font-semibold shadow-sm hover:opacity-90"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-accent text-accent-foreground rounded-lg text-sm font-semibold shadow-sm hover:opacity-90"
             >
               <Sparkles size={15} /> Subir anúncios
             </Link>
@@ -530,7 +530,7 @@ export default async function LojaNoMetaAdsPage({
                 ? "Voltar para os conjuntos"
                 : "Voltar para as campanhas"
             }
-            className="inline-flex items-center justify-center w-9 h-9 -my-1 rounded-lg border border-border text-foreground-muted hover:text-accent hover:bg-surface-muted"
+            className="inline-flex items-center justify-center w-9 h-9 -my-1 rounded-lg border border-border text-foreground-muted hover:text-accent-texto hover:bg-surface-muted"
             aria-label="Voltar um nível"
           >
             <ArrowLeft size={15} />
@@ -541,7 +541,7 @@ export default async function LojaNoMetaAdsPage({
               conjunto: undefined,
               nivel: "campanha",
             })}
-            className="text-foreground-muted hover:text-accent"
+            className="text-foreground-muted hover:text-accent-texto"
           >
             Todas as campanhas
           </Link>
@@ -552,7 +552,7 @@ export default async function LojaNoMetaAdsPage({
                 href={href({ conjunto: undefined, nivel: "conjunto" })}
                 className={
                   conjuntoAberto
-                    ? "text-foreground-muted hover:text-accent"
+                    ? "text-foreground-muted hover:text-accent-texto"
                     : "font-medium"
                 }
               >
@@ -578,7 +578,7 @@ export default async function LojaNoMetaAdsPage({
           Esta loja ainda não tem conta de anúncio vinculada.{" "}
           <Link
             href="/meta-ads/vincular"
-            className="text-accent hover:underline"
+            className="text-accent-texto hover:underline"
           >
             Vincular agora
           </Link>
@@ -871,7 +871,7 @@ function Tabela({
                           {destino ? (
                             <Link
                               href={destino}
-                              className="font-medium hover:text-accent"
+                              className="font-medium hover:text-accent-texto"
                             >
                               {i.nome}
                             </Link>
@@ -1028,7 +1028,7 @@ function Tabela({
                       {destino && (
                         <Link
                           href={destino}
-                          className="text-foreground-muted hover:text-accent"
+                          className="text-foreground-muted hover:text-accent-texto"
                         >
                           <ChevronRight size={16} />
                         </Link>
@@ -1170,7 +1170,7 @@ function Falha({ nome, detalhe }: { nome: string; detalhe: string | null }) {
           </p>
         </div>
       )}
-      <Link href="/meta-ads" className="text-sm text-accent hover:underline">
+      <Link href="/meta-ads" className="text-sm text-accent-texto hover:underline">
         Voltar para todas as lojas
       </Link>
     </div>

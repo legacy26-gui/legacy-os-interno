@@ -57,7 +57,7 @@ export default async function ContratosPage() {
             {contracts.map((c) => (
               <tr key={c.id} className="hover:bg-surface-muted transition-colors">
                 <td className="px-5 py-3">
-                  <Link href={`/contratos/${c.id}`} className="font-medium hover:text-accent">
+                  <Link href={`/contratos/${c.id}`} className="font-medium hover:text-accent-texto">
                     {c.client.companyName}
                   </Link>
                 </td>

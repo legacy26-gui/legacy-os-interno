@@ -138,7 +138,7 @@ export function GruposInternos({
                 />
                 <span className="text-sm flex-1">{g.nome}</span>
                 {ligado && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent">
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-accent/15 text-accent-texto">
                     a IA responde aqui
                   </span>
                 )}

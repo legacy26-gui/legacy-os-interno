@@ -331,7 +331,7 @@ export default async function MetaAdsPage({
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Megaphone size={20} className="text-accent" /> Meta Ads
+            <Megaphone size={20} className="text-accent-texto" /> Meta Ads
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             Saldo e resultado de cada conta de anúncio.{" "}
@@ -463,7 +463,7 @@ export default async function MetaAdsPage({
         />
         <Resumo
           icone={Target}
-          cor="text-violet-500"
+          cor="text-accent-texto"
           titulo="Custo por lead"
           valor={jaBuscou && cplDaCasa !== null ? reais(cplDaCasa) : "—"}
           fraco={!jaBuscou || cplDaCasa === null}
@@ -578,7 +578,7 @@ export default async function MetaAdsPage({
                           {l.contas.length > 0 ? (
                             <Link
                               href={`/meta-ads/${c.id}`}
-                              className="font-semibold text-base hover:text-accent"
+                              className="font-semibold text-base hover:text-accent-texto"
                             >
                               {c.companyName}
                             </Link>
@@ -612,7 +612,7 @@ export default async function MetaAdsPage({
                           {l.contas.map((a) => a.metaAccountId).join(" · ") || (
                             <Link
                               href={`/clientes/${c.id}`}
-                              className="inline-flex items-center gap-1 font-sans hover:text-accent"
+                              className="inline-flex items-center gap-1 font-sans hover:text-accent-texto"
                             >
                               <Plus size={12} /> vincular conta
                             </Link>

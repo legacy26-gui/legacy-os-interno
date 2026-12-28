@@ -156,7 +156,7 @@ export default async function RankingLojasPage({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <Trophy size={20} className="text-accent" /> Ranking de Lojas
+          <Trophy size={20} className="text-accent-texto" /> Ranking de Lojas
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           Quem mais vendeu {rotulo} — por valor e por quantidade
@@ -170,7 +170,7 @@ export default async function RankingLojasPage({
             href={`/ranking-lojas?periodo=${p.chave}`}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
               periodo === p.chave
-                ? "bg-accent text-white border-accent"
+                ? "bg-accent text-accent-foreground border-accent"
                 : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
             }`}
           >
@@ -244,7 +244,7 @@ export default async function RankingLojasPage({
                           {l.quantidade > 0 ? <Posicao posicao={i + 1} /> : "—"}
                         </td>
                         <td className="px-5 py-3">
-                          <Link href={`/gestao-contas/${l.clientId}`} className="font-medium hover:text-accent">
+                          <Link href={`/gestao-contas/${l.clientId}`} className="font-medium hover:text-accent-texto">
                             {l.loja}
                           </Link>
                           {l.cidade && <p className="text-xs text-foreground-muted">{l.cidade}</p>}
@@ -322,7 +322,7 @@ export default async function RankingLojasPage({
                         soldAt: v.soldAt.toISOString().slice(0, 10),
                       }}
                       loja={
-                        <Link href={`/gestao-contas/${v.clientId}`} className="hover:text-accent">
+                        <Link href={`/gestao-contas/${v.clientId}`} className="hover:text-accent-texto">
                           {v.client?.companyName ?? "—"}
                         </Link>
                       }
@@ -371,7 +371,7 @@ function Podio({
   return (
     <div className="rounded-2xl border border-border bg-surface overflow-hidden">
       <div className="px-5 py-3 border-b border-border flex items-center gap-2">
-        <Icone size={15} className="text-accent" />
+        <Icone size={15} className="text-accent-texto" />
         <p className="text-sm font-medium">{titulo}</p>
       </div>
       <div className="divide-y divide-border">
@@ -394,7 +394,7 @@ function Podio({
             <div className="min-w-0 flex-1">
               <Link
                 href={`/gestao-contas/${l.clientId}`}
-                className={`block truncate font-medium hover:text-accent ${i === 0 ? "text-base" : "text-sm"}`}
+                className={`block truncate font-medium hover:text-accent-texto ${i === 0 ? "text-base" : "text-sm"}`}
               >
                 {l.loja}
               </Link>

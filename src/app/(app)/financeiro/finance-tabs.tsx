@@ -28,7 +28,7 @@ export function FinanceTabs({ month }: { month?: string }) {
             href={`${href}${query}`}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors ${
               active
-                ? "bg-accent text-white border-accent"
+                ? "bg-accent text-accent-foreground border-accent"
                 : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
             }`}
           >

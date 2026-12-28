@@ -102,7 +102,7 @@ export default async function OperacoesPage({
               href={`/operacoes?op=${o.id}`}
               className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors ${
                 active
-                  ? "bg-accent text-white border-accent"
+                  ? "bg-accent text-accent-foreground border-accent"
                   : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
               }`}
             >
@@ -114,7 +114,7 @@ export default async function OperacoesPage({
           href="/operacoes?op=none"
           className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors ${
             selected === "none"
-              ? "bg-accent text-white border-accent"
+              ? "bg-accent text-accent-foreground border-accent"
               : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"
           }`}
         >
@@ -168,7 +168,7 @@ export default async function OperacoesPage({
           <div key={c.id} className="rounded-2xl border border-border bg-surface overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-5 border-b border-border">
               <div className="flex items-center gap-2">
-                <Link href={`/gestao-contas/${c.id}`} className="font-medium hover:text-accent">
+                <Link href={`/gestao-contas/${c.id}`} className="font-medium hover:text-accent-texto">
                   {c.companyName}
                 </Link>
                 {health && (
@@ -218,7 +218,7 @@ export default async function OperacoesPage({
                           <Link
                             href={`/playbooks/${playbook.id}`}
                             title={`Playbook: ${playbook.title}`}
-                            className="text-accent hover:opacity-75"
+                            className="text-accent-texto hover:opacity-75"
                           >
                             <Lightbulb size={13} />
                           </Link>

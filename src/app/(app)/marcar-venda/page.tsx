@@ -65,7 +65,7 @@ export default async function MarcarVendaPage() {
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Car size={20} className="text-accent" /> Marcar venda
+            <Car size={20} className="text-accent-texto" /> Marcar venda
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             {todas

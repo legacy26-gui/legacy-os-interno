@@ -8,7 +8,7 @@ import { Arrastavel, Coluna, MoverPara } from "@/components/kanban-arrastar";
 // visível 30 dias). Cada cartão mostra o prazo de 7 dias, o progresso e a próxima etapa.
 const COLS = [
   { s: "NOVO", rotulo: "Novos", cor: "from-sky-500/15" },
-  { s: "EM_ANDAMENTO", rotulo: "Em implantação", cor: "from-violet-500/15" },
+  { s: "EM_ANDAMENTO", rotulo: "Em implantação", cor: "from-accent/15" },
   { s: "CONCLUIDO", rotulo: "No ar", cor: "from-emerald-500/15" },
   { s: "FINALIZADO", rotulo: "✅ Finalizado", cor: "from-zinc-500/15" },
 ] as const;
@@ -51,11 +51,11 @@ export async function QuadroDeOnboarding({ linkDaFicha }: { linkDaFicha: (id: st
                   <Link href={linkDaFicha(f.id)} className="font-semibold leading-tight hover:underline">{f.companyName}</Link>
                   {prazo && <span className={`self-start text-[10px] font-bold px-2 py-0.5 rounded-full ${prazo.c}`}>{prazo.t}</span>}
                   {[f.contactName, f.city].filter((x) => x && x !== "—").length > 0 && <p className="text-xs text-foreground-muted truncate">{[f.contactName, f.city].filter((x) => x && x !== "—").join(" · ")}</p>}
-                  {!fim && <div className="h-2 rounded-full bg-surface-muted overflow-hidden"><div className={`h-full ${f.pr.feitas === f.pr.total ? "bg-emerald-500" : "bg-gradient-to-r from-indigo-500 to-fuchsia-500"}`} style={{ width: `${f.pr.porcento}%` }} /></div>}
+                  {!fim && <div className="h-2 rounded-full bg-surface-muted overflow-hidden"><div className={`h-full ${f.pr.feitas === f.pr.total ? "bg-emerald-500" : "bg-accent"}`} style={{ width: `${f.pr.porcento}%` }} /></div>}
                   <p className="text-xs">{f.pr.feitas}/{f.pr.total} etapas{f.proxima && aberto ? <> · próxima: <b>{f.proxima}</b></> : ""}</p>
                   {aberto && f.sit.semAvanco && f.sit.diasParado >= 2 && <p className="text-[11px] text-amber-600 dark:text-amber-400">⏸ parado há {f.sit.diasParado} dias</p>}
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <Link href={linkDaFicha(f.id)} className="text-xs font-semibold text-accent whitespace-nowrap">Abrir ficha →</Link>
+                    <Link href={linkDaFicha(f.id)} className="text-xs font-semibold text-accent-texto whitespace-nowrap">Abrir ficha →</Link>
                     <MoverPara quadro="onboarding" id={f.id} atual={col.s} opcoes={OPCOES} />
                   </div>
                 </Arrastavel>

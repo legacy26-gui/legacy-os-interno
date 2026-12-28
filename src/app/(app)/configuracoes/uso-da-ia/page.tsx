@@ -69,8 +69,8 @@ function Tabela({ titulo, linhas, total, chamadas }: { titulo: string; linhas: L
 
 export default async function UsoDaIaPage() {
   const user = await getCurrentUser();
-  if (user.role !== "ADMIN") redirect("/dashboard?erro=acesso-negado");
-  if (!veTodasAsEmpresas(user.empresas)) redirect("/dashboard?erro=so-grupo");
+  if (user.role !== "ADMIN") redirect("/hoje?erro=acesso-negado");
+  if (!veTodasAsEmpresas(user.empresas)) redirect("/hoje?erro=so-grupo");
 
   const agora = new Date();
   const [hoje, semana, mes] = await Promise.all([

@@ -49,7 +49,7 @@ export default async function FormulariosPage({
   const abertos = resumo.filter((f) => f.coluna === "NOVO" || f.coluna === "EM_ANDAMENTO");
   const numeros = [
     { rotulo: "Novos", valor: resumo.filter((f) => f.coluna === "NOVO").length, emoji: "🆕", tom: "from-sky-500/15" },
-    { rotulo: "Em implantação", valor: resumo.filter((f) => f.coluna === "EM_ANDAMENTO").length, emoji: "🛠️", tom: "from-violet-500/15" },
+    { rotulo: "Em implantação", valor: resumo.filter((f) => f.coluna === "EM_ANDAMENTO").length, emoji: "🛠️", tom: "from-accent/15" },
     { rotulo: "Atrasados (7 dias)", valor: abertos.filter((f) => f.sit.atrasado).length, emoji: "🚨", tom: "from-red-500/15" },
     { rotulo: "Parados (+2 dias)", valor: abertos.filter((f) => f.sit.semAvanco && f.sit.diasParado >= 2).length, emoji: "⏸️", tom: "from-amber-500/15" },
     { rotulo: "No ar", valor: resumo.filter((f) => f.coluna === "CONCLUIDO").length, emoji: "🚀", tom: "from-emerald-500/15" },
@@ -80,7 +80,7 @@ export default async function FormulariosPage({
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <ClipboardPen size={20} className="text-accent" /> Onboarding
+            <ClipboardPen size={20} className="text-accent-texto" /> Onboarding
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">Lojas novas: do formulário até a campanha no ar (prazo de 7 dias)</p>
         </div>
@@ -100,7 +100,7 @@ export default async function FormulariosPage({
         <Link href="/formularios" className={`text-sm font-semibold px-4 py-2 rounded-xl border ${!lista ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Quadro</Link>
         <Link href="/formularios?ver=lista" className={`text-sm font-semibold px-4 py-2 rounded-xl border ${lista ? "bg-accent text-accent-foreground border-accent" : "border-border"}`}>Fichas completas</Link>
         <details className="ml-auto">
-          <summary className="cursor-pointer text-sm font-semibold text-accent inline-flex items-center gap-1.5"><Link2 size={14} /> Link do formulário pro cliente</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-accent-texto inline-flex items-center gap-1.5"><Link2 size={14} /> Link do formulário pro cliente</summary>
           <div className="mt-2 rounded-2xl border border-border bg-surface p-4 flex flex-col gap-2 max-w-xl">
             <CopyLink />
             <p className="text-xs text-foreground-muted">O mesmo link pra todo cliente novo — manda no WhatsApp quando fechar. A resposta vira um cartão em “Novos”.</p>
@@ -200,7 +200,7 @@ export default async function FormulariosPage({
                             href={`https://wa.me/55${ficha.phone.replace(/\D/g, "")}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 hover:text-accent"
+                            className="inline-flex items-center gap-1 hover:text-accent-texto"
                           >
                             <Phone size={12} /> {ficha.phone}
                           </a>
@@ -249,7 +249,7 @@ export default async function FormulariosPage({
                   <EtapasDaFicha onboardingId={ficha.id} marcadas={marcadas} />
 
                   <details className="group">
-                    <summary className="cursor-pointer text-sm font-medium text-accent hover:underline w-fit">
+                    <summary className="cursor-pointer text-sm font-medium text-accent-texto hover:underline w-fit">
                       Ver todas as respostas
                     </summary>
 

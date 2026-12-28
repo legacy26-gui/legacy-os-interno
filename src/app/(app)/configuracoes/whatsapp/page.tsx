@@ -39,8 +39,8 @@ export const dynamic = "force-dynamic";
 
 export default async function WhatsappPage() {
   const user = await getCurrentUser();
-  if (user.role !== "ADMIN") redirect("/dashboard?erro=acesso-negado");
-  if (!veTodasAsEmpresas(user.empresas)) redirect("/dashboard?erro=so-grupo");
+  if (user.role !== "ADMIN") redirect("/hoje?erro=acesso-negado");
+  if (!veTodasAsEmpresas(user.empresas)) redirect("/hoje?erro=so-grupo");
 
   const [estado, webhook, envioAutomatico, gruposInternos, gruposFinanceiros] = await Promise.all([
     verEstadoDaLigacao(),

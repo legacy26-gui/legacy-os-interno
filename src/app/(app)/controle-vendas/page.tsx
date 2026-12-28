@@ -120,7 +120,7 @@ export default async function ControleVendasPage({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-xl font-semibold flex items-center gap-2">
-          <Car size={19} className="text-accent" /> Controle de vendas
+          <Car size={19} className="text-accent-texto" /> Controle de vendas
         </h1>
         <p className="text-sm text-foreground-muted mt-0.5">
           Há quanto tempo cada loja não vende. A que está parada há mais tempo aparece primeiro.
@@ -289,7 +289,7 @@ export default async function ControleVendasPage({
                               className={`text-xs font-medium px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                                 critico
                                   ? "bg-white text-red-700 hover:bg-red-50"
-                                  : "bg-accent/15 text-accent hover:bg-accent/25"
+                                  : "bg-accent/15 text-accent-texto hover:bg-accent/25"
                               }`}
                             >
                               <Wrench size={12} /> Resolver

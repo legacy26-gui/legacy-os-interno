@@ -222,7 +222,7 @@ export default async function GravacoesPage({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <Video size={19} className="text-indigo-500" /> Gravações — {monthLabel}
+            <Video size={19} className="text-accent-texto" /> Gravações — {monthLabel}
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
             O que foi gravado, quantos vídeos e o que vence pra entregar. Gravou hoje, entrega amanhã (D+1).
@@ -256,7 +256,7 @@ export default async function GravacoesPage({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Numero rotulo="Atrasadas" valor={atrasadas.length} cor={atrasadas.length ? "text-red-500" : "text-foreground-muted"} destaque={atrasadas.length > 0} />
         <Numero rotulo="Entregar hoje" valor={aEntregarHoje.length} cor="text-cyan-600 dark:text-cyan-400" />
-        <Numero rotulo="Gravações hoje" valor={gravarHoje.length} cor="text-indigo-500" />
+        <Numero rotulo="Gravações hoje" valor={gravarHoje.length} cor="text-accent-texto" />
         <Numero rotulo={`Vídeos em ${format(monthStart, "MMMM", { locale: ptBR })}`} valor={videosNoMes} cor="text-foreground" />
       </div>
 
@@ -284,7 +284,7 @@ export default async function GravacoesPage({
       <section className="rounded-2xl border border-border bg-surface overflow-hidden">
         <div className="px-5 py-3.5 border-b border-border">
           <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Video size={16} className="text-indigo-500" /> Nova gravação
+            <Video size={16} className="text-accent-texto" /> Nova gravação
           </h2>
         </div>
         <div className="px-5 py-4">
@@ -335,7 +335,7 @@ export default async function GravacoesPage({
               >
                 <span
                   className={`text-xs font-medium w-5 h-5 flex items-center justify-center rounded-full ${
-                    isToday ? "bg-accent text-white" : "text-foreground-muted"
+                    isToday ? "bg-accent text-accent-foreground" : "text-foreground-muted"
                   }`}
                 >
                   {format(day, "d")}
@@ -347,7 +347,7 @@ export default async function GravacoesPage({
                       title={m.label}
                       className={`flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded truncate ${
                         m.tipo === "gravacao"
-                          ? "bg-indigo-500/15 text-indigo-500"
+                          ? "bg-accent/15 text-accent-texto"
                           : "bg-cyan-500/15 text-cyan-500"
                       }`}
                     >
@@ -412,7 +412,7 @@ export default async function GravacoesPage({
             >
               <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-baseline gap-2 min-w-0">
-                  <h2 className={`font-semibold ${apelido ? "text-base" : "text-sm"} ${ehHoje ? "text-accent" : ""}`}>
+                  <h2 className={`font-semibold ${apelido ? "text-base" : "text-sm"} ${ehHoje ? "text-accent-texto" : ""}`}>
                     {apelido ?? format(data, "EEEE", { locale: ptBR }).replace(/^./, (c) => c.toUpperCase())}
                   </h2>
                   <span className="text-xs text-foreground-muted truncate">
@@ -424,7 +424,7 @@ export default async function GravacoesPage({
                 {itens.length > 0 && (
                   <p className="text-xs text-foreground-muted shrink-0">
                     {itens.length} {itens.length === 1 ? "gravação" : "gravações"} ·{" "}
-                    <strong className="text-indigo-500">{videosDoDia}</strong>{" "}
+                    <strong className="text-accent-texto">{videosDoDia}</strong>{" "}
                     {videosDoDia === 1 ? "vídeo" : "vídeos"}
                   </p>
                 )}
@@ -487,7 +487,7 @@ function DiaAberto({
     <div className="rounded-2xl border border-accent/60 bg-surface overflow-hidden">
       <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-baseline gap-2 min-w-0">
-          <h2 className="font-semibold text-base text-accent">
+          <h2 className="font-semibold text-base text-accent-texto">
             {apelido ?? format(data, "EEEE", { locale: ptBR }).replace(/^./, (c) => c.toUpperCase())}
           </h2>
           <span className="text-xs text-foreground-muted truncate">
@@ -506,12 +506,12 @@ function DiaAberto({
 
       <div className="px-5 py-2.5 border-b border-border flex items-center justify-between gap-3">
         <p className="text-[11px] uppercase tracking-wide text-foreground-muted font-medium flex items-center gap-1.5">
-          <Video size={12} className="text-indigo-500" /> Gravado nesse dia
+          <Video size={12} className="text-accent-texto" /> Gravado nesse dia
         </p>
         {gravado.length > 0 && (
           <p className="text-xs text-foreground-muted shrink-0">
             {gravado.length} {gravado.length === 1 ? "gravação" : "gravações"} ·{" "}
-            <strong className="text-indigo-500">{videos}</strong> {videos === 1 ? "vídeo" : "vídeos"}
+            <strong className="text-accent-texto">{videos}</strong> {videos === 1 ? "vídeo" : "vídeos"}
           </p>
         )}
       </div>

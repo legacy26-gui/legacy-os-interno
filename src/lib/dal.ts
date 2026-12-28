@@ -44,12 +44,12 @@ export const getCurrentUser = cache(async () => {
 export async function requireModuleAccess(module: ModuleKey) {
   const user = await getCurrentUser();
   if (!canAccessModule(user.role, module, user.email)) {
-    redirect("/dashboard?erro=acesso-negado");
+    redirect("/hoje?erro=acesso-negado");
   }
   // Tela que só existe na agência, com o Treinamentos aberto: manda pro
   // dashboard explicando, em vez de mostrar uma tela vazia que parece defeito.
   if (!moduleServesEmpresa(module, await empresaAtual())) {
-    redirect("/dashboard?erro=outra-empresa");
+    redirect("/hoje?erro=outra-empresa");
   }
   return user;
 }

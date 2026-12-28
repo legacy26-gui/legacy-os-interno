@@ -31,7 +31,7 @@ export function AcessosDaLoja({ clientId, acessos, nomeNoApp }: { clientId: stri
           <span className="text-xs text-foreground-muted truncate">{a.email}</span>
           <span className="text-xs text-foreground-muted">{a.ultimoAcesso ? `último acesso ${a.ultimoAcesso}` : "nunca entrou"}</span>
           <span className="ml-auto flex gap-2">
-            <button type="button" disabled={pend} onClick={() => start(async () => { const r = await novaSenhaDoLojista(a.id); if (r.senha) mostrarSenha(a.nome, a.email, r.senha); })} className="text-xs text-accent font-semibold">nova senha</button>
+            <button type="button" disabled={pend} onClick={() => start(async () => { const r = await novaSenhaDoLojista(a.id); if (r.senha) mostrarSenha(a.nome, a.email, r.senha); })} className="text-xs text-accent-texto font-semibold">nova senha</button>
             <button type="button" disabled={pend} onClick={() => start(async () => { await ativarLojista(a.id, !a.ativo); })} className="text-xs text-foreground-muted">{a.ativo ? "desativar" : "reativar"}</button>
           </span>
         </div>

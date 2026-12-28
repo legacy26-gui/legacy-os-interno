@@ -12,11 +12,11 @@ import { WhatsappDoUsuario } from "./whatsapp-do-usuario";
 
 export default async function ConfiguracoesPage() {
   const user = await getCurrentUser();
-  if (user.role !== "ADMIN") redirect("/dashboard?erro=acesso-negado");
+  if (user.role !== "ADMIN") redirect("/hoje?erro=acesso-negado");
   // Cargo de administrador não basta: quem não enxerga o grupo inteiro não
   // administra usuário, porque administrar usuário é distribuir acesso a
   // empresa — inclusive pra si mesmo.
-  if (!veTodasAsEmpresas(user.empresas)) redirect("/dashboard?erro=so-grupo");
+  if (!veTodasAsEmpresas(user.empresas)) redirect("/hoje?erro=so-grupo");
 
   const users = await prisma.user.findMany({ orderBy: { name: "asc" } });
 
@@ -38,7 +38,7 @@ export default async function ConfiguracoesPage() {
         className="rounded-2xl border border-border bg-surface p-5 flex items-center gap-3
           hover:border-border-forte transition-colors"
       >
-        <MessageCircle size={18} className="text-accent shrink-0" />
+        <MessageCircle size={18} className="text-accent-texto shrink-0" />
         <span className="flex-1">
           <span className="font-medium block">WhatsApp</span>
           <span className="text-sm text-foreground-muted">
@@ -54,7 +54,7 @@ export default async function ConfiguracoesPage() {
         className="rounded-2xl border border-border bg-surface p-5 flex items-center gap-3
           hover:border-border-forte transition-colors"
       >
-        <Sparkles size={18} className="text-accent shrink-0" />
+        <Sparkles size={18} className="text-accent-texto shrink-0" />
         <span className="flex-1">
           <span className="font-medium block">Uso da IA</span>
           <span className="text-sm text-foreground-muted">

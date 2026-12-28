@@ -70,7 +70,7 @@ export function ControlesDaLoja({
           <button
             type="submit"
             disabled={pendente || !endereco.trim()}
-            className="inline-flex items-center gap-2 px-4 min-h-11 rounded-lg bg-accent text-white text-sm font-medium disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 min-h-11 rounded-lg bg-accent text-accent-foreground text-sm font-medium disabled:opacity-50"
           >
             <Link2 size={14} /> {pendente ? "Conferindo…" : "Ligar site"}
           </button>

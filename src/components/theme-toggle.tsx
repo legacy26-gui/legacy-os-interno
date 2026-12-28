@@ -30,7 +30,7 @@ export function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="flex items-center justify-center w-9 h-9 rounded-lg border border-border bg-surface-muted hover:bg-border/60 transition-colors text-foreground-muted"
+      className="flex items-center justify-center w-11 h-11 rounded-xl border border-border bg-surface-muted hover:bg-border/60 transition-colors text-foreground-muted"
       aria-label="Alternar tema"
       type="button"
     >

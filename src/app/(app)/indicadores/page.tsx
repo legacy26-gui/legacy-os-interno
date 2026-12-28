@@ -95,7 +95,7 @@ function Placar({ placar }: { placar: PlacarDaFuncao }) {
 export default async function IndicadoresPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const user = await requireModuleAccess("gestao-contas");
   // Regra do Guilherme: só ele e a Andrielli veem o placar da equipe.
-  if (!veTodaACarteira(user)) redirect("/dashboard?erro=acesso-negado");
+  if (!veTodaACarteira(user)) redirect("/hoje?erro=acesso-negado");
 
   const { p } = await searchParams;
   const periodo = montarPeriodo(p);
@@ -107,7 +107,7 @@ export default async function IndicadoresPage({ searchParams }: { searchParams: 
       <div>
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-xl font-semibold flex items-center gap-2">
-            <BarChart3 size={20} className="text-accent" /> Indicadores da equipe
+            <BarChart3 size={20} className="text-accent-texto" /> Indicadores da equipe
           </h1>
           <Link href="/indicadores/gestores" className="inline-flex items-center gap-2 px-3.5 py-2 border border-border rounded-lg text-sm font-medium hover:bg-surface-muted">
             <Trophy size={15} className="text-amber-500" /> Ranking de gestores

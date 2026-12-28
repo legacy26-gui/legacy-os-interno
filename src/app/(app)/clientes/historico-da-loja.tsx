@@ -94,7 +94,7 @@ export function HistoricoDaLoja({ clientId, nomeDaLoja, rotulo = false }: { clie
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-border">
           <div className="min-w-0">
             <h2 className="font-semibold flex items-center gap-2 truncate">
-              <History size={17} className="text-accent shrink-0" /> Histórico — {nomeDaLoja}
+              <History size={17} className="text-accent-texto shrink-0" /> Histórico — {nomeDaLoja}
             </h2>
             <p className="text-xs text-foreground-muted mt-0.5">
               {itens === null ? "carregando…" : visitas.length === 0 ? "Nenhuma visita registrada ainda" : `${visitas.length} ${visitas.length === 1 ? "visita registrada" : "visitas registradas"}`}

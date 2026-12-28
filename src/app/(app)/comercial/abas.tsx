@@ -22,7 +22,7 @@ export function AbasComercial() {
             key={aba.href}
             href={aba.href}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-              ativa ? "bg-accent text-white" : "text-foreground-muted hover:text-foreground"
+              ativa ? "bg-accent text-accent-foreground" : "text-foreground-muted hover:text-foreground"
             }`}
           >
             <Icone size={15} />

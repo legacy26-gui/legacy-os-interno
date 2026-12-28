@@ -18,7 +18,7 @@ const ROTULO: Record<TipoDeSugestao, { nome: string; icone: typeof Tag; cor: str
   "cpl-alto": { nome: "Lead caro", icone: BadgeDollarSign, cor: "text-amber-600 dark:text-amber-400" },
   "acima-da-fipe": { nome: "Acima da FIPE", icone: Scale, cor: "text-amber-600 dark:text-amber-400" },
   "abaixo-da-fipe": { nome: "Abaixo da FIPE", icone: Scale, cor: "text-emerald-600 dark:text-emerald-400" },
-  "novo-sem-anuncio": { nome: "Carro novo sem anúncio", icone: PackagePlus, cor: "text-accent" },
+  "novo-sem-anuncio": { nome: "Carro novo sem anúncio", icone: PackagePlus, cor: "text-accent-texto" },
   "parado-sem-anuncio": { nome: "Parado sem anúncio", icone: Timer, cor: "text-foreground-muted" },
   parado: { nome: "Parado", icone: Timer, cor: "text-foreground-muted" },
 };
@@ -42,7 +42,7 @@ function Cartao({ s }: { s: Sugestao }) {
         {anunciar && s.carro && (
           <Link
             href={`/meta-ads/${s.lojaId}/subir`}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent text-white rounded-lg text-sm font-medium"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent text-accent-foreground rounded-lg text-sm font-medium"
           >
             <FilePlus2 size={14} /> Subir anúncio
           </Link>
@@ -98,7 +98,7 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pr
         <nav aria-label="Filtrar por loja" className="flex flex-wrap gap-2">
           <Link
             href="/inteligencia-comercial/sugestoes"
-            className={`px-3 min-h-9 inline-flex items-center rounded-lg text-sm border ${!lojaFiltro ? "bg-accent text-white border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"}`}
+            className={`px-3 min-h-9 inline-flex items-center rounded-lg text-sm border ${!lojaFiltro ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"}`}
           >
             Todas
           </Link>
@@ -106,7 +106,7 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pr
             <Link
               key={l.loja.id}
               href={`/inteligencia-comercial/sugestoes?loja=${l.loja.id}`}
-              className={`px-3 min-h-9 inline-flex items-center gap-1.5 rounded-lg text-sm border ${lojaFiltro === l.loja.id ? "bg-accent text-white border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"}`}
+              className={`px-3 min-h-9 inline-flex items-center gap-1.5 rounded-lg text-sm border ${lojaFiltro === l.loja.id ? "bg-accent text-accent-foreground border-accent" : "border-border bg-surface text-foreground-muted hover:bg-surface-muted"}`}
             >
               {l.loja.nome} <span className="tabular-nums opacity-80">{l.sugestoes.length}</span>
             </Link>
@@ -117,7 +117,7 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pr
       {lojas.length === 0 && (
         <p className="text-sm rounded-2xl border border-border bg-surface p-5">
           Nenhuma loja com o site de estoque ligado ainda. As sugestões nascem do estoque: liga o site da loja em{" "}
-          <Link href="/inteligencia-comercial/estoque" className="text-accent underline underline-offset-2">
+          <Link href="/inteligencia-comercial/estoque" className="text-accent-texto underline underline-offset-2">
             Estoque
           </Link>
           .
@@ -175,7 +175,7 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pr
       {semEstoque.length > 0 && (
         <p className="text-sm text-foreground-muted">
           {semEstoque.length} {semEstoque.length === 1 ? "loja ainda não tem" : "lojas ainda não têm"} o site ligado e ficam fora das sugestões.{" "}
-          <Link href="/inteligencia-comercial/estoque" className="text-accent underline underline-offset-2">
+          <Link href="/inteligencia-comercial/estoque" className="text-accent-texto underline underline-offset-2">
             Ligar em Estoque
           </Link>
           .

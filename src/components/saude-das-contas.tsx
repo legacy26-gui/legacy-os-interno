@@ -25,7 +25,7 @@ export async function SaudeDasContas({ user, aberta = false }: { user: Parameter
   return (
     <details id="saude" open={aberta} className="group rounded-xl border border-border bg-surface">
       <summary className="cursor-pointer list-none px-4 py-3 flex items-center justify-between gap-3">
-        <span className="font-semibold flex items-center gap-2"><Gauge size={17} className="text-accent" /> Saúde das contas</span>
+        <span className="font-semibold flex items-center gap-2"><Gauge size={17} className="text-accent-texto" /> Saúde das contas</span>
         <span className="text-xs text-foreground-muted">
           <span className="text-emerald-500 font-semibold">{saudaveis.length}</span> ok · <span className="text-amber-500 font-semibold">{alerta.length}</span> alerta · <span className="text-red-500 font-semibold">{criticos.length}</span> críticas
         </span>
@@ -71,7 +71,7 @@ export async function SaudeDasContas({ user, aberta = false }: { user: Parameter
               {accounts.map((a) => (
                 <tr key={a.id} className="hover:bg-surface-muted transition-colors">
                   <td className="px-5 py-3">
-                    <Link href={`/gestao-contas/${a.id}`} className="font-medium hover:text-accent">
+                    <Link href={`/gestao-contas/${a.id}`} className="font-medium hover:text-accent-texto">
                       {a.companyName}
                     </Link>
                   </td>
@@ -160,7 +160,7 @@ function CriticalList({
             <Link
               key={a.id}
               href={`/gestao-contas/${a.id}`}
-              className="flex items-center justify-between text-sm py-1 hover:text-accent"
+              className="flex items-center justify-between text-sm py-1 hover:text-accent-texto"
             >
               <span>{a.companyName}</span>
               <span className="text-xs text-foreground-muted">

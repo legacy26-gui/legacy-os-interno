@@ -35,7 +35,7 @@ type CalendarEvent = {
 const EVENT_STYLES: Record<CalendarEvent["type"], { icon: typeof ListChecks; className: string }> = {
   tarefa: { icon: ListChecks, className: "bg-blue-500/15 text-blue-500" },
   financeiro: { icon: Wallet, className: "bg-amber-500/15 text-amber-500" },
-  contrato: { icon: FileSignature, className: "bg-violet-500/15 text-violet-500" },
+  contrato: { icon: FileSignature, className: "bg-accent/15 text-accent-texto" },
   ferias: { icon: Palmtree, className: "bg-emerald-500/15 text-emerald-500" },
   agenda: { icon: CalendarClock, className: "bg-rose-500/15 text-rose-500" },
 };
@@ -178,7 +178,7 @@ export default async function CalendarioPage({
               >
                 <span
                   className={`text-xs font-medium w-5 h-5 flex items-center justify-center rounded-full ${
-                    isToday ? "bg-accent text-white" : "text-foreground-muted"
+                    isToday ? "bg-accent text-accent-foreground" : "text-foreground-muted"
                   }`}
                 >
                   {format(day, "d")}

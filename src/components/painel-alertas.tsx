@@ -77,7 +77,7 @@ export function PainelAlertas({
           aria-label={total === 0 ? "Alertas" : `${total} alertas pedindo ação`}
           aria-expanded={aberto}
           title={total === 0 ? "Nenhum alerta" : `${total} pedindo ação`}
-          className="relative flex items-center justify-center w-9 h-9 rounded-lg border border-border bg-surface-muted hover:bg-border/60 transition-colors text-foreground-muted"
+          className="relative flex items-center justify-center w-11 h-11 rounded-xl border border-border bg-surface-muted hover:bg-border/60 transition-colors text-foreground-muted"
         >
           <Bell size={16} />
           {total > 0 && (
@@ -143,7 +143,7 @@ export function PainelAlertas({
             <Link
               href="/alertas"
               onClick={() => setAberto(false)}
-              className="flex items-center justify-center gap-1 px-3.5 py-2.5 border-t border-border text-xs font-medium text-accent hover:bg-surface-muted transition-colors"
+              className="flex items-center justify-center gap-1 px-3.5 py-2.5 border-t border-border text-xs font-medium text-accent-texto hover:bg-surface-muted transition-colors"
             >
               Ver todos os alertas <ArrowRight size={12} />
             </Link>
@@ -199,7 +199,7 @@ function AvisoDeCanto({
       className="max-sm:[body:has([data-barra-rel])_&]:-translate-y-20 fixed z-50 right-4 bottom-[calc(1rem_+_env(safe-area-inset-bottom,0px))] w-[min(320px,calc(100vw-2rem))] rounded-xl border border-border bg-surface shadow-xl p-3"
     >
       <div className="flex items-start gap-2.5">
-        <span className="mt-0.5 text-accent shrink-0">
+        <span className="mt-0.5 text-accent-texto shrink-0">
           <Bell size={15} />
         </span>
         <div className="min-w-0 flex-1">
@@ -221,7 +221,7 @@ function AvisoDeCanto({
               setMostrar(false);
               aoAbrir();
             }}
-            className="text-xs font-medium text-accent hover:underline mt-1"
+            className="text-xs font-medium text-accent-texto hover:underline mt-1"
           >
             Ver
           </button>

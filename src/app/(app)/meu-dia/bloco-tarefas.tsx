@@ -45,7 +45,7 @@ export function BlocoTarefas({
     <section className="rounded-xl border border-border bg-surface p-4 flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-semibold flex items-center gap-2">
-          <ListChecks size={17} className="text-accent" />
+          <ListChecks size={17} className="text-accent-texto" />
           Tarefas de hoje{nomeDoDia ? ` — ${nomeDoDia}` : ""}
         </h2>
         <span className="text-xs text-foreground-muted">
@@ -61,7 +61,7 @@ export function BlocoTarefas({
                 type="button"
                 disabled={!podeMexer || pendente}
                 onClick={() => comecar(() => (t.feita ? reabrirTarefaPessoal(t.id) : concluirTarefaPessoal(t.id)))}
-                className="mt-0.5 shrink-0 text-foreground-muted hover:text-accent disabled:opacity-50"
+                className="mt-0.5 shrink-0 text-foreground-muted hover:text-accent-texto disabled:opacity-50"
                 aria-label={t.feita ? "Desfazer: marcar como não feita" : "Marcar como feita"}
               >
                 {t.feita ? <CheckCircle2 size={18} className="text-emerald-500" /> : <Circle size={18} />}
@@ -134,7 +134,7 @@ export function BlocoTarefas({
               </select>
             </label>
           )}
-          <button type="submit" disabled={criando} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white disabled:opacity-60">
+          <button type="submit" disabled={criando} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-foreground disabled:opacity-60">
             {criando ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} Adicionar
           </button>
           {estado?.erro && <p className="w-full text-xs text-red-500">{estado.erro}</p>}

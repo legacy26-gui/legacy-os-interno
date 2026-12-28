@@ -178,7 +178,7 @@ export const ONBOARDING_STATUS_LABELS = {
 } as const;
 
 export const ONBOARDING_STATUS_COLORS = {
-  NOVO: "bg-accent/15 text-accent",
+  NOVO: "bg-accent/15 text-accent-texto",
   EM_ANDAMENTO: "bg-amber-500/15 text-amber-500",
   CONCLUIDO: "bg-emerald-500/15 text-emerald-500",
 } as const;

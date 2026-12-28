@@ -113,7 +113,7 @@ export default async function ResolverPage({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="min-w-0">
           <h1 className="text-xl font-semibold flex items-center gap-2 min-w-0">
-            <Store size={20} className="text-accent shrink-0" />
+            <Store size={20} className="text-accent-texto shrink-0" />
             <span className="truncate">{cliente.companyName}</span>
           </h1>
           <p className="text-sm text-foreground-muted mt-0.5">
@@ -137,7 +137,7 @@ export default async function ResolverPage({
       {/* ── 1. Vídeos ────────────────────────────────────────────────── */}
       <Bloco
         numero={1}
-        icone={<Video size={15} className="text-indigo-500" />}
+        icone={<Video size={15} className="text-accent-texto" />}
         titulo="Vídeos"
         estado={
           diasSemVideo === null
@@ -154,7 +154,7 @@ export default async function ResolverPage({
       >
         <Link
           href="/gravacoes"
-          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-accent/15 text-accent hover:bg-accent/25 transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-lg bg-accent/15 text-accent-texto hover:bg-accent/25 transition-colors"
         >
           <Video size={13} /> Agendar gravação
         </Link>
@@ -163,7 +163,7 @@ export default async function ResolverPage({
       {/* ── 2. Arte ──────────────────────────────────────────────────── */}
       <Bloco
         numero={2}
-        icone={<Paintbrush size={15} className="text-fuchsia-500" />}
+        icone={<Paintbrush size={15} className="text-accent-texto" />}
         titulo="Arte"
         estado={{
           texto:

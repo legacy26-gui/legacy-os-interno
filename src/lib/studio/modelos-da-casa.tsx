@@ -47,8 +47,10 @@ export const lerFontes = () =>
 
 /** Onde o carro mora em cada modelo. O Instagram cobre o alto e o pé do story, então ali só vai fundo. */
 export function janelaDaFoto(modelo: ModeloDaCasa, story: boolean): Janela {
-  if (modelo === "selo") return story ? { centro: 740, topo: 330, fim: 1230 } : { centro: 400, topo: 0, fim: 900 };
-  return story ? { centro: 1040, topo: 560, fim: 1520 } : { centro: 640, topo: 180, fim: 1080 };
+  if (modelo === "selo") return story ? { centro: 660, topo: 260, fim: 1090 } : { centro: 400, topo: 0, fim: 900 };
+  if (story) return { centro: 1040, topo: 560, fim: 1520 };
+  // O Linha tem a ficha mais baixa (logo, nome, fio e ficha empilhados), então o carro desce junto.
+  return modelo === "linha" ? { centro: 650, topo: 235, fim: 1080 } : { centro: 565, topo: 150, fim: 1080 };
 }
 
 /** Largura média da letra maiúscula, medida na própria fonte: dá pra saber se cabe sem desenhar duas vezes. */
@@ -183,17 +185,17 @@ export function desenharModelo(modelo: ModeloDaCasa, o: { d: DadosDaArte; cor: C
     return base(
       <div style={{ display: "flex", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}>
         {veu("bottom", 480)}
-        <div style={{ position: "absolute", top: story ? 250 : 44, left: 60, display: "flex" }}>{d.logo ? <Logo d={d} altura={px(84)} max={340} /> : null}</div>
-        <div style={{ position: "absolute", left: 70, right: 60, bottom: (story ? 330 : 0) + pePrecisa, display: "flex", flexDirection: story ? "column" : "row", alignItems: story ? "flex-start" : "flex-end", justifyContent: "space-between" }}>
+        <div style={{ position: "absolute", top: story ? 300 : 44, left: 60, display: "flex" }}>{d.logo ? <Logo d={d} altura={px(84)} max={340} /> : null}</div>
+        <div style={{ position: "absolute", left: 70, right: 60, bottom: (story ? 290 : 0) + pePrecisa, display: "flex", flexDirection: story ? "column" : "row", alignItems: story ? "flex-start" : "flex-end", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", width: story ? espaco : 500 }}>
-            <Nome d={d} cor={cor} espaco={story ? espaco : 480} corpo={px(74)} versaoEmbaixo />
+            <Nome d={d} cor={cor} espaco={story ? espaco : 480} corpo={px(88)} versaoEmbaixo />
             <div style={{ display: "flex", height: 6, margin: `${px(12)}px 0 ${px(14)}px`, backgroundColor: cor.primaria }} />
             <Ficha itens={d.itens} corpo={px(27)} espaco={story ? espaco : 500} cor={cor.primaria} texto={cor.texto} ponto />
           </div>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: story ? "flex-start" : "flex-end", marginTop: story ? 34 : 0 }}>
+          <div style={{ display: "flex", flexDirection: story ? "row-reverse" : "column", alignItems: story ? "center" : "flex-end", marginTop: story ? 14 : 0 }}>
             <Chamada d={d} cor={{ ...cor, primaria: cor.texto }} corpo={px(24)} />
             {d.preco && (
-              <div style={{ display: "flex", flexDirection: "column", position: "relative", padding: `${px(20)}px ${px(40)}px`, marginTop: 16, marginLeft: story ? 12 : 0 }}>
+              <div style={{ display: "flex", flexDirection: "column", position: "relative", padding: `${px(20)}px ${px(40)}px`, marginTop: 16, marginLeft: story ? 12 : 0, marginRight: story ? 34 : 0 }}>
                 <div style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, display: "flex", transform: "skewX(-12deg)", borderRadius: 20, border: "3px solid rgba(255,255,255,0.85)", backgroundColor: cor.primaria, backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,0.32) 100%)" }} />
                 {d.precoDe && <div style={{ display: "flex", fontSize: px(24), color: tinta, fontWeight: 500 }}>de&nbsp;<span style={{ textDecoration: "line-through" }}>{d.precoDe}</span></div>}
                 <div style={{ display: "flex", fontSize: caber(d.preco, px(70), story ? 700 : 350, 40, 0.6), fontWeight: 800, fontStyle: "italic", color: tinta, letterSpacing: -2, lineHeight: 1.15 }}>{d.preco}</div>
@@ -201,7 +203,7 @@ export function desenharModelo(modelo: ModeloDaCasa, o: { d: DadosDaArte; cor: C
             )}
           </div>
         </div>
-        {contatos.length > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: story ? 330 : 36, display: "flex", justifyContent: "center" }}><Contatos corpo={px(24)} /></div>}
+        {contatos.length > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: story ? 300 : 36, display: "flex", justifyContent: "center" }}><Contatos corpo={px(24)} /></div>}
       </div>,
     );
   }
@@ -211,11 +213,13 @@ export function desenharModelo(modelo: ModeloDaCasa, o: { d: DadosDaArte; cor: C
       {veu("top", 370)}
       {veu("bottom", 290)}
       {story && <div style={{ position: "absolute", top: 240, left: 60, display: "flex" }}><Logo d={d} altura={120} max={380} /></div>}
-      <div style={{ position: "absolute", top: story ? 400 : 56, left: 56, right: 56, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div style={{ display: "flex", borderLeft: `9px solid ${cor.primaria}`, paddingLeft: 32 }}><Nome d={d} cor={cor} espaco={story ? 900 : 610} corpo={px(64)} /></div>
-        {!story && <Logo d={d} altura={112} max={280} aDireita />}
+      <div style={{ position: "absolute", top: story ? 400 : 56, left: 56, right: 56, display: "flex", flexDirection: "column" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", borderLeft: `9px solid ${cor.primaria}`, paddingLeft: 32 }}><Nome d={d} cor={cor} espaco={story ? 900 : 610} corpo={px(64)} /></div>
+          {!story && <Logo d={d} altura={112} max={280} aDireita />}
+        </div>
+        <div style={{ display: "flex", marginTop: story ? 26 : 10, marginLeft: 41 }}><Ficha itens={d.itens} corpo={px(27)} espaco={espaco - 20} cor={cor.primaria} texto={cor.texto} /></div>
       </div>
-      <div style={{ position: "absolute", top: story ? 400 + px(d.versao ? 176 : 130) : d.versao ? 214 : 186, left: 97, display: "flex" }}><Ficha itens={d.itens} corpo={px(27)} espaco={espaco - 20} cor={cor.primaria} texto={cor.texto} /></div>
       <div style={{ position: "absolute", left: 62, bottom: story ? 350 : 46, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
         <Chamada d={d} cor={cor} corpo={px(24)} />
         {d.preco && (

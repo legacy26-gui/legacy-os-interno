@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { chaveAdministrativaConfere } from "@/lib/chave-administrativa";
 import { metaConfigurada, pixelId, enviarEventoMeta, avisarMetaDaEtapa, telefoneParaMeta } from "@/lib/meta-capi";
 
-// Conferência da Conversions API, protegida pelo SETUP_SECRET.
+// Conferência da Conversions API, protegida pelo SETUP_SECRET no cabeçalho (ver chave-administrativa.ts).
 //
-//   GET  ?key=...                 → configuração e últimos envios
-//   POST ?key=...&lead=<id>       → reenvia os eventos daquele lead
-//   POST ?key=...&lead=<id>&ajustar_data=1
+//   GET                           → configuração e últimos envios
+//   POST ?lead=<id>       → reenvia os eventos daquele lead
+//   POST ?lead=<id>&ajustar_data=1
 //        → manda mesmo se o marco for mais velho que 7 dias, com a data puxada
 //          pro limite da janela. É pra carga histórica, e só: a data chega
 //          imprecisa e a Meta pode creditar a conversão ao clique errado.
@@ -16,14 +17,8 @@ import { metaConfigurada, pixelId, enviarEventoMeta, avisarMetaDaEtapa, telefone
 
 export const dynamic = "force-dynamic";
 
-function autorizado(request: NextRequest) {
-  const secret = process.env.SETUP_SECRET;
-  if (!secret) return false;
-  return request.nextUrl.searchParams.get("key") === secret;
-}
-
 export async function GET(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   const [envios, comRastro, semRastro] = await Promise.all([
     prisma.metaCapiEvent.findMany({
@@ -65,7 +60,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   const leadId = request.nextUrl.searchParams.get("lead");
   if (!leadId) return NextResponse.json({ error: "Informe ?lead=<id>." }, { status: 400 });

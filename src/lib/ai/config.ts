@@ -7,7 +7,7 @@ import "server-only";
 const PROVIDER = (process.env.AI_PROVIDER ?? "anthropic").toLowerCase();
 
 // Modelo padrão de cada provedor. Dá pra sobrescrever com AI_MODEL — e a rota
-// /api/diagnostico/gerar?...&modelos=1 lista os modelos que a conta tem, pra
+// /api/diagnostico/gerar?modelos=1 lista os modelos que a conta tem, pra
 // não ficar no chute.
 const MODELO_PADRAO: Record<string, string> = {
   anthropic: "claude-opus-5",

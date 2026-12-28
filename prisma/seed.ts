@@ -9,9 +9,9 @@ async function main() {
   console.log("Seeding users and contract templates...\n");
   const result = await runInitialSeed(prisma);
   for (const u of result.users) {
-    console.log(`  ${u.role.padEnd(16)} ${u.email} ${u.created ? "(criado)" : "(já existia)"}`);
+    console.log(`  ${u.role.padEnd(16)} ${u.email} ${u.created ? `(criado) senha: ${u.senha}` : "(já existia)"}`);
   }
-  console.log(`\nSenha padrão dos usuários novos: ${result.defaultPassword} (troca obrigatória no primeiro login)`);
+  console.log("\nCada senha acima aparece só agora e precisa ser trocada no primeiro acesso.");
 }
 
 main()

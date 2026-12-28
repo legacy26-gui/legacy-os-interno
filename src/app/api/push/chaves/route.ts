@@ -1,26 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import webpush from "web-push";
 import { prisma } from "@/lib/prisma";
+import { chaveAdministrativaConfere } from "@/lib/chave-administrativa";
 import { pushConfigurado, avisarEmpresa } from "@/lib/push";
 
-// Ferramenta de configuração do push, protegida pelo SETUP_SECRET.
+// Ferramenta de configuração do push, protegida pelo SETUP_SECRET no cabeçalho (ver chave-administrativa.ts).
 //
-//   GET  ?key=...            → diz se já está configurado e quantos aparelhos
+//   GET                      → diz se já está configurado e quantos aparelhos
 //                              estão inscritos
-//   GET  ?key=...&gerar=1    → gera um par de chaves VAPID novo pra colar na
+//   GET  ?gerar=1    → gera um par de chaves VAPID novo pra colar na
 //                              Vercel (só gera e mostra; não guarda nada)
-//   POST ?key=...            → dispara um aviso de teste pra todo mundo
+//   POST                     → dispara um aviso de teste pra todo mundo
 
 export const dynamic = "force-dynamic";
 
-function autorizado(request: NextRequest) {
-  const secret = process.env.SETUP_SECRET;
-  if (!secret) return false;
-  return request.nextUrl.searchParams.get("key") === secret;
-}
-
 export async function GET(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   if (request.nextUrl.searchParams.get("gerar")) {
     const par = webpush.generateVAPIDKeys();
@@ -50,7 +45,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   // Teste de configuração: não carrega dado de ninguém, então vai pra todos.
   const entregues = await avisarEmpresa(null, {

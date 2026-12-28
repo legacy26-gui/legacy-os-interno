@@ -48,18 +48,20 @@ entrega é o navegador, e quem mostra na tela de bloqueio é o celular.
 
 ### Ligar
 
-1. Gerar o par de chaves: `GET /api/push/chaves?key=SETUP_SECRET&gerar=1`
+> A chave vai no cabeçalho, nunca no endereço: `Authorization: Bearer <SETUP_SECRET>`.
+
+1. Gerar o par de chaves: `GET /api/push/chaves?gerar=1`
 2. Colar `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` nas variáveis
    de ambiente da Vercel (Production, Preview e Development) e fazer um redeploy.
 3. Cada pessoa abre o **Comercial** no celular, com o app instalado, e toca em
    **"Receber avisos"**. A permissão é por aparelho.
-4. Testar: `POST /api/push/chaves?key=SETUP_SECRET` manda um aviso pra todo
+4. Testar: `POST /api/push/chaves` manda um aviso pra todo
    mundo inscrito e responde quantos aparelhos receberam.
 
 Gerar as chaves de novo invalida as inscrições que já existem — todo mundo
 precisaria tocar em "Receber avisos" outra vez.
 
-`GET /api/push/chaves?key=SETUP_SECRET` mostra se está configurado e quais
+`GET /api/push/chaves` mostra se está configurado e quais
 aparelhos estão inscritos.
 
 ### Detalhes que importam

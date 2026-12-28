@@ -86,10 +86,10 @@ só não sai evento.
 
 ## Conferir
 
-- `GET /api/meta/eventos?key=SETUP_SECRET` → mostra se está configurada, quantos
+- `GET /api/meta/eventos` → mostra se está configurada, quantos
   leads têm rastro de anúncio e os últimos 20 envios, com o erro de cada um que
   falhou.
-- `POST /api/meta/eventos?key=SETUP_SECRET&lead=<id>` → reenvia os eventos
+- `POST /api/meta/eventos?lead=<id>` → reenvia os eventos
   daquele lead (apaga o registro anterior de propósito: serve pra tentar de novo
   o que falhou) e mostra o telefone no formato que a Meta recebe.
 

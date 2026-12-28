@@ -184,7 +184,7 @@ export function descreveErroOpenAi(erro: unknown): string | null {
     return "A conta não tem permissão para usar este modelo (403). Confira AI_MODEL e o acesso da conta.";
   }
   if (erro instanceof OpenAI.NotFoundError) {
-    return `Modelo "${AI_CONFIG.model}" não existe nesta conta (404). Veja os modelos disponíveis em /api/diagnostico/gerar?key=...&modelos=1 e ajuste AI_MODEL.`;
+    return `Modelo "${AI_CONFIG.model}" não existe nesta conta (404). Veja os modelos disponíveis em /api/diagnostico/gerar?modelos=1 e ajuste AI_MODEL.`;
   }
   if (erro instanceof OpenAI.RateLimitError) {
     return "Limite de uso ou crédito da OpenAI atingido (429). Confira o saldo e tente de novo.";

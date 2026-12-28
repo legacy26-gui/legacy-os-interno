@@ -3,21 +3,16 @@ import { gerarDiagnostico, GeracaoDuplicada, sincronizarAnalise } from "@/lib/ai
 import { AI_CONFIG, aiApiKey, nomeDaVariavelDaChave } from "@/lib/ai/config";
 import { listarModelos } from "@/lib/ai/client";
 import { prisma } from "@/lib/prisma";
+import { chaveAdministrativaConfere } from "@/lib/chave-administrativa";
 
 // Disparo manual do diagnóstico, fora da tela — serve pra reprocessar fichas
 // antigas e pra conferir a configuração da IA sem depender do navegador.
-// Protegido pelo SETUP_SECRET, igual às outras rotinas administrativas.
+// Protegido pelo SETUP_SECRET no cabeçalho (ver chave-administrativa.ts).
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function autorizado(request: NextRequest) {
-  const secret = process.env.SETUP_SECRET;
-  if (!secret) return false;
-  return request.nextUrl.searchParams.get("key") === secret;
-}
-
 export async function GET(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   // Puxa o resultado de quem está em segundo plano: assim dá pra acompanhar por
   // aqui sem depender de alguém abrir a tela.
@@ -69,7 +64,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  if (!autorizado(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
+  if (!chaveAdministrativaConfere(request)) return NextResponse.json({ error: "Chave inválida." }, { status: 403 });
 
   const onboardingId = request.nextUrl.searchParams.get("ficha");
   const kind = request.nextUrl.searchParams.get("tipo") === "final" ? "PLANO_FINAL" : "PRE_DIAGNOSTICO";

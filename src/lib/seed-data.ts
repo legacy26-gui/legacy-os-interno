@@ -1,7 +1,14 @@
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PrismaClient } from "@/generated/prisma/client";
 
-export const DEFAULT_PASSWORD = "legacyos@2026";
+/**
+ * Uma senha sorteada pra cada pessoa, mostrada uma vez só no terminal de quem roda o seed.
+ * Senha padrão escrita no código abre a conta de quem ainda não trocou pra qualquer um que leia o repositório.
+ */
+function senhaTemporaria() {
+  return randomBytes(9).toString("base64url");
+}
 
 const USERS = [
   { name: "Guilherme", email: "guilherme@legacydigital.com", role: "ADMIN" as const },
@@ -36,7 +43,7 @@ const TEMPLATES = [
 ];
 
 export async function runInitialSeed(prisma: PrismaClient) {
-  const createdUsers: { email: string; role: string; created: boolean }[] = [];
+  const createdUsers: { email: string; role: string; created: boolean; senha?: string }[] = [];
 
   for (const u of USERS) {
     const existing = await prisma.user.findUnique({ where: { email: u.email } });
@@ -44,9 +51,10 @@ export async function runInitialSeed(prisma: PrismaClient) {
       createdUsers.push({ email: u.email, role: u.role, created: false });
       continue;
     }
-    const passwordHash = await bcrypt.hash(DEFAULT_PASSWORD, 10);
+    const senha = senhaTemporaria();
+    const passwordHash = await bcrypt.hash(senha, 10);
     await prisma.user.create({ data: { ...u, passwordHash, mustChangePassword: true } });
-    createdUsers.push({ email: u.email, role: u.role, created: true });
+    createdUsers.push({ email: u.email, role: u.role, created: true, senha });
   }
 
   for (const t of TEMPLATES) {
@@ -57,5 +65,5 @@ export async function runInitialSeed(prisma: PrismaClient) {
     });
   }
 
-  return { users: createdUsers, defaultPassword: DEFAULT_PASSWORD, templatesCount: TEMPLATES.length };
+  return { users: createdUsers, templatesCount: TEMPLATES.length };
 }

@@ -65,7 +65,7 @@ Cada provedor vive em `src/lib/ai/provedores/`, com a mesma assinatura; para
 somar um terceiro, basta implementar `chamar`, `descreve`, `retentavel` e
 `modelos` e registrá-lo em `src/lib/ai/client.ts`.
 
-Não sabe o nome exato do modelo? `GET /api/diagnostico/gerar?key=SETUP_SECRET&modelos=1`
+Não sabe o nome exato do modelo? `GET /api/diagnostico/gerar?modelos=1`
 lista os modelos que a conta configurada realmente tem.
 
 ## Trocar as perguntas ou o prompt
@@ -102,8 +102,8 @@ o campo `hipoteses_resolvidas` dizendo o que a conversa confirmou ou derrubou.
 
 ## Conferir e reprocessar sem abrir a tela
 
-- `GET /api/diagnostico/gerar?key=SETUP_SECRET` → mostra provedor, modelo, se a
+- `GET /api/diagnostico/gerar` → mostra provedor, modelo, se a
   chave está configurada, quantas fichas estão sem diagnóstico e as últimas
   análises.
-- `POST /api/diagnostico/gerar?key=SETUP_SECRET&ficha=<id>` → gera de novo
+- `POST /api/diagnostico/gerar?ficha=<id>` → gera de novo
   (acrescente `&tipo=final` para o plano de ação final).

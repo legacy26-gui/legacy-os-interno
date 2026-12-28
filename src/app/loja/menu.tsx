@@ -79,6 +79,8 @@ export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: str
     try { localStorage.setItem("loja-menu", fechado ? "fechado" : "aberto"); } catch {}
   }, [fechado]);
   const ehDono = papel === "Dono";
+  // Pro vendedor a primeira tela é a fila de clientes, não um painel de números.
+  const principais = ehDono ? PRINCIPAIS : PRINCIPAIS.map((i) => (i.href === "/loja" ? { ...i, rotulo: "Hoje" } : i));
   const outros = OUTROS.filter((i) => !i.dono || ehDono);
   const selo = (h: string) => (h === "/loja/conversas" && naoLidas > 0 ? <span className="ml-auto text-[10px] font-semibold bg-yellow-400 text-[#090B0D] rounded-full min-w-5 h-5 px-1.5 flex items-center justify-center tabular-nums">{naoLidas > 99 ? "99+" : naoLidas}</span> : null);
   const linha = (i: Item, compacto = false) => (
@@ -109,7 +111,7 @@ export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: str
           )}
         </div>
         <nav className="flex-1 px-3 flex flex-col gap-0.5 overflow-y-auto">
-          {PRINCIPAIS.map((i) => linha(i, fechado))}
+          {principais.map((i) => linha(i, fechado))}
           <div className="my-2 mx-3 border-t border-[#282C32]" />
           {outros.map((i) => linha(i, fechado))}
         </nav>
@@ -128,7 +130,7 @@ export function MenuDaLoja({ loja, nome, papel, semBarraNoCelular }: { loja: str
 
       {/* Celular: 5 opções embaixo (4 principais + Mais) */}
       <nav className={`${semBarraNoCelular ? "hidden" : ""} lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0C0E11]/95 backdrop-blur border-t border-[#282C32] grid grid-cols-5 pb-[env(safe-area-inset-bottom)]`}>
-        {PRINCIPAIS.map((i) => (
+        {principais.map((i) => (
           <Link key={i.href} href={i.href} className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10px] ${ativo(i.href) ? "text-yellow-400" : "text-[#9298A1]"}`}>
             <i.icone size={21} strokeWidth={1.6} /> {i.rotulo}
             {i.href === "/loja/conversas" && naoLidas > 0 && <span className="absolute top-1.5 left-1/2 ml-2 text-[9px] font-semibold bg-yellow-400 text-[#090B0D] rounded-full min-w-4 h-4 px-1 flex items-center justify-center">{naoLidas > 99 ? "99+" : naoLidas}</span>}

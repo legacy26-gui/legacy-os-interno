@@ -51,7 +51,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
           {[
             { r: "Carros vendidos", v: String(r.dre.vendas.length), d: <Delta a={r.dre.vendas.length} b={r.dreAnt.vendas.length} /> },
             { r: "Faturamento", v: R(r.dre.receitaCents), d: <Delta a={r.dre.receitaCents} b={r.dreAnt.receitaCents} /> },
-            { r: "Lucro líquido", v: R(r.dre.lucroLiquidoCents), d: <Delta a={r.dre.lucroLiquidoCents} b={r.dreAnt.lucroLiquidoCents} />, cor: r.dre.lucroLiquidoCents >= 0 ? "text-emerald-600" : "text-red-600" },
+            { r: "Lucro líquido", v: r.dre.lucroLiquidoCents === null ? "—" : R(r.dre.lucroLiquidoCents), d: r.dre.lucroLiquidoCents !== null && r.dreAnt.lucroLiquidoCents !== null ? <Delta a={r.dre.lucroLiquidoCents} b={r.dreAnt.lucroLiquidoCents} /> : null, cor: r.dre.lucroLiquidoCents === null ? "" : r.dre.lucroLiquidoCents >= 0 ? "text-emerald-600" : "text-red-600" },
             { r: "Leads", v: String(r.leads.total), d: <Delta a={r.leads.total} b={r.leads.anterior} /> },
           ].map((c) => <div key={c.r} className={bloco}><p className={`text-2xl font-semibold ${c.cor ?? ""}`}>{c.v}</p><p className="text-xs text-zinc-500 font-semibold">{c.r}</p>{c.d}</div>)}
         </div>
@@ -62,8 +62,9 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
             {[
               ["Receita de vendas", r.dre.receitaCents], ["(−) Custo dos carros", -r.dre.cmvCents], ["= Lucro bruto", r.dre.lucroBrutoCents], ["(+) Retorno financiamento", r.dre.retornoCents],
               ["(−) Despesas da loja", -r.dre.despesasCents], ["(−) Tráfego pago", -r.dre.trafegoCents], ["= Lucro líquido", r.dre.lucroLiquidoCents],
-            ].map(([t, v]) => <p key={t as string} className={`flex justify-between text-sm py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0 ${(t as string).startsWith("=") ? "font-semibold" : ""}`}><span>{t}</span><span className="tabular-nums">{R(v as number)}</span></p>)}
-            {r.dre.margemPct !== null && <p className="text-xs text-zinc-500 mt-2">Margem líquida: <b>{String(r.dre.margemPct).replace(".", ",")}%</b>{r.dre.semCompra ? ` · ${r.dre.semCompra} venda(s) sem valor de compra` : ""}</p>}
+            ].map(([t, v]) => <p key={t as string} className={`flex justify-between text-sm py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0 ${(t as string).startsWith("=") ? "font-semibold" : ""}`}><span>{t}</span><span className="tabular-nums">{v === null ? "Falta a compra" : R(v as number)}</span></p>)}
+            {r.dre.margemPct !== null && <p className="text-xs text-zinc-500 mt-2">Margem líquida: <b>{String(r.dre.margemPct).replace(".", ",")}%</b></p>}
+            {r.dre.semCompra > 0 && <p className="text-xs text-zinc-500 mt-2">{r.dre.semCompra === 1 ? "1 carro vendido está" : `${r.dre.semCompra} carros vendidos estão`} sem o valor de compra. Sem ele o lucro não é calculado.</p>}
           </section>
           <section className={bloco}>
             <h2 className="font-semibold mb-2">Leads e atendimento</h2>
@@ -109,7 +110,7 @@ export default async function Relatorio({ searchParams }: { searchParams: Promis
         {r.dre.vendas.length > 0 && (
           <section className={bloco}>
             <h2 className="font-semibold mb-2">Carros vendidos</h2>
-            {r.dre.vendas.map((v) => <p key={v.id} className="flex justify-between gap-3 text-sm py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0"><span className="truncate">{v.titulo}{v.dias !== null ? <span className="text-zinc-500"> · {v.dias} dias</span> : null}</span><span className="shrink-0">{R(v.vendaCents)} · <b className={v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}>{R(v.lucroCents)}</b></span></p>)}
+            {r.dre.vendas.map((v) => <p key={v.id} className="flex justify-between gap-3 text-sm py-1 border-b border-zinc-100 dark:border-zinc-800 last:border-0"><span className="truncate">{v.titulo}{v.dias !== null ? <span className="text-zinc-500"> · {v.dias} dias</span> : null}</span><span className="shrink-0">{R(v.vendaCents)} · {v.lucroCents === null ? <span className="text-zinc-500">falta a compra</span> : <b className={v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}>{R(v.lucroCents)}</b>}</span></p>)}
           </section>
         )}
         <p className="text-[11px] text-zinc-400 text-center">Gerado pelo Legacy One em {new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}</p>

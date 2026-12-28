@@ -25,9 +25,9 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
   const ant = mes === 1 ? `${ano - 1}-12` : `${ano}-${String(mes - 1).padStart(2, "0")}`;
   const prox = mes === 12 ? `${ano + 1}-01` : `${ano}-${String(mes + 1).padStart(2, "0")}`;
   const ehAtual = ano === atual.ano && mes === atual.mes;
-  const linhas: { r: string; v: number; forte?: boolean; menos?: boolean; sub?: string }[] = [
+  const linhas: { r: string; v: number | null; forte?: boolean; menos?: boolean; sub?: string }[] = [
     { r: "Receita de vendas", v: d.receitaCents, sub: `${d.vendas.length} carro${d.vendas.length === 1 ? "" : "s"}` },
-    { r: "Custo dos carros vendidos", v: -d.cmvCents, menos: true, sub: `compra + gastos${cfg.comissao.tipo !== "nenhuma" ? " + comissão" : ""} de cada carro` },
+    { r: "Custo dos carros vendidos", v: -d.cmvCents, menos: true, sub: `compra + gastos${cfg.comissao.tipo !== "nenhuma" ? " + comissão" : ""} de cada carro${d.semCompra ? " (incompleto)" : ""}` },
     { r: "Lucro bruto", v: d.lucroBrutoCents, forte: true },
     { r: "Retorno de financiamento", v: d.retornoCents },
     ...d.despesas.map((x) => ({ r: x.categoria, v: -x.valorCents, menos: true, sub: cfg.despesasFixas.some((f) => f.categoria === x.categoria) ? "despesa da loja (inclui fixa)" : "despesa da loja" })),
@@ -49,17 +49,26 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
             {[
               { r: "Vendas", v: String(d.vendas.length) },
               { r: "Faturamento", v: R(d.receitaCents) },
-              { r: "Lucro líquido", v: R(d.lucroLiquidoCents), cor: d.lucroLiquidoCents >= 0 ? "text-emerald-600" : "text-red-600" },
+              { r: "Lucro líquido", v: d.lucroLiquidoCents === null ? "—" : R(d.lucroLiquidoCents), cor: d.lucroLiquidoCents === null ? "" : d.lucroLiquidoCents >= 0 ? "text-emerald-600" : "text-red-600" },
               { r: "Margem", v: d.margemPct === null ? "—" : `${String(d.margemPct).replace(".", ",")}%` },
             ].map((c) => <div key={c.r} className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4"><p className={`text-xl sm:text-2xl font-semibold ${c.cor ?? ""}`}>{c.v}</p><p className="text-xs text-zinc-500 font-semibold">{c.r}</p></div>)}
           </div>
-          {d.semCompra > 0 && <p className="rounded-xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-yellow-400 px-4 py-3 text-[13px] text-zinc-600 dark:text-zinc-300">{d.semCompra} carro{d.semCompra > 1 ? "s vendidos estão" : " vendido está"} sem o valor de compra — o lucro aparece maior do que é. Lance em Estoque.</p>}
+          {d.semCompra > 0 && (
+            <div className="rounded-xl bg-white dark:bg-[#111419] border border-zinc-200 dark:border-zinc-800 border-l-2 border-l-yellow-400 px-4 py-3 text-sm">
+              <p className="font-semibold">Falta o valor de compra para calcular o lucro</p>
+              <ul className="mt-1.5 flex flex-col gap-1">
+                {d.vendas.filter((v) => v.semCompra).map((v) => (
+                  <li key={v.id}>{v.carroId ? <Link href={`/loja/estoque/${v.carroId}`} className="underline underline-offset-2 hover:text-yellow-600 dark:hover:text-yellow-400">{v.titulo}</Link> : v.titulo}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <section className="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
             <h2 className="font-semibold px-5 pt-4 pb-2">DRE — {d.nome}</h2>
             {linhas.map((x) => (
               <div key={x.r + x.sub} className={`flex items-center gap-3 px-5 py-2.5 border-t border-zinc-100 dark:border-zinc-800 ${x.forte ? "bg-zinc-50 dark:bg-zinc-800/50" : ""}`}>
                 <span className={`flex-1 ${x.forte ? "font-semibold" : x.menos ? "pl-3" : ""}`}>{x.menos ? "(−) " : ""}{x.r}{x.sub && <span className="block text-[11px] text-zinc-500 font-normal">{x.sub}</span>}</span>
-                <span className={`font-semibold tabular-nums ${x.forte ? (x.v >= 0 ? "text-emerald-600 text-lg" : "text-red-600 text-lg") : x.v < 0 ? "text-zinc-600 dark:text-zinc-300" : ""}`}>{R(x.v)}</span>
+                <span className={`font-semibold tabular-nums ${x.v === null ? "text-sm text-amber-700 dark:text-amber-400" : x.forte ? (x.v >= 0 ? "text-emerald-600 text-lg" : "text-red-600 text-lg") : x.v < 0 ? "text-zinc-600 dark:text-zinc-300" : ""}`}>{x.v === null ? "Falta a compra" : R(x.v)}</span>
               </div>
             ))}
           </section>
@@ -68,8 +77,8 @@ export default async function Financeiro({ searchParams }: { searchParams: Promi
             {d.vendas.length === 0 && <p className="text-sm text-zinc-500">Nenhuma venda registrada. Registre em Estoque → carro → Registrar venda (ou pelo WhatsApp: &quot;vendi o Compass por 135 mil&quot;).</p>}
             {d.vendas.map((v) => (
               <Link key={v.id} href={v.carroId ? `/loja/estoque/${v.carroId}` : "#"} className="flex items-center gap-3 text-sm border-b border-zinc-100 dark:border-zinc-800 last:border-0 py-2.5">
-                <span className="flex-1 min-w-0"><b className="block truncate">{v.titulo}</b><span className="text-[11px] text-zinc-500">{FORMAS_DE_VENDA[v.forma] ?? v.forma}{v.dias !== null ? ` · ${v.dias} dias no pátio` : ""} · custo {R(v.custoCents)}{v.semCompra ? " (sem compra)" : ""}</span></span>
-                <span className="text-right"><b>{R(v.vendaCents)}</b><span className={`block text-xs font-semibold ${v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}`}>{R(v.lucroCents)}</span></span>
+                <span className="flex-1 min-w-0"><b className="block truncate">{v.titulo}</b><span className="text-[11px] text-zinc-500">{FORMAS_DE_VENDA[v.forma] ?? v.forma}{v.dias !== null ? ` · ${v.dias} dias no pátio` : ""}{v.semCompra ? "" : ` · custo ${R(v.custoCents)}`}</span></span>
+                <span className="text-right"><b>{R(v.vendaCents)}</b><span className={`block text-xs font-semibold ${v.lucroCents === null ? "text-amber-700 dark:text-amber-400" : v.lucroCents >= 0 ? "text-emerald-600" : "text-red-600"}`}>{v.lucroCents === null ? "Lançar compra" : R(v.lucroCents)}</span></span>
               </Link>
             ))}
           </section>

@@ -3,6 +3,7 @@ import { painelDoFalcao, reais, PARADO_DIAS, type CarroDoFalcao } from "@/lib/lo
 import { BotaoSair } from "./formularios";
 import { ConversaComFalcao } from "./conversa";
 import { CascaDaLoja } from "./casca";
+import { HojeDoVendedor } from "./hoje-do-vendedor";
 import { recadosDoFalcao } from "@/lib/loja/recado";
 
 export const metadata = { title: "Falcão — Painel" };
@@ -21,6 +22,7 @@ type Card = { rotulo: string; valor: string; explica: string; destaque?: "bom" |
 
 export default async function PainelDoFalcao() {
   const l = await exigirLojista();
+  if (!l.ehDono) return <HojeDoVendedor l={l} />;
   const p = await painelDoFalcao(l.clientId);
   const estrategias = p.carros.filter((c) => c.estrategia).sort((a, b) => ordem(a) - ordem(b));
   const urgentes = estrategias.filter((c) => c.estrategia!.tom === "urgente").length;

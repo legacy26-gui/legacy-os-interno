@@ -13,7 +13,7 @@ function Texto({ t }: { t: string }) {
 }
 
 /** A conversa com o Falcão no painel. */
-export function ConversaComFalcao({ nome }: { nome: string }) {
+export function ConversaComFalcao({ nome, sugestoes = SUGESTOES, exemplo = "Ex.: qual carro baixo o preço primeiro?" }: { nome: string; sugestoes?: string[]; exemplo?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [pend, start] = useTransition();
@@ -50,11 +50,11 @@ export function ConversaComFalcao({ nome }: { nome: string }) {
       </div>
       {msgs.length === 0 && (
         <div className="flex flex-wrap gap-2">
-          {SUGESTOES.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="text-left text-xs px-3 py-2 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-400/10">{s}</button>)}
+          {sugestoes.map((s) => <button key={s} type="button" onClick={() => enviar(s)} className="text-left text-xs px-3 py-2 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:border-yellow-400 hover:bg-yellow-50 dark:hover:bg-yellow-400/10">{s}</button>)}
         </div>
       )}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); enviar(texto); }}>
-        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: qual carro baixo o preço primeiro?" className="flex-1 px-4 py-3 rounded-xl border border-border bg-background text-base sm:text-sm" />
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={exemplo} className="flex-1 px-4 py-3 rounded-xl border border-border bg-background text-base sm:text-sm" />
         <button disabled={pend || !texto.trim()} aria-label="Enviar" className="px-4 rounded-xl bg-yellow-400 text-[#090B0D] disabled:opacity-50"><Send size={18} /></button>
       </form>
     </section>

@@ -35,12 +35,12 @@ export function textoDoDre(d: Awaited<ReturnType<typeof dreDoMes>>): string {
     `📊 *${d.nome[0].toUpperCase()}${d.nome.slice(1)}*`,
     `🚗 Vendas: *${d.vendas.length}* · faturamento ${R(d.receitaCents)}`,
     `(−) Custo dos carros: ${R(d.cmvCents)}`,
-    `= Lucro bruto: *${R(d.lucroBrutoCents)}*`,
+    d.lucroBrutoCents === null ? null : `= Lucro bruto: *${R(d.lucroBrutoCents)}*`,
     d.retornoCents ? `(+) Retorno financiamento: ${R(d.retornoCents)}` : null,
     d.despesasCents ? `(−) Despesas da loja: ${R(d.despesasCents)}` : null,
     d.trafegoCents ? `(−) Tráfego pago: ${R(d.trafegoCents)}` : null,
-    `💰 *Lucro líquido: ${R(d.lucroLiquidoCents)}*${d.margemPct !== null ? ` (${String(d.margemPct).replace(".", ",")}%)` : ""}`,
-    d.semCompra ? `\n⚠️ ${d.semCompra} venda(s) sem valor de compra lançado — lucro está maior do que é real.` : null,
+    d.lucroLiquidoCents === null ? null : `💰 *Lucro líquido: ${R(d.lucroLiquidoCents)}*${d.margemPct !== null ? ` (${String(d.margemPct).replace(".", ",")}%)` : ""}`,
+    d.semCompra ? `\n⚠️ Ainda não dá pra calcular o lucro. Falta por quanto entrou:\n${d.vendas.filter((v) => v.semCompra).map((v) => `• ${v.titulo}`).join("\n")}\nMe manda assim: "o ${d.vendas.find((v) => v.semCompra)!.titulo} entrou por 90 mil".` : null,
   ];
   return l.filter(Boolean).join("\n");
 }
@@ -89,5 +89,7 @@ carro: o nome do carro como ele escreveu (ou null). categoria do carro: ${CATEGO
   await prisma.lojaCusto.create({ data: { clientId: p.clientId, carroId: c.id, categoria, descricao: o.descricao?.slice(0, 200) || null, valorCents: valor, lojistaId: p.lojistaId, origem: "whatsapp" } });
   const tot = await prisma.lojaCusto.aggregate({ where: { carroId: c.id }, _sum: { valorCents: true } });
   const custo = tot._sum.valorCents ?? 0;
-  return `✅ Lancei *${R(valor)}* (${categoria.toLowerCase()}) no *${c.titulo}*.\nCusto total dele: ${R(custo)}${c.precoCents ? ` · no site por ${R(c.precoCents)} → margem ${R(c.precoCents - custo)}` : ""}.`;
+  // Sem a compra, "preço − custo" seria quase o preço inteiro: não é margem.
+  const temCompra = categoria === "Compra" || (await prisma.lojaCusto.count({ where: { carroId: c.id, categoria: "Compra", valorCents: { gt: 0 } } })) > 0;
+  return `✅ Lancei *${R(valor)}* (${categoria.toLowerCase()}) no *${c.titulo}*.\nCusto total dele: ${R(custo)}${c.precoCents ? ` · no site por ${R(c.precoCents)}${temCompra ? ` → margem ${R(c.precoCents - custo)}` : ""}` : ""}.`;
 }

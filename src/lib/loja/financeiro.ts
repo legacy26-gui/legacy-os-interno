@@ -58,7 +58,8 @@ export async function dreDoMes(clientId: string, ano: number, mes: number) {
     return {
       id: v.id, carroId: v.carroId, titulo: v.titulo, vendaCents: v.vendaCents, retornoCents: v.retornoCents, forma: v.forma, vendidoEm: v.vendidoEm,
       compraCents: c.compraCents, gastosCents: c.gastosCents, custoCents: custo, semCompra: c.compraCents === 0,
-      lucroCents: v.vendaCents + v.retornoCents - custo,
+      // Sem o valor de compra não existe lucro pra mostrar: contar a compra como zero dava margem de 100%.
+      lucroCents: c.compraCents === 0 ? null : v.vendaCents + v.retornoCents - custo,
       dias: v.carro ? Math.max(0, Math.round((v.vendidoEm.getTime() - v.carro.primeiraVezEm.getTime()) / 86_400_000)) : null,
     };
   });
@@ -74,11 +75,15 @@ export async function dreDoMes(clientId: string, ano: number, mes: number) {
   const trafegoCents = trafego._sum.spendCents ?? 0;
   const lucroBruto = receita - cmv;
   const lucroLiquido = lucroBruto + retorno - despesasTotal - trafegoCents;
+  const semCompra = porCarro.filter((x) => x.semCompra).length;
+  // Basta UM carro sem compra pro lucro do mês sair errado, então ele fica vazio (null) até lançarem. Quem mostra na tela é
+  // obrigado a tratar o vazio — por isso null, e não um aviso ao lado de um número errado.
+  const completo = semCompra === 0;
   return {
-    ano, mes, nome: nomeDoMes(ano, mes), vendas: porCarro, receitaCents: receita, cmvCents: cmv, lucroBrutoCents: lucroBruto, retornoCents: retorno,
-    despesas: desp, despesasCents: despesasTotal, trafegoCents, lucroLiquidoCents: lucroLiquido,
+    ano, mes, nome: nomeDoMes(ano, mes), vendas: porCarro, receitaCents: receita, cmvCents: cmv, lucroBrutoCents: completo ? lucroBruto : null, retornoCents: retorno,
+    despesas: desp, despesasCents: despesasTotal, trafegoCents, lucroLiquidoCents: completo ? lucroLiquido : null,
     despesasFixasCents: cfg.despesasFixas.reduce((t, f) => t + f.valorCents, 0),
-    margemPct: receita ? Math.round((lucroLiquido / receita) * 1000) / 10 : null,
-    semCompra: porCarro.filter((x) => x.semCompra).length,
+    margemPct: receita && completo ? Math.round((lucroLiquido / receita) * 1000) / 10 : null,
+    semCompra,
   };
 }

@@ -10,6 +10,18 @@
 // pensado até o fim, é o que uma loja escolhe em dez segundos.
 
 export const LAYOUTS = {
+  linha: {
+    nome: "Linha",
+    descricao: "Texto em cima com um fio da cor da loja, carro inteiro e preço no pé. Limpo, para foto escura ou de noite.",
+  },
+  selo: {
+    nome: "Selo",
+    descricao: "Carro em cima, texto embaixo e o preço num selo inclinado na cor da loja. Bom quando a parede da loja já mostra a marca.",
+  },
+  moldura: {
+    nome: "Moldura",
+    descricao: "Nome em cima com a logo ao lado, carro inteiro e o preço numa moldura inclinada.",
+  },
   vitrine: {
     nome: "Vitrine",
     descricao:
@@ -39,10 +51,12 @@ export type Layout = keyof typeof LAYOUTS;
  * com a arte quebrada até alguém rodar uma migração.
  */
 export function layoutDaLoja(v: string | null | undefined): Layout {
-  return v === "faixa" || v === "etiqueta" || v === "degrade" || v === "vitrine"
-    ? v
-    : "vitrine";
+  return v && Object.hasOwn(LAYOUTS, v) ? (v as Layout) : "vitrine";
 }
+
+/** Os três desenhados a partir das artes da própria equipe. Ver modelos-da-casa.tsx. */
+export type ModeloDaCasa = "linha" | "selo" | "moldura";
+export const ehModeloDaCasa = (l: Layout): l is ModeloDaCasa => l === "linha" || l === "selo" || l === "moldura";
 
 // ───────────────────────── A ficha, item por item ───────────────────────
 //

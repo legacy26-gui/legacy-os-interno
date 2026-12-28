@@ -11,7 +11,9 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/dal";
 import { canAccessModule } from "@/lib/permissions";
 import { clienteEDaCarteira } from "@/lib/carteira";
-import { itensDaFicha, type IconeDaFicha } from "@/lib/studio/layouts";
+import { ehModeloDaCasa, itensDaFicha, type IconeDaFicha } from "@/lib/studio/layouts";
+import { fotoInteira } from "@/lib/studio/foto-inteira";
+import { desenharModelo, janelaDaFoto, lerFontes } from "@/lib/studio/modelos-da-casa";
 import {
   FORMATOS,
   formatoValido,
@@ -19,6 +21,7 @@ import {
   enquadrar,
   precoDaArte,
   fichaDoVeiculo,
+  kmDaArte,
   corpoDoModelo,
   corpoDoPreco,
   paletaDaLoja,
@@ -217,6 +220,25 @@ export async function GET(
     ? Math.round(((fimDaFoto - degradeComeca) / alturaDoDegrade) * 100)
     : 72;
   const respiro = story ? 60 : 44;
+
+  // ── Os modelos desenhados a partir das artes da equipe ────────────────
+  // Desenho próprio, fonte própria e a foto inteira: saem por aqui.
+  if (ehModeloDaCasa(layout)) {
+    const [fontes, foto] = await Promise.all([
+      lerFontes(),
+      fotoInteira(Buffer.from(arte.fotoUrl.split(",")[1] ?? "", "base64"), largura, altura, janelaDaFoto(layout, story), cor.fundo),
+    ]);
+    const itens = [...(arte.detalhes ?? "").split("|"), arte.ano ?? "", kmDaArte(arte.kmTexto) ?? ""].map((i) => i.trim()).filter(Boolean);
+    const desenho = desenharModelo(layout, {
+      d: {
+        marca: arte.marca, modelo: arte.modelo, versao: arte.versao, itens, preco, precoDe: precoDaArte(arte.precoDeCents), chamada: arte.chamada,
+        loja: arte.client.companyName, logo: m?.logoUrl ?? null, telefone: m?.telefone ?? null, endereco: m?.endereco ?? null,
+      },
+      cor, foto, largura, altura,
+    });
+    const png = new ImageResponse(desenho, { width: largura, height: altura, fonts: fontes });
+    return responder(await comoJpeg(png, cor.fundo, larguraPedida), arte.modelo, formato);
+  }
 
   // A foto já vem no formato exato que vai ocupar.
   //

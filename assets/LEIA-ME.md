@@ -40,3 +40,8 @@ assim a emenda some. Se um dia aparecer um PNG com fundo transparente, trocar
 o arquivo basta.
 
 Se este arquivo sumir, o relatório escreve o nome em letra em vez de quebrar.
+
+## Montserrat-*.ttf
+
+A fonte dos modelos "Linha", "Selo" e "Moldura" do Studio. Licença SIL Open Font 1.1. Cortes fixos (o Satori não lê fonte
+variável) e só com letras latinas, por isso cada um tem 43 KB.

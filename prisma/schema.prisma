@@ -2826,3 +2826,72 @@ model LojaVisita {
   @@index([leadId])
   @@map("loja_visitas")
 }
+
+// ─── Equipe de IA ───────────────────────────────────────────────────────────
+// Helena, Caio, Lia, Nina e Davi (src/lib/equipe-ia). Quem são mora no código; aqui fica o que o dono ensinou e decidiu.
+
+/// Textos soltos: "manual" (o que todos leem sobre a Legacy) e "avisos" ("ligado" = podem escrever sem ser chamados).
+model EquipeIaTexto {
+  chave        String   @id
+  texto        String   @db.Text
+  atualizadoEm DateTime @updatedAt
+
+  @@map("equipe_ia_textos")
+}
+
+model EquipeIaRegra {
+  id       String   @id @default(cuid())
+  /// O id de quem aprende, ou "todos".
+  para     String
+  texto    String   @db.Text
+  criadaEm DateTime @default(now())
+
+  @@map("equipe_ia_regras")
+}
+
+/// O que eles propõem, puxando assunto ou no fim de uma reunião. O número é o que o dono usa pra responder: "aprova 12".
+model EquipeIaRecado {
+  id         String    @id @default(cuid())
+  numero     Int       @unique @default(autoincrement())
+  agente     String
+  titulo     String
+  texto      String    @db.Text
+  /// Quem da equipe de verdade faz. Null = o dono ainda precisa dizer.
+  pessoaId   String?
+  pessoaNome String?
+  prazo      DateTime? @db.Date
+  origem     String    @default("recado")
+  /// aberto | aprovado | recusado
+  situacao   String    @default("aberto")
+  motivo     String?   @db.Text
+  tarefaId   String?
+  criadoEm   DateTime  @default(now())
+  decididoEm DateTime?
+
+  @@index([situacao, criadoEm])
+  @@map("equipe_ia_recados")
+}
+
+model EquipeIaConversa {
+  userId       String
+  agente       String
+  /// [{ de: "dono" | "ia", texto }]
+  turnos       Json     @default("[]")
+  atualizadoEm DateTime @updatedAt
+
+  @@id([userId, agente])
+  @@map("equipe_ia_conversas")
+}
+
+model EquipeIaReuniao {
+  id        String   @id @default(cuid())
+  tema      String   @db.Text
+  /// [{ agente, texto, rodada }]
+  falas     Json
+  resumo    String   @db.Text
+  discordam String?  @db.Text
+  criadaEm  DateTime @default(now())
+
+  @@index([criadaEm])
+  @@map("equipe_ia_reunioes")
+}

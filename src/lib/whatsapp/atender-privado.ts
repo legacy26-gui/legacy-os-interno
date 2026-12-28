@@ -28,6 +28,7 @@ import { tratarListaNoPrivado } from "./anuncios-ativos-no-privado";
 import { pedeSugestao, semRecomendacao } from "@/lib/copiloto/pede-sugestao";
 import { executarComercial, tratarComandoDoDia } from "./comandos-do-dia";
 import { executarAtribuicao, tratarTarefaNoPrivado } from "./tarefas-no-privado";
+import { atenderEquipe, comandoDaEquipe, continuacao } from "./equipe-no-privado";
 import { executarAnuncioDoEstoque, montarAnuncioDoEstoque } from "./anunciar-do-estoque-no-privado";
 
 // A IA atendendo no privado do WhatsApp.
@@ -120,6 +121,8 @@ export type DesfechoPrivado =
   | { tipo: "pediu-confirmacao-de-comercial"; userId: string }
   /** O dono confirmou e o robô mexeu no funil/agenda. */
   | { tipo: "registrou-comercial"; userId: string }
+  /** Falou com a equipe de IA (só o dono): conversa, reunião, "aprova 12". Ver equipe-no-privado.ts. */
+  | { tipo: "equipe-ia"; userId: string; acao: string }
   /** Disse "não", ou mandou outra coisa: a confirmação foi descartada. */
   | { tipo: "cancelou"; userId: string }
   /** Disse "sim" tarde demais. Nada foi pausado. */
@@ -391,6 +394,21 @@ export async function atenderMensagemPrivada(
     return { tipo: "teto", userId: pessoa.id };
   }
 
+  // ── A equipe de IA ("Nina, …", "equipe, …", "aprova 12") ───────────────
+  //
+  // Chamar pelo nome com vírgula é endereço claro: vem antes de tudo e cancela o que estivesse esperando um "sim". Sem vírgula
+  // ("Davi Veículos" pode ser a resposta sobre qual loja), só entra depois das conversas em andamento, lá embaixo.
+  const paraEquipe = comandoDaEquipe(pessoa, m.texto);
+  const falarComEquipe = async (c: NonNullable<typeof paraEquipe>): Promise<DesfechoPrivado> => {
+    const acao = await atenderEquipe(pessoa, c, (texto) => responder(m.telefone, texto, m.messageId), agora);
+    await anotar(m.messageId, `privado ${ponta}`, "privado-equipe-ia", acao);
+    return { tipo: "equipe-ia", userId: pessoa.id, acao };
+  };
+  if (paraEquipe && (paraEquipe.tipo !== "conversar" || paraEquipe.explicito)) {
+    await descartarPendente(pessoa.id);
+    return falarComEquipe(paraEquipe);
+  }
+
   // ── "Quais anúncios ativos?" ───────────────────────────────────────────
   //
   // A lista dos carros no ar da loja (só leitura, sem gasto), no estilo do grupo. Só responde quando PEDEM.
@@ -644,6 +662,8 @@ export async function atenderMensagemPrivada(
     // Outra mensagem: segue como conversa nova, já sem a pendência.
   }
 
+  if (paraEquipe) return falarComEquipe(paraEquipe);
+
   // ── "Envie um aviso à Tatiana…" (só o dono) ───────────────────────────
   //
   // Mostra o texto exato e quem recebe, e só manda depois do "sim". Antes disto o Copiloto escrevia o aviso na
@@ -728,6 +748,9 @@ export async function atenderMensagemPrivada(
       ? { tipo: "pediu-confirmacao", userId: pessoa.id, quantos: ordem.pendente.alvos.length }
       : { tipo: "pedido-sem-alvo", userId: pessoa.id };
   }
+
+  const seguindo = await continuacao(pessoa, m.texto, agora);
+  if (seguindo) return falarComEquipe(seguindo);
 
   const r = await responderComoPessoa(pessoa, m.texto, historico, "whatsapp");
 

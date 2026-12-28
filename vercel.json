@@ -46,6 +46,10 @@
       "schedule": "0 20 * * 1-6"
     },
     {
+      "path": "/api/equipe-ia/rodar",
+      "schedule": "45 11 * * 1-6"
+    },
+    {
       "path": "/api/relatorios/mandar",
       "schedule": "*/5 11-12 * * 1"
     }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireModuleAccess } from "@/lib/dal";
 import { Aprovar } from "./aprovar";
+import { Equipe } from "./equipe";
 import { Feito } from "./feito";
 import { Grupos } from "./grupos";
 import { Limites } from "./limites";
@@ -14,14 +15,15 @@ export const dynamic = "force-dynamic";
 // "Preparar anúncio" baixa as fotos do carro e cria o rascunho na Meta.
 export const maxDuration = 300;
 
-const ABAS = { aprovar: "Esperando você", feito: "O que ela já fez", grupos: "Nos grupos", limites: "Limites" } as const;
+const ABAS = { aprovar: "Esperando você", equipe: "Equipe de IA", feito: "O que ela já fez", grupos: "Nos grupos", limites: "Limites" } as const;
 type Aba = keyof typeof ABAS;
 
 export default async function PaginaDaIA({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
   const user = await requireModuleAccess("gestao-contas");
   const { aba: pedida } = await searchParams;
-  // Limites é só do dono: gerente e gestor de tráfego não veem nem pelo endereço.
-  const abas = (Object.keys(ABAS) as Aba[]).filter((a) => a !== "limites" || user.role === "ADMIN");
+  // Limites e Equipe de IA são só do dono: gerente e gestor de tráfego não veem nem pelo endereço.
+  const SO_DO_DONO: Aba[] = ["limites", "equipe"];
+  const abas = (Object.keys(ABAS) as Aba[]).filter((a) => !SO_DO_DONO.includes(a) || user.role === "ADMIN");
   const aba = abas.find((a) => a === pedida) ?? "aprovar";
 
   return (
@@ -46,7 +48,7 @@ export default async function PaginaDaIA({ searchParams }: { searchParams: Promi
         ))}
       </nav>
       <Suspense key={aba} fallback={<p className="py-10 text-center text-sm text-foreground-muted">Olhando as lojas…</p>}>
-        {aba === "aprovar" ? <Aprovar user={user} /> : aba === "feito" ? <Feito user={user} /> : aba === "grupos" ? <Grupos user={user} /> : <Limites />}
+        {aba === "aprovar" ? <Aprovar user={user} /> : aba === "feito" ? <Feito user={user} /> : aba === "grupos" ? <Grupos user={user} /> : aba === "equipe" ? <Equipe /> : <Limites />}
       </Suspense>
     </div>
   );

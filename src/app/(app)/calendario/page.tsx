@@ -16,6 +16,7 @@ import {
 import { ptBR } from "date-fns/locale";
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess } from "@/lib/dal";
+import { canAccessModule } from "@/lib/permissions";
 import { empresaAtual } from "@/lib/empresa-atual";
 import { deleteAgendaItem } from "@/lib/actions/agenda";
 import { AgendaForm } from "./agenda-form";
@@ -46,6 +47,8 @@ export default async function CalendarioPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const user = await requireModuleAccess("calendario");
+  // Cobrança com nome de cliente é de quem vê o Financeiro. A busca nem traz pros outros.
+  const veDinheiro = canAccessModule(user.role, "financeiro", user.email);
   const { month } = await searchParams;
 
   const refDate = month && /^\d{4}-\d{2}$/.test(month) ? new Date(`${month}-01T00:00:00`) : new Date();
@@ -60,10 +63,12 @@ export default async function CalendarioPage({
       where: { dueDate: { gte: gridStart, lte: gridEnd } },
       include: { client: { select: { companyName: true } } },
     }),
-    prisma.revenue.findMany({
-      where: { empresa: await empresaAtual(), dueDate: { gte: gridStart, lte: gridEnd }, status: { not: "PAGO" } },
-      include: { client: { select: { companyName: true } } },
-    }),
+    veDinheiro
+      ? prisma.revenue.findMany({
+          where: { empresa: await empresaAtual(), dueDate: { gte: gridStart, lte: gridEnd }, status: { not: "PAGO" } },
+          include: { client: { select: { companyName: true } } },
+        })
+      : [],
     prisma.contract.findMany({
       where: { status: "AGUARDANDO_ASSINATURA", sentAt: { gte: gridStart, lte: gridEnd } },
       include: { client: { select: { companyName: true } } },
@@ -132,7 +137,7 @@ export default async function CalendarioPage({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">{monthLabel}</h1>
-          <p className="text-sm text-foreground-muted mt-0.5">Prazos, contratos, financeiro e férias da equipe</p>
+          <p className="text-sm text-foreground-muted mt-0.5">{veDinheiro ? "Prazos, contratos, financeiro e férias da equipe" : "Prazos, agenda e férias da equipe"}</p>
         </div>
         <div className="flex items-center gap-2">
           <Link

@@ -94,7 +94,8 @@ export function ClientForm({
             ))}
           </select>
         </div>
-        {canSeeValues ? (
+        {/* Sem acesso, o campo nem vai pra página: valor escondido no HTML não é valor protegido. Quem garante é clients.ts. */}
+        {canSeeValues && (
           <div>
             <label className={labelClass}>Valor mensal (R$) *</label>
             <input
@@ -107,20 +108,20 @@ export function ClientForm({
               className={inputClass}
             />
           </div>
-        ) : (
-          <input type="hidden" name="monthlyValue" value={client?.monthlyValue != null ? client.monthlyValue.toString() : "0"} />
         )}
-        <div>
-          <label className={labelClass}>Dia de vencimento</label>
-          <select name="dueDay" defaultValue={client?.dueDay ?? ""} className={inputClass}>
-            <option value="">Sem dia definido</option>
-            {PAYMENT_DAYS.map((day) => (
-              <option key={day} value={day}>
-                Dia {day}
-              </option>
-            ))}
-          </select>
-        </div>
+        {canSeeValues && (
+          <div>
+            <label className={labelClass}>Dia de vencimento</label>
+            <select name="dueDay" defaultValue={client?.dueDay ?? ""} className={inputClass}>
+              <option value="">Sem dia definido</option>
+              {PAYMENT_DAYS.map((day) => (
+                <option key={day} value={day}>
+                  Dia {day}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label className={labelClass}>Status *</label>
           <select name="status" defaultValue={client?.status ?? "IMPLANTACAO"} required className={inputClass}>

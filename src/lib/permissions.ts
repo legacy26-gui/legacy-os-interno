@@ -31,7 +31,8 @@ const MODULE_ACCESS: Record<ModuleKey, Role[]> = {
   clientes: ["ADMIN", "GERENTE", "GESTOR_TRAFEGO"],
   formularios: ["ADMIN", "GERENTE"],
   financeiro: ["ADMIN"],
-  contratos: ["ADMIN", "GERENTE"],
+  // Só o dono (Guilherme, 29/12/2026): o contrato traz o valor na lista e no texto.
+  contratos: ["ADMIN"],
   comercial: ["ADMIN"],
   operacoes: ["ADMIN", "GERENTE", "GESTOR_TRAFEGO"],
   trafego: ["ADMIN", "GERENTE", "GESTOR_TRAFEGO"],

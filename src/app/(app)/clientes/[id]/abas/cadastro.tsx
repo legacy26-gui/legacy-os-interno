@@ -40,8 +40,9 @@ export async function AbaCadastro({ id, user }: { id: string; user: PessoaDaCasa
   ];
   const contrato: [string, string][] = [
     ["Plano", loja.plan ?? "Não definido"],
-    ...(veValores ? ([["Mensalidade", formatCurrency(loja.monthlyValue.toString())]] as [string, string][]) : []),
-    ["Vencimento", loja.dueDay ? `Dia ${loja.dueDay}` : "—"],
+    ...(veValores
+      ? ([["Mensalidade", formatCurrency(loja.monthlyValue.toString())], ["Vencimento", loja.dueDay ? `Dia ${loja.dueDay}` : "—"]] as [string, string][])
+      : []),
     ["Cliente desde", formatDate(loja.startDate)],
   ];
 

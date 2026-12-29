@@ -14,13 +14,21 @@ export default async function EditarClientePage({ params }: { params: Promise<{ 
   const client = await prisma.client.findFirst({ where: { id, ...escopoDaCarteira(user) } });
   if (!client) notFound();
 
+  const veValores = canAccessModule(user.role, "financeiro", user.email);
+  // O formulário roda no navegador: o que for passado pra ele viaja junto com a página.
+  const semValores: Partial<typeof client> = { ...client };
+  if (!veValores) {
+    delete semValores.monthlyValue;
+    delete semValores.dueDay;
+  }
+
   const boundUpdate = updateClient.bind(null, id);
 
   return (
     <div className="max-w-3xl">
       <h1 className="text-xl font-semibold mb-6">Editar Cliente</h1>
       <div className="rounded-2xl border border-border bg-surface p-6">
-        <ClientForm client={client} action={boundUpdate} canSeeValues={canAccessModule(user.role, "financeiro")} />
+        <ClientForm client={semValores} action={boundUpdate} canSeeValues={veValores} />
       </div>
     </div>
   );

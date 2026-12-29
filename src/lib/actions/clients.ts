@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireModuleAccess, getCurrentUser } from "@/lib/dal";
 import { clienteEDaCarteira } from "@/lib/carteira";
+import { canAccessModule } from "@/lib/permissions";
 import { PAYMENT_DAYS } from "@/lib/labels";
 import { ensureMonthlyMrrRevenues } from "@/lib/mrr-revenue";
 
@@ -54,11 +55,23 @@ function parseClientForm(formData: FormData) {
   });
 }
 
+/**
+ * Mensalidade e vencimento só mudam pela mão de quem vê o Financeiro. De qualquer outra pessoa os dois campos são descartados
+ * AQUI, venha o que vier do navegador: na loja nova ficam zerados até o dono preencher, na edição continua o que já estava.
+ */
+function semDinheiro<T extends { monthlyValue: number; dueDay?: number }>(user: { role: Parameters<typeof canAccessModule>[0]; email?: string | null }, data: T): Partial<T> {
+  if (canAccessModule(user.role, "financeiro", user.email)) return data;
+  const resto: Partial<T> = { ...data };
+  delete resto.monthlyValue;
+  delete resto.dueDay;
+  return resto;
+}
+
 export async function createClient(
   _prevState: ClientFormState,
   formData: FormData,
 ): Promise<ClientFormState> {
-  await requireModuleAccess("clientes");
+  const user = await requireModuleAccess("clientes");
 
   const parsed = parseClientForm(formData);
   if (!parsed.success) {
@@ -69,6 +82,7 @@ export async function createClient(
   const client = await prisma.client.create({
     data: {
       ...data,
+      ...(canAccessModule(user.role, "financeiro", user.email) ? {} : { monthlyValue: 0, dueDay: null }),
       email: data.email || null,
       startDate: data.startDate ? new Date(data.startDate) : null,
     },
@@ -139,7 +153,7 @@ export async function updateClient(
   const client = await prisma.client.update({
     where: { id: clientId },
     data: {
-      ...data,
+      ...semDinheiro(user, data),
       email: data.email || null,
       startDate: data.startDate ? new Date(data.startDate) : null,
     },

@@ -24,8 +24,8 @@ export default async function ClientesPage({
   const { q, status } = await searchParams;
 
   // Cobranças vencidas e ainda não recebidas — é o que pinta o cliente de
-  // vermelho na lista. Só o estado do atraso aparece pra todo mundo; o valor
-  // continua restrito a quem tem o Financeiro.
+  // vermelho na lista. Quem deve, e desde quando, é dinheiro a receber: só
+  // aparece pra quem tem o Financeiro, igual ao valor.
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
 
@@ -61,10 +61,12 @@ export default async function ClientesPage({
     // informação que não é dele.
     prisma.client.groupBy({ by: ["status"], where: escopoDaCarteira(user), _count: true }),
     // A carteira de mensalidade é da agência; o atraso é dela.
-    prisma.revenue.findMany({
-      where: { empresa: "AGENCIA", status: { in: ["PENDENTE", "ATRASADO"] }, dueDate: { lt: hoje } },
-      select: { clientId: true, dueDate: true, value: true },
-    }),
+    canSeeValues
+      ? prisma.revenue.findMany({
+          where: { empresa: "AGENCIA", status: { in: ["PENDENTE", "ATRASADO"] }, dueDate: { lt: hoje } },
+          select: { clientId: true, dueDate: true, value: true },
+        })
+      : [],
   ]);
 
   // Por cliente: a cobrança vencida mais antiga manda no tamanho do atraso.
@@ -185,7 +187,7 @@ export default async function ClientesPage({
                 <th className="px-5 py-3 font-medium hidden lg:table-cell">Cidade/UF</th>
                 <th className="px-5 py-3 font-medium hidden sm:table-cell">Plano</th>
                 <th className="px-5 py-3 font-medium">Gestor</th>
-                <th className="px-5 py-3 font-medium whitespace-nowrap">Vencimento</th>
+                {canSeeValues && <th className="px-5 py-3 font-medium whitespace-nowrap">Vencimento</th>}
                 {canSeeValues && <th className="px-5 py-3 font-medium text-right">Mensalidade</th>}
                 <th className="px-5 py-3 font-medium whitespace-nowrap">Última visita</th>
                 <th className="px-5 py-3 font-medium">Status</th>
@@ -220,30 +222,32 @@ export default async function ClientesPage({
                       <span className="text-foreground-muted">{c.manager?.name ?? "Sem gestor"}</span>
                     )}
                   </td>
-                  <td className="px-5 py-3.5 whitespace-nowrap">
-                    {atraso ? (
-                      <div className="flex flex-col gap-1 items-start">
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
-                            grave ? "bg-red-600 text-white" : "bg-red-500/15 text-red-500"
-                          }`}
-                        >
-                          <AlertTriangle size={12} className="shrink-0" />
-                          {atraso.dias === 0
-                            ? "vence hoje"
-                            : `${atraso.dias} ${atraso.dias === 1 ? "dia" : "dias"} em atraso`}
+                  {canSeeValues && (
+                    <td className="px-5 py-3.5 whitespace-nowrap">
+                      {atraso ? (
+                        <div className="flex flex-col gap-1 items-start">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${
+                              grave ? "bg-red-600 text-white" : "bg-red-500/15 text-red-500"
+                            }`}
+                          >
+                            <AlertTriangle size={12} className="shrink-0" />
+                            {atraso.dias === 0
+                              ? "vence hoje"
+                              : `${atraso.dias} ${atraso.dias === 1 ? "dia" : "dias"} em atraso`}
+                          </span>
+                          <span className="text-[11px] text-red-500">
+                            venceu {formatDate(atraso.vencimento)}
+                            {atraso.qtd > 1 && ` · ${atraso.qtd} cobranças`}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-foreground-muted text-xs">
+                          {c.dueDay ? `dia ${c.dueDay}` : "—"}
                         </span>
-                        <span className="text-[11px] text-red-500">
-                          venceu {formatDate(atraso.vencimento)}
-                          {atraso.qtd > 1 && ` · ${atraso.qtd} cobranças`}
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="text-foreground-muted text-xs">
-                        {c.dueDay ? `dia ${c.dueDay}` : "—"}
-                      </span>
-                    )}
-                  </td>
+                      )}
+                    </td>
+                  )}
                   {canSeeValues && (
                     <td className="px-5 py-3.5 text-right font-medium">{formatCurrency(c.monthlyValue.toString())}</td>
                   )}

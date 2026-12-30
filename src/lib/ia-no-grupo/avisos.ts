@@ -1,4 +1,4 @@
-import type { Sugestao, TipoDeSugestao } from "@/lib/inteligencia/sugestoes";
+import type { Sugestao, TipoDeSugestao, Troca } from "@/lib/inteligencia/sugestoes";
 
 // A IA que fala no grupo da loja SEM ser chamada: avisa que vai pausar um carro, pede vídeo de outro, pergunta se
 // vendeu.
@@ -17,12 +17,13 @@ import type { Sugestao, TipoDeSugestao } from "@/lib/inteligencia/sugestoes";
 //
 // É puro: recebe as sugestões e o que já foi dito, devolve a mensagem (ou o motivo de ficar quieta).
 
-export type Assunto = "vai-pausar" | "confirmar-venda" | "confirmar-preco" | "pedir-video";
+export type Assunto = "vai-pausar" | "confirmar-venda" | "confirmar-preco" | "virou-negocio" | "pedir-video";
 
 export const ROTULO_DO_ASSUNTO: Record<Assunto, string> = {
   "vai-pausar": "Avisa que vai pausar",
   "confirmar-venda": "Pergunta se vendeu",
   "confirmar-preco": "Confirma o preço",
+  "virou-negocio": "Pergunta se os leads viraram negócio",
   "pedir-video": "Pede um vídeo",
 };
 
@@ -45,6 +46,8 @@ const ASSUNTO_DA_SUGESTAO: Partial<Record<TipoDeSugestao, Assunto>> = {
   "anuncio-de-carro-que-saiu": "confirmar-venda",
   "preco-diferente": "confirmar-preco",
   "gasto-sem-lead": "vai-pausar",
+  "parado-na-cbo": "vai-pausar",
+  "indo-bem": "virou-negocio",
   "novo-sem-anuncio": "pedir-video",
   "parado-sem-anuncio": "pedir-video",
 };
@@ -75,19 +78,31 @@ export function podePuxarAssunto(agora: Date): boolean {
   return !["Sat", "Sun"].includes(parte("weekday")) && hora >= TRAVAS.horaInicial && hora < TRAVAS.horaFinal;
 }
 
-function escrever(assunto: Assunto, carro: string, tipo: TipoDeSugestao, substituto: string | null): string {
+/** As opções pro lugar do carro que sai, numeradas pra loja responder com um toque. */
+function opcoes(trocas: Troca[]): string {
+  const linhas = trocas.map((t, i) => `${i + 1}. *${t.titulo}*: ${t.motivoParaLoja}`).join("\n");
+  return trocas.length === 1
+    ? `No lugar, sugiro este do site de vocês:\n${linhas}\n\nCom o investimento certo, pode vender rápido. Posso subir?`
+    : `Separei ${trocas.length} ${trocas.every((t) => t.parecido) ? "parecidos" : "opções"} do site de vocês, ainda sem anúncio:\n${linhas}\n\nCom o investimento certo, podem vender rápido. Qual eu subo?`;
+}
+
+function escrever(assunto: Assunto, carro: string, tipo: TipoDeSugestao, trocas: Troca[]): string {
   const ola = "Oi, pessoal! Aqui é a IA da Legacy.";
   switch (assunto) {
     case "vai-pausar":
       return [
-        `${ola} O anúncio do *${carro}* está gastando e ainda não trouxe contato, então vou pausar amanhã de manhã.`,
-        substituto
-          ? `No lugar dele, sugiro anunciar o *${substituto}*. Conseguem mandar um vídeo dele?`
+        tipo === "parado-na-cbo"
+          ? `${ola} O *${carro}* não engrenou na campanha, então vou tirar ele amanhã de manhã.`
+          : `${ola} O anúncio do *${carro}* está gastando e ainda não trouxe contato, então vou pausar amanhã de manhã.`,
+        trocas.length > 0
+          ? opcoes(trocas)
           : "Tem outro carro que vocês querem anunciar no lugar? Podem mandar o vídeo por aqui.",
         "Se preferirem deixar no ar, é só responder *manter*.",
       ].join("\n\n");
     case "confirmar-venda":
-      return `${ola} O *${carro}* saiu do site de vocês, mas o anúncio dele continua no ar.\n\nEle foi vendido? Se sim, respondam *vendido* que eu paro o anúncio e registro a venda.`;
+      return `${ola} O *${carro}* saiu do site de vocês, mas o anúncio dele continua no ar.\n\nEle foi vendido? Se sim, respondam *vendido* que eu paro o anúncio e registro a venda.${trocas.length > 0 ? `\n\n${opcoes(trocas)}` : ""}`;
+    case "virou-negocio":
+      return `${ola} Vi que estão chegando bastantes leads no *${carro}*.\n\nEles estão virando oportunidade de negócio? Se sim, posso aumentar o investimento nesse carro.`;
     case "confirmar-preco":
       return `${ola} O preço do *${carro}* no anúncio está diferente do preço no site.\n\nQual é o certo? Assim que vocês confirmarem, a equipe corrige.`;
     case "pedir-video":
@@ -114,13 +129,12 @@ export function avisoDoDia(sugestoes: Sugestao[], jaDito: JaDito[], agora: Date)
   for (const s of candidatas) {
     const assunto = ASSUNTO_DA_SUGESTAO[s.tipo];
     if (!assunto || !s.carro || repetido(assunto, s.carro.id)) continue;
-    const semAnuncio = candidatas.find((o) => (o.tipo === "novo-sem-anuncio" || o.tipo === "parado-sem-anuncio") && o.carro && o.carro.id !== s.carro?.id);
     return {
       lojaId: s.lojaId,
       loja: s.loja,
       assunto,
       carroId: s.carro.id,
-      texto: escrever(assunto, s.carro.titulo, s.tipo, semAnuncio?.carro?.titulo ?? null),
+      texto: escrever(assunto, s.carro.titulo, s.tipo, s.trocas ?? []),
       motivo: s.detalhe,
     };
   }

@@ -58,7 +58,7 @@ export async function estoqueDaFicha(clientId: string, agora: Date = new Date())
       },
     }),
     contas.length
-      ? prisma.metaAdCreative.findMany({ where: { adAccountId: { in: contas }, NOT: { status: { in: ["ARCHIVED", "DELETED"] } } }, select: { adId: true, adName: true, effectiveStatus: true, titulo: true, legenda: true } })
+      ? prisma.metaAdCreative.findMany({ where: { adAccountId: { in: contas }, OR: [{ status: null }, { status: { notIn: ["ARCHIVED", "DELETED"] } }] }, select: { adId: true, adName: true, effectiveStatus: true, titulo: true, legenda: true } })
       : Promise.resolve([]),
     contas.length ? prisma.metaLifetime.findMany({ where: { adAccountId: { in: contas } }, select: { adId: true, spendCents: true, leads: true } }) : Promise.resolve([]),
   ]);

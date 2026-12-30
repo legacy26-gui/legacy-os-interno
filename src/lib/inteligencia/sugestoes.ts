@@ -1,3 +1,4 @@
+import { lerModelo } from "./modelo";
 import { acharCarro, type AnuncioConhecido } from "@/lib/whatsapp/entender-pedido";
 import { precoNoAnuncio } from "@/lib/vendas/interpretar-venda";
 
@@ -35,8 +36,29 @@ export const REGUA = {
   paradoDias: 45,
   /** Parado com tantos leads, sem venda: o problema não é tráfego. */
   leadsSemVenda: 15,
-  /** Gasto de anúncio sem nenhum lead que já merece olhar (centavos). */
-  gastoSemLeadCents: 15_000,
+  /**
+   * Gasto sem nenhum lead (regras do Guilherme, 30/12/2026): em R$ 30 só avisa a equipe, em R$ 60 é hora de trocar.
+   * São mínimos: em loja de lead caro valem o custo normal do lead dela (ver limitesSemLead).
+   */
+  avisoSemLeadCents: 3_000,
+  trocaSemLeadCents: 6_000,
+  /** Loja de lead caro: troca depois de gastar tantas vezes o custo normal do lead dela. */
+  trocaSemLeadVezes: 2,
+  /** Pra dizer qual é o custo normal, pelo menos tantos leads. */
+  leadsParaCustoNormal: 5,
+  /** Carros "da mesma faixa": preço até este tanto pra cima ou pra baixo. */
+  faixaDePreco: 0.35,
+  /** Na CBO, a Meta divide a verba: carro que ficou estes dias com menos que esta fatia e sem lead pode sair. */
+  cboDias: 5,
+  cboFatiaMinima: 0.05,
+  /** A campanha tem que ter gasto pelo menos isto nesses dias (centavos), senão ninguém gastou. */
+  cboGastoMinimoCents: 5_000,
+  /** Carro indo bem: leads nos últimos 7 dias, com custo até o normal da loja. */
+  indoBemLeads: 8,
+  /** "Boa procura" só com pelo menos tantos contatos pelo modelo em 30 dias. */
+  procuraMinima: 10,
+  /** Quantos carros sugerir no lugar do que saiu. */
+  trocasPorSugestao: 3,
   /** Custo por lead que passa de tantas vezes o da loja. */
   cplVezesDaLoja: 2,
   /** E com pelo menos este gasto, pra não julgar anúncio que mal começou (centavos). */
@@ -76,6 +98,21 @@ export interface AnuncioDaLoja {
   status: string | null;
   spendCents: number;
   leads: number;
+  /** Os números recentes. Sem eles, as regras que dependem de período ficam quietas. */
+  recente?: {
+    gasto90Cents: number;
+    leads90: number;
+    gasto7Cents: number;
+    leads7: number;
+    /** Nos últimos REGUA.cboDias dias. */
+    gastoCboCents: number;
+    leadsCbo: number;
+  };
+  /** Primeiro dia com entrega na Meta. */
+  desde?: Date | null;
+  campanhaId?: string | null;
+  /** A verba é da campanha (CBO), e não do conjunto. */
+  cbo?: boolean;
 }
 
 export interface DadosDaLoja {
@@ -86,12 +123,30 @@ export interface DadosDaLoja {
   anuncios: AnuncioDaLoja[];
   /** Os anúncios que já viraram venda registrada (ids), pra não mandar mexer em carro vendido. */
   anunciosVendidos: Set<string>;
+  /** Contatos por modelo nos últimos 30 dias, somando todas as lojas (sem dizer quais). */
+  procura?: Map<string, number>;
+}
+
+/** Um carro pra pôr no lugar do que vai sair. Nunca um que já tem anúncio, nem um que PODE ter. */
+export interface Troca {
+  id: string;
+  titulo: string;
+  url: string;
+  /** Pra equipe, com número. */
+  motivo: string;
+  /** Pro grupo da loja: verdadeiro, sem número de outras lojas. */
+  motivoParaLoja: string;
+  /** O mesmo tipo de carro (hatch por hatch). Falso = só a faixa de preço é a mesma. */
+  parecido: boolean;
 }
 
 export type TipoDeSugestao =
   | "anuncio-de-carro-que-saiu"
   | "preco-diferente"
   | "gasto-sem-lead"
+  | "parado-na-cbo"
+  | "sem-lead-ainda"
+  | "indo-bem"
   | "lead-sem-venda"
   | "cpl-alto"
   | "acima-da-fipe"
@@ -115,19 +170,24 @@ export interface Sugestao {
   detalhe: string;
   /** O que fazer. */
   acao: string;
+  /** Quem pode entrar no lugar, nas sugestões que tiram um carro do ar. */
+  trocas?: Troca[];
 }
 
 export const PRIORIDADE: Record<TipoDeSugestao, number> = {
   "anuncio-de-carro-que-saiu": 1,
   "preco-diferente": 2,
   "gasto-sem-lead": 3,
-  "lead-sem-venda": 4,
-  "acima-da-fipe": 5,
-  "cpl-alto": 6,
-  "novo-sem-anuncio": 7,
-  "parado-sem-anuncio": 8,
-  parado: 9,
-  "abaixo-da-fipe": 10,
+  "parado-na-cbo": 4,
+  "indo-bem": 5,
+  "lead-sem-venda": 6,
+  "acima-da-fipe": 7,
+  "cpl-alto": 8,
+  "sem-lead-ainda": 9,
+  "novo-sem-anuncio": 10,
+  "parado-sem-anuncio": 11,
+  parado: 12,
+  "abaixo-da-fipe": 13,
 };
 
 /** O preço do site comparado com a FIPE. `null` quando não dá pra comparar com segurança. */
@@ -181,6 +241,78 @@ export function ligarCarroAoAnuncio(carro: CarroDoEstoque, carros: CarroDoEstoqu
   return { tipo: "com-anuncio", anuncios: anuncios.filter((a) => ids.has(a.adId)) };
 }
 
+/**
+ * Quanto um anúncio pode gastar sem lead, nesta loja.
+ *
+ * Não existe número bom pra todo mundo: tem loja que vende com lead de R$ 2 e loja que vende com lead de R$ 50.
+ * R$ 30 e R$ 60 são o piso; se o lead normal da loja é caro, o limite sobe junto.
+ */
+export function limitesSemLead(custoNormalCents: number | null): { aviso: number; troca: number } {
+  const normal = custoNormalCents ?? 0;
+  return {
+    aviso: Math.max(REGUA.avisoSemLeadCents, Math.round(normal)),
+    troca: Math.max(REGUA.trocaSemLeadCents, Math.round(normal * REGUA.trocaSemLeadVezes)),
+  };
+}
+
+const mesmaFaixa = (a: number | null, b: number | null) =>
+  a !== null && b !== null && Math.abs(a - b) / a <= REGUA.faixaDePreco;
+
+/** O custo normal do lead: nos carros da mesma faixa de preço, ou na loja inteira. `null` sem histórico bastante. */
+function custoNormal(precoCents: number | null, ligados: Map<string, Ligacao>, d: DadosDaLoja): number | null {
+  const media = (as: AnuncioDaLoja[]) => {
+    const gasto = as.reduce((s, a) => s + (a.recente?.gasto90Cents ?? 0), 0);
+    const leads = as.reduce((s, a) => s + (a.recente?.leads90 ?? 0), 0);
+    return leads >= REGUA.leadsParaCustoNormal ? gasto / leads : null;
+  };
+  const daFaixa = d.carros.flatMap((c) => {
+    const l = ligados.get(c.id);
+    return l?.tipo === "com-anuncio" && mesmaFaixa(precoCents, c.precoCents) ? l.anuncios : [];
+  });
+  return media([...new Set(daFaixa)]) ?? media(d.anuncios);
+}
+
+/**
+ * Até 3 carros do site da loja que NÃO estão anunciados. Primeiro os do mesmo tipo; se não completar 3, os da mesma
+ * faixa de preço. Carro bem acima da FIPE não entra: a IA diz que "pode vender rápido", e esse não vende.
+ */
+function escolherTrocas(sai: CarroDoEstoque, ligados: Map<string, Ligacao>, d: DadosDaLoja, agora: Date, jaUsados: Set<string>): Troca[] {
+  const modeloQueSai = lerModelo(sai.titulo);
+  return d.carros
+    .flatMap((c) => {
+      // "incerto" também fica de fora: pode estar anunciado com outro nome.
+      if (c.id === sai.id || c.sumiuEm || jaUsados.has(c.id) || ligados.get(c.id)?.tipo !== "sem-anuncio") return [];
+      const modelo = lerModelo(c.titulo);
+      const mesmaCategoria = !!modelo && !!modeloQueSai && modelo.categoria === modeloQueSai.categoria;
+      const faixa = mesmaFaixa(sai.precoCents, c.precoCents);
+      if (sai.precoCents !== null && c.precoCents !== null && !faixa) return [];
+      // Sem categoria E sem preço pra comparar, não dá pra dizer que é parecido.
+      if (!mesmaCategoria && !faixa) return [];
+
+      const contatos = modelo ? (d.procura?.get(modelo.nome) ?? 0) : 0;
+      const dias = Math.floor((agora.getTime() - c.primeiraVezEm.getTime()) / DIA);
+      const novo = c.primeiraVezEm.getTime() - d.estoqueLigadoEm.getTime() > DIA && dias <= REGUA.novoDias;
+      const fipe = comparacaoComFipe(c);
+      if (fipe && fipe.pct >= REGUA.acimaDaFipe) return [];
+      const abaixo = !!fipe && c.fipeTipo === "exato" && fipe.pct <= -REGUA.abaixoDaFipe;
+
+      // Só o que é verdade vira argumento. "Boa procura" exige contato de verdade pelo modelo.
+      const [pontos, motivo, motivoParaLoja] =
+        contatos >= REGUA.procuraMinima
+          ? [30 + Math.min(contatos, 50) / 5, `${contatos} contatos por esse modelo em 30 dias, somando as lojas`, "está com boa procura"]
+          : abaixo
+            ? [20, `${Math.abs(Math.round(fipe.pct * 100))}% abaixo da FIPE`, `está ${Math.abs(Math.round(fipe.pct * 100))}% abaixo da FIPE`]
+            : novo
+              ? [15, dias <= 0 ? "chegou hoje no site" : `chegou há ${dias} ${dias === 1 ? "dia" : "dias"}`, "acabou de chegar"]
+              : [0, "parecido e ainda sem anúncio", "ainda não foi anunciado"];
+      const distancia = sai.precoCents && c.precoCents ? Math.abs(sai.precoCents - c.precoCents) / sai.precoCents : 0.5;
+      return [{ pontos: pontos + (mesmaCategoria ? 100 : 0) - distancia * 10, troca: { id: c.id, titulo: nomeDoCarro(c), url: c.url, motivo: mesmaCategoria ? motivo : `mesma faixa de preço · ${motivo}`, motivoParaLoja, parecido: mesmaCategoria } }];
+    })
+    .sort((a, b) => b.pontos - a.pontos)
+    .slice(0, REGUA.trocasPorSugestao)
+    .map((x) => x.troca);
+}
+
 /** As sugestões de uma loja, da mais urgente pra menos. */
 export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugestao[] {
   const t = agora.getTime();
@@ -197,8 +329,27 @@ export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugest
   // Só os carros que importam: os que estão no site, e os que saíram nos últimos 30 dias (anúncio que ficou pra trás).
   const relevantes = d.carros.filter((c) => !c.sumiuEm || t - c.sumiuEm.getTime() <= 30 * DIA);
 
+  const ligados = new Map(relevantes.map((c) => [c.id, ligarCarroAoAnuncio(c, relevantes, d.anuncios)]));
+  // O mesmo carro não é oferecido no lugar de dois.
+  const jaOferecidos = new Set<string>();
+  const trocasPara = (c: CarroDoEstoque): Troca[] => {
+    const trocas = escolherTrocas(c, ligados, d, agora, jaOferecidos);
+    for (const x of trocas) jaOferecidos.add(x.id);
+    return trocas;
+  };
+  // O que cada campanha gastou no período da CBO, e o anúncio que mais recebeu nos últimos 7 dias.
+  const porCampanha = new Map<string, { gastoCbo: number; maisGastou: AnuncioDaLoja }>();
+  for (const a of d.anuncios) {
+    if (!a.campanhaId || !a.recente) continue;
+    const atual = porCampanha.get(a.campanhaId);
+    porCampanha.set(a.campanhaId, {
+      gastoCbo: (atual?.gastoCbo ?? 0) + a.recente.gastoCboCents,
+      maisGastou: atual && (atual.maisGastou.recente?.gasto7Cents ?? 0) >= a.recente.gasto7Cents ? atual.maisGastou : a,
+    });
+  }
+
   for (const c of relevantes) {
-    const lig = ligarCarroAoAnuncio(c, relevantes, d.anuncios);
+    const lig = ligados.get(c.id)!;
     const dias = Math.max(0, Math.floor((t - c.primeiraVezEm.getTime()) / DIA));
     // Carro que já estava no site quando a leitura foi ligada: a idade real é MAIOR que a contada.
     const diasExatos = c.primeiraVezEm.getTime() - ligadoEm > DIA;
@@ -225,6 +376,7 @@ export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugest
             titulo: `${carro.titulo}: saiu do site e o anúncio continua no ar`,
             detalhe: `O carro não aparece no site há ${fora} ${fora === 1 ? "dia" : "dias"}, e ${ativos.length === 1 ? "o anúncio dele está" : `${ativos.length} anúncios dele estão`} entregando.`,
             acao: "Confirma com a loja se vendeu. Se vendeu, pausa o anúncio (e registra a venda se foi de lead).",
+            trocas: trocasPara(c),
           });
         }
         continue; // carro fora do site não gera as outras sugestões
@@ -247,7 +399,9 @@ export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugest
       }
 
       // ── Gastou e não trouxe ninguém ────────────────────────────────────
-      if (ativos.length > 0 && leads === 0 && gasto >= REGUA.gastoSemLeadCents) {
+      const normal = custoNormal(c.precoCents, ligados, d);
+      const limites = limitesSemLead(normal);
+      if (ativos.length > 0 && leads === 0 && gasto >= limites.troca) {
         sugestoes.push({
           ...base,
           tipo: "gasto-sem-lead",
@@ -256,7 +410,69 @@ export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugest
           anuncios,
           titulo: `${carro.titulo}: ${reais(gasto)} gastos e nenhum lead`,
           detalhe: `O anúncio deste carro já gastou ${reais(gasto)} e não trouxe nenhum lead.`,
-          acao: "Troca o criativo (foto/legenda) ou pausa e põe a verba num carro que está gerando contato.",
+          acao: "Testa outro vídeo ou foto. Se já testou 1 ou 2 e não melhorou, troca o carro.",
+          trocas: trocasPara(c),
+        });
+        continue;
+      }
+
+      // ── Na CBO, a Meta não deu verba pra este carro ─────────────────────
+      const paradosNaCbo = ativos.filter((a) => {
+        const campanha = a.campanhaId ? porCampanha.get(a.campanhaId) : undefined;
+        return (
+          a.cbo && a.recente && campanha && a.desde &&
+          t - a.desde.getTime() >= REGUA.cboDias * DIA &&
+          campanha.gastoCbo >= REGUA.cboGastoMinimoCents &&
+          a.recente.leadsCbo === 0 &&
+          a.recente.gastoCboCents < campanha.gastoCbo * REGUA.cboFatiaMinima
+        );
+      });
+      if (ativos.length > 0 && paradosNaCbo.length === ativos.length) {
+        const usou = ativos.reduce((s, a) => s + (a.recente?.gastoCboCents ?? 0), 0);
+        sugestoes.push({
+          ...base,
+          tipo: "parado-na-cbo",
+          prioridade: PRIORIDADE["parado-na-cbo"],
+          carro,
+          anuncios: ativos.map((a) => ({ adId: a.adId, nome: a.nome })),
+          titulo: `${carro.titulo}: quase não recebeu verba na campanha`,
+          detalhe: `Em ${REGUA.cboDias} dias gastou ${reais(usou)} e não trouxe lead. A verba é da campanha, e a Meta preferiu os outros carros.`,
+          acao: "Troca por outro carro do site.",
+          trocas: trocasPara(c),
+        });
+        continue;
+      }
+
+      // ── Ainda sem lead: só avisa a equipe, não mexe ────────────────────
+      if (ativos.length > 0 && leads === 0 && gasto >= limites.aviso) {
+        sugestoes.push({
+          ...base,
+          tipo: "sem-lead-ainda",
+          prioridade: PRIORIDADE["sem-lead-ainda"],
+          carro,
+          anuncios,
+          titulo: `${carro.titulo}: ${reais(gasto)} e nenhum lead ainda`,
+          detalhe: `Nesta loja, a hora de trocar é em ${reais(limites.troca)}${normal === null ? "" : ` (lead normal: ${reais(normal)})`}.`,
+          acao: "Só acompanhar. Ainda não mexe.",
+        });
+        continue;
+      }
+
+      // ── Indo bem: hora de perguntar pra loja se está virando negócio ───
+      const leads7 = ativos.reduce((s, a) => s + (a.recente?.leads7 ?? 0), 0);
+      const gasto7 = ativos.reduce((s, a) => s + (a.recente?.gasto7Cents ?? 0), 0);
+      // Na CBO o aumento vai pra campanha inteira: só vale se este carro já é o que mais recebe.
+      const oMaisForte = ativos.every((a) => !a.cbo || !a.campanhaId || porCampanha.get(a.campanhaId)?.maisGastou.adId === a.adId);
+      if (leads7 >= REGUA.indoBemLeads && normal !== null && gasto7 / leads7 <= normal && oMaisForte) {
+        sugestoes.push({
+          ...base,
+          tipo: "indo-bem",
+          prioridade: PRIORIDADE["indo-bem"],
+          carro,
+          anuncios: ativos.map((a) => ({ adId: a.adId, nome: a.nome })),
+          titulo: `${carro.titulo}: ${leads7} leads em 7 dias`,
+          detalhe: `Custo por lead ${reais(gasto7 / leads7)}, contra ${reais(normal)} do normal nesta faixa.`,
+          acao: "Pergunta pra loja se os leads estão virando negócio. Se sim, aumenta 20% e espera 7 dias antes de outro aumento.",
         });
         continue;
       }

@@ -6,6 +6,7 @@ import { decisoesDas } from "@/lib/ia/decisoes";
 import { sugestoesDaCarteira } from "@/lib/inteligencia/sugestoes-da-carteira";
 import { AnunciarAgora } from "../clientes/[id]/anunciar-agora";
 import { AgoraNao, PausarAnuncios } from "./botoes";
+import { Trocas } from "./trocas";
 
 const QUANTAS = 12;
 
@@ -39,6 +40,7 @@ export async function Aprovar({ user }: { user: PessoaDaCasa }) {
                 <p className="text-lg font-semibold leading-snug">{s.titulo}</p>
                 <p className="mt-1 text-sm text-foreground-muted">{s.detalhe}</p>
                 {acao === "pausar" && <p className="mt-1 text-sm text-foreground-muted">Anúncio: {s.anuncios.map((a) => a.nome).join(", ")}</p>}
+                <Trocas trocas={s.trocas} />
                 <div className="mt-4 flex flex-wrap items-start gap-2.5">
                   {acao === "pausar" ? (
                     <PausarAnuncios clientId={s.lojaId} loja={s.loja} anuncios={s.anuncios} />

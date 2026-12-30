@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Scale, BadgeDollarSign, CircleDollarSign, ExternalLink, FilePlus2, Megaphone, PackagePlus, Sparkles, Tag, Timer, TrendingDown, Users } from "lucide-react";
+import { Scale, Eye, Flame, PauseCircle, BadgeDollarSign, CircleDollarSign, ExternalLink, FilePlus2, Megaphone, PackagePlus, Sparkles, Tag, Timer, TrendingDown, Users } from "lucide-react";
 import { requireModuleAccess } from "@/lib/dal";
 import { sugestoesDaCarteira } from "@/lib/inteligencia/sugestoes-da-carteira";
 import { REGUA, type Sugestao, type TipoDeSugestao } from "@/lib/inteligencia/sugestoes";
 import { AnunciarAgora } from "../../clientes/[id]/anunciar-agora";
+import { Trocas } from "../../ia/trocas";
 
 // As sugestões da Inteligência Comercial: o estoque do site cruzado com anúncio, lead e venda.
 // As regras moram em src/lib/inteligencia/sugestoes.ts; esta tela só mostra, por loja, da mais urgente pra menos.
@@ -14,6 +15,9 @@ const ROTULO: Record<TipoDeSugestao, { nome: string; icone: typeof Tag; cor: str
   "anuncio-de-carro-que-saiu": { nome: "Anúncio de carro que saiu do site", icone: CircleDollarSign, cor: "text-red-600 dark:text-red-400" },
   "preco-diferente": { nome: "Preço diferente do site", icone: Tag, cor: "text-red-600 dark:text-red-400" },
   "gasto-sem-lead": { nome: "Gasto sem lead", icone: TrendingDown, cor: "text-amber-600 dark:text-amber-400" },
+  "parado-na-cbo": { nome: "Sem verba na campanha", icone: PauseCircle, cor: "text-amber-600 dark:text-amber-400" },
+  "sem-lead-ainda": { nome: "Sem lead ainda", icone: Eye, cor: "text-foreground-muted" },
+  "indo-bem": { nome: "Indo bem", icone: Flame, cor: "text-emerald-600 dark:text-emerald-400" },
   "lead-sem-venda": { nome: "Lead sem venda", icone: Users, cor: "text-amber-600 dark:text-amber-400" },
   "cpl-alto": { nome: "Lead caro", icone: BadgeDollarSign, cor: "text-amber-600 dark:text-amber-400" },
   "acima-da-fipe": { nome: "Acima da FIPE", icone: Scale, cor: "text-amber-600 dark:text-amber-400" },
@@ -37,6 +41,7 @@ function Cartao({ s }: { s: Sugestao }) {
       <p className="text-sm">
         <strong>O que fazer:</strong> {s.acao}
       </p>
+      <Trocas trocas={s.trocas} />
       <div className="flex flex-wrap items-start gap-2 pt-1">
         {anunciar && s.carro && <AnunciarAgora carroId={s.carro.id} carro={s.carro.titulo} />}
         {anunciar && s.carro && (
@@ -157,7 +162,7 @@ export default async function SugestoesPage({ searchParams }: { searchParams: Pr
           <li>Carro que saiu do site só aparece quando o anúncio dele continua entregando.</li>
           <li>
             Novo: entrou há até {REGUA.novoDias} dias. Parado: {REGUA.paradoDias}+ dias. Lead sem venda: {REGUA.leadsSemVenda}+ leads.
-            Gasto sem lead: a partir de R$ {REGUA.gastoSemLeadCents / 100}. Lead caro: {REGUA.cplVezesDaLoja}x a média da própria loja.
+            Sem lead: avisa a partir de R$ {REGUA.avisoSemLeadCents / 100} e pede a troca a partir de R$ {REGUA.trocaSemLeadCents / 100}. Em loja de lead caro, os dois sobem com o custo normal do lead dela. Lead caro: {REGUA.cplVezesDaLoja}x a média da própria loja.
           </li>
           <li>
             Os dias contam desde que o sistema viu o carro pela primeira vez; carro que já estava no site quando a leitura foi ligada aparece com

@@ -10,6 +10,7 @@ export type AcaoDaDecisao = "pausar" | "anunciar";
 const ACAO: Partial<Record<TipoDeSugestao, AcaoDaDecisao>> = {
   "anuncio-de-carro-que-saiu": "pausar",
   "gasto-sem-lead": "pausar",
+  "parado-na-cbo": "pausar",
   "novo-sem-anuncio": "anunciar",
   "parado-sem-anuncio": "anunciar",
 };

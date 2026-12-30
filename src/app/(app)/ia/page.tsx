@@ -4,17 +4,19 @@ import { requireModuleAccess } from "@/lib/dal";
 import { Aprovar } from "./aprovar";
 import { Feito } from "./feito";
 import { Grupos } from "./grupos";
+import { LeituraDosAnuncios } from "./leitura";
 import { Limites } from "./limites";
 
-// IA: tudo que ela faz ou quer fazer, num lugar só. A ordem das abas é a ordem da pergunta: o que ela quer de mim, o que ela já
-// fez, o que ela falaria pras lojas — e, só pro dono, até onde ela pode ir.
+// IA: tudo que ela faz ou quer fazer, num lugar só. A ordem das abas é a ordem da pergunta: o que ela quer de mim, como
+// estão os anúncios, o que falar pra loja, o que ela já fez — e, só pro dono, até onde ela pode ir.
+// Ela trabalha nos bastidores: quem fala com a loja é a gestora (Guilherme, 30/12/2026).
 
 export const metadata = { title: "IA" };
 export const dynamic = "force-dynamic";
 // "Preparar anúncio" baixa as fotos do carro e cria o rascunho na Meta.
 export const maxDuration = 300;
 
-const ABAS = { aprovar: "Esperando você", feito: "O que ela já fez", grupos: "Nos grupos", limites: "Limites" } as const;
+const ABAS = { aprovar: "Esperando você", anuncios: "Como estão os anúncios", grupos: "Mensagens prontas", feito: "O que ela já fez", limites: "Limites" } as const;
 type Aba = keyof typeof ABAS;
 
 export default async function PaginaDaIA({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
@@ -46,7 +48,7 @@ export default async function PaginaDaIA({ searchParams }: { searchParams: Promi
         ))}
       </nav>
       <Suspense key={aba} fallback={<p className="py-10 text-center text-sm text-foreground-muted">Olhando as lojas…</p>}>
-        {aba === "aprovar" ? <Aprovar user={user} /> : aba === "feito" ? <Feito user={user} /> : aba === "grupos" ? <Grupos user={user} /> : <Limites />}
+        {aba === "aprovar" ? <Aprovar user={user} /> : aba === "anuncios" ? <LeituraDosAnuncios user={user} /> : aba === "feito" ? <Feito user={user} /> : aba === "grupos" ? <Grupos user={user} /> : <Limites />}
       </Suspense>
     </div>
   );

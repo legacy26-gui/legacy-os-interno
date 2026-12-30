@@ -57,6 +57,8 @@ export const REGUA = {
   indoBemLeads: 8,
   /** "Boa procura" só com pelo menos tantos contatos pelo modelo em 30 dias. */
   procuraMinima: 10,
+  /** Anúncio no ar há tantos dias, e sem estar indo bem: hora de propor outro carro. */
+  diasNoAr: 30,
   /** Quantos carros sugerir no lugar do que saiu. */
   trocasPorSugestao: 3,
   /** Custo por lead que passa de tantas vezes o da loja. */
@@ -146,6 +148,7 @@ export type TipoDeSugestao =
   | "gasto-sem-lead"
   | "parado-na-cbo"
   | "sem-lead-ainda"
+  | "muito-tempo-no-ar"
   | "indo-bem"
   | "lead-sem-venda"
   | "cpl-alto"
@@ -172,6 +175,8 @@ export interface Sugestao {
   acao: string;
   /** Quem pode entrar no lugar, nas sugestões que tiram um carro do ar. */
   trocas?: Troca[];
+  /** Há quantos dias o anúncio mais antigo está no ar, em "muito-tempo-no-ar". */
+  diasNoAr?: number;
 }
 
 export const PRIORIDADE: Record<TipoDeSugestao, number> = {
@@ -183,6 +188,7 @@ export const PRIORIDADE: Record<TipoDeSugestao, number> = {
   "lead-sem-venda": 6,
   "acima-da-fipe": 7,
   "cpl-alto": 8,
+  "muito-tempo-no-ar": 8.5,
   "sem-lead-ainda": 9,
   "novo-sem-anuncio": 10,
   "parado-sem-anuncio": 11,
@@ -473,6 +479,28 @@ export function gerarSugestoes(d: DadosDaLoja, agora: Date = new Date()): Sugest
           titulo: `${carro.titulo}: ${leads7} leads em 7 dias`,
           detalhe: `Custo por lead ${reais(gasto7 / leads7)}, contra ${reais(normal)} do normal nesta faixa.`,
           acao: "Pergunta pra loja se os leads estão virando negócio. Se sim, aumenta 20% e espera 7 dias antes de outro aumento.",
+        });
+        continue;
+      }
+
+      // ── Muito tempo no ar, e já não rende mais que o normal ────────────
+      const maisAntigo = Math.max(0, ...ativos.map((a) => (a.desde ? Math.floor((t - a.desde.getTime()) / DIA) : 0)));
+      const rendendo = leads7 > 0 && normal !== null && gasto7 / leads7 <= normal;
+      if (maisAntigo >= REGUA.diasNoAr && gasto7 > 0 && !rendendo) {
+        sugestoes.push({
+          ...base,
+          tipo: "muito-tempo-no-ar",
+          prioridade: PRIORIDADE["muito-tempo-no-ar"],
+          carro,
+          anuncios: ativos.map((a) => ({ adId: a.adId, nome: a.nome })),
+          titulo: `${carro.titulo}: anunciado há ${maisAntigo} dias`,
+          detalhe:
+            leads7 === 0
+              ? `Nos últimos 7 dias gastou ${reais(gasto7)} e não trouxe lead.`
+              : `Nos últimos 7 dias o lead custou ${reais(gasto7 / leads7)}${normal === null ? "" : `, contra ${reais(normal)} do normal nesta faixa`}.`,
+          acao: "Propõe para a loja trocar por outro carro do site.",
+          trocas: trocasPara(c),
+          diasNoAr: maisAntigo,
         });
         continue;
       }

@@ -3,7 +3,6 @@ import { Ban, CircleCheck, Hand, type LucideIcon } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { CARTEIRA } from "@/lib/carteira";
 import { escritaLiberada } from "@/lib/meta/escrever-na-graph";
-import { TRAVAS } from "@/lib/ia-no-grupo/avisos";
 
 // Até onde ela vai. Só do dono (a página confere antes de chamar).
 //
@@ -41,7 +40,7 @@ export async function Limites() {
         icone={Ban}
         titulo="Ainda não faz"
         itens={[
-          `Puxar assunto nos grupos. Está em modo teste; quando ligar, será no máximo ${TRAVAS.porDia} mensagem por loja por dia, de segunda a sexta, das ${TRAVAS.horaInicial}h às ${TRAVAS.horaFinal}h.`,
+          "Falar com a loja sem a gestora. Ela deixa a mensagem pronta, e quem manda é a equipe.",
           "Mexer na verba.",
           "Responder leads do comercial.",
         ]}

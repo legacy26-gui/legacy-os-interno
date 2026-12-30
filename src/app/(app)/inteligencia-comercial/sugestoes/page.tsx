@@ -17,6 +17,7 @@ const ROTULO: Record<TipoDeSugestao, { nome: string; icone: typeof Tag; cor: str
   "gasto-sem-lead": { nome: "Gasto sem lead", icone: TrendingDown, cor: "text-amber-600 dark:text-amber-400" },
   "parado-na-cbo": { nome: "Sem verba na campanha", icone: PauseCircle, cor: "text-amber-600 dark:text-amber-400" },
   "sem-lead-ainda": { nome: "Sem lead ainda", icone: Eye, cor: "text-foreground-muted" },
+  "muito-tempo-no-ar": { nome: "Muito tempo anunciado", icone: Timer, cor: "text-amber-600 dark:text-amber-400" },
   "indo-bem": { nome: "Indo bem", icone: Flame, cor: "text-emerald-600 dark:text-emerald-400" },
   "lead-sem-venda": { nome: "Lead sem venda", icone: Users, cor: "text-amber-600 dark:text-amber-400" },
   "cpl-alto": { nome: "Lead caro", icone: BadgeDollarSign, cor: "text-amber-600 dark:text-amber-400" },

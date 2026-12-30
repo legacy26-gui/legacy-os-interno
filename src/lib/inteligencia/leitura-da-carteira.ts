@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { CARTEIRA_NO_META, escopoDaCarteira, type PessoaDaCasa } from "@/lib/carteira";
 import { lerAnuncios, REGUA_DA_LEITURA, type Leitura, type Periodo, type Situacao } from "./leitura";
 
@@ -15,14 +16,18 @@ export interface LeituraDaLoja {
 }
 
 /** A leitura de cada loja que a pessoa enxerga, da que mais precisa de atenção pra menos. */
-export async function leituraDaCarteira(user: PessoaDaCasa, agora = new Date()): Promise<LeituraDaLoja[]> {
+export function leituraDaCarteira(user: PessoaDaCasa, agora = new Date()): Promise<LeituraDaLoja[]> {
+  return leituraDasLojas({ ...CARTEIRA_NO_META, ...escopoDaCarteira(user) }, agora);
+}
+
+export async function leituraDasLojas(quais: Prisma.ClientWhereInput, agora = new Date()): Promise<LeituraDaLoja[]> {
   // Dias fechados, no relógio de Brasília: o de hoje ainda está pela metade e faria toda manhã parecer uma queda.
   const hoje = new Date(`${agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })}T00:00:00Z`);
   const inicio = new Date(hoje.getTime() - REGUA_DA_LEITURA.dias * DIA);
   const inicioAntes = new Date(inicio.getTime() - REGUA_DA_LEITURA.diasDeComparacao * DIA);
 
   const lojas = await prisma.client.findMany({
-    where: { ...CARTEIRA_NO_META, ...escopoDaCarteira(user), metaAdAccounts: { some: { active: true } } },
+    where: { ...quais, metaAdAccounts: { some: { active: true } } },
     select: { id: true, companyName: true, metaAdAccounts: { where: { active: true }, select: { id: true } } },
   });
   const contas = lojas.flatMap((l) => l.metaAdAccounts.map((c) => c.id));

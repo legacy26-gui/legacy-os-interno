@@ -108,7 +108,7 @@ function precisaDeVisita(c: ClienteRel): boolean {
 }
 
 /** O que a pauta precisa saber de cada loja da rota, numa busca só por assunto (e não uma por loja). */
-async function detalhesDasLojas(ids: string[], agora: Date) {
+export async function detalhesDasLojas(ids: string[], agora: Date) {
   const trinta = new Date(agora.getTime() - 30 * DIA);
   const [lojas, abertos, vendas, ultimas, leads, videos, parados] = await Promise.all([
     prisma.client.findMany({ where: { id: { in: ids } }, select: { id: true, contactName: true, donoNome: true, whatsapp: true, phone: true } }),

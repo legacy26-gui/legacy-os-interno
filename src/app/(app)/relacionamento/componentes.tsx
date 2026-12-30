@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Arrastavel, Coluna } from "@/components/kanban-arrastar";
 import { useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { Cake, CalendarDays, ChartColumn, Check, ChevronRight, Gem, HeartPulse, LayoutGrid, Loader2, Map as MapIcon, Megaphone, Plus, Rocket, Route, Store, Trash2, UserPlus, Wrench, X, type LucideIcon } from "lucide-react";
+import { Cake, CalendarDays, ChartColumn, Check, ChevronRight, FileText, Gem, HeartPulse, LayoutGrid, Loader2, Map as MapIcon, Megaphone, Plus, Rocket, Route, Store, Trash2, UserPlus, Wrench, X, type LucideIcon } from "lucide-react";
 import { apagarRegistro, atualizarRegistro, criarRegistro } from "@/lib/actions/relacionamento";
 import { CATEGORIAS_DE_OPORTUNIDADE, COLUNAS, PRIORIDADES, STATUS, TIPOS, type DadosRel, type PrioridadeRel, type StatusRel, type TipoRel } from "@/lib/relacionamento/tipos";
 
@@ -33,6 +33,7 @@ const rotulo = "text-xs font-medium text-foreground-muted";
 const ABAS = [
   { href: "/relacionamento", rotulo: "Painel", icone: LayoutGrid },
   { href: "/relacionamento/rota", rotulo: "Rota de hoje", icone: Route },
+  { href: "/relacionamento/semana", rotulo: "Visitas da semana", icone: FileText },
   { href: "/relacionamento/clientes", rotulo: "Clientes", icone: Store },
   { href: "/relacionamento/agenda", rotulo: "Agenda", icone: CalendarDays },
   { href: "/relacionamento/intervencoes", rotulo: "Problemas", icone: Wrench },
